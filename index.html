@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f6ff">
+  <title>WordLink — Соедини пары</title>
+  <link rel="icon" href="mascot.webp">
+  <link rel="stylesheet" href="style.css">
+  <script src="words.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="grid" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>
+      <rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
+    </symbol>
+    <symbol id="speaker" viewBox="0 0 24 24">
+      <path d="M11 4 5.5 9H2v6h3.5l5.5 5z"/>
+      <path class="waves" d="M15 8.5a5 5 0 0 1 0 7M18 5a10 10 0 0 1 0 14"/>
+    </symbol>
+    <symbol id="help" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.5"/><path d="M9.4 9a2.7 2.7 0 1 1 4.1 2.3Q12 12.2 12 13.6M12 17h.01"/>
+    </symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="translation" viewBox="0 0 24 24">
+      <path d="M2 5h13M8.5 2v3M12.5 5c-.7 5-4.7 10-10 12M5 9c1.1 2.5 3.2 4.6 6 6M12 22l5-12 5 12M14 18h6"/>
+    </symbol>
+    <symbol id="links" viewBox="0 0 24 24">
+      <path d="m10 13.5 4-4M7.5 10.5l-3 3a4.3 4.3 0 0 0 6 6l3-3M10.5 7.5l3-3a4.3 4.3 0 0 1 6 6l-3 3"/>
+    </symbol>
+    <symbol id="restart" viewBox="0 0 24 24">
+      <path d="M3 10a9 9 0 1 1 1.6 7M3 4v6h6"/>
+    </symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="ru" viewBox="0 0 30 20">
+      <path fill="white" d="M0 0h30v20H0z"/><path fill="#2863cf" d="M0 6.6h30v7H0z"/><path fill="#ee4153" d="M0 13.3h30V20H0z"/>
+    </symbol>
+    <symbol id="en" viewBox="0 0 30 20">
+      <path fill="#204693" d="M0 0h30v20H0z"/>
+      <path stroke="white" stroke-width="5" d="m0 0 30 20M30 0 0 20"/>
+      <path stroke="#ed354d" stroke-width="2" d="m0 0 30 20M30 0 0 20"/>
+      <path stroke="white" stroke-width="7" d="M0 10h30M15 0v20"/>
+      <path stroke="#ed354d" stroke-width="4" d="M0 10h30M15 0v20"/>
+    </symbol>
+  </svg>
+
+  <header>
+    <nav>
+      <div class="brand">
+        <svg viewBox="0 0 46 42" aria-hidden="true">
+          <g fill="none" stroke-width="7.7" transform="rotate(40 23 21)">
+            <rect x="7" y="10" width="19" height="28" rx="9.5" stroke="#7952fa"/>
+            <rect x="20" y="4" width="19" height="28" rx="9.5" stroke="#42afff"/>
+            <path d="M26 23v6" stroke="#7952fa"/>
+          </g>
+        </svg>
+        WordLink
+      </div>
+      <button id="learned" class="mark"></button>
+      <button id="allBlocks"><svg class="icon"><use href="#grid"/></svg>Все блоки</button>
+      <span class="separator"></span>
+      <button class="tool" id="sound" aria-label="Звук" aria-pressed="true">
+        <svg class="icon"><use href="#speaker"/><path d="M3 3l18 18" id="mute"/></svg>
+      </button>
+      <button class="tool" id="helpButton" aria-label="Как играть" title="Как играть"><svg class="icon"><use href="#help"/></svg></button>
+    </nav>
+  </header>
+  <main>
+    <section class="intro">
+      <h1><b id="heading">Блоки слов</b> <span>B1</span></h1>
+      <p id="instruction"></p>
+      <img alt="" class="mascot" src="mascot.webp">
+    </section>
+    <section id="catalog" aria-label="Блоки слов">
+      <div class="filters" role="group" aria-label="Показать блоки">
+        <button data-filter="all">Все</button>
+        <button data-filter="learning">Учу</button>
+        <button data-filter="learned">Выучено</button>
+      </div>
+      <div id="tiles"></div>
+      <p id="empty" hidden></p>
+    </section>
+    <section class="game" aria-label="Тренировка" hidden>
+      <div class="toolbar">
+        <div class="modes" role="group" aria-label="Режим">
+          <button id="pairs"><svg class="icon"><use href="#translation"/></svg>Перевод</button>
+          <button id="triples"><svg class="icon"><use href="#links"/></svg>Синонимы</button>
+        </div>
+        <div class="blocks">
+          <button id="prev" class="step" aria-label="Предыдущий блок"><svg class="icon"><use href="#chevron"/></svg></button>
+          <button id="current" title="Выбрать блок"></button>
+          <button id="next" class="step" aria-label="Следующий блок"><svg class="icon"><use href="#chevron"/></svg></button>
+        </div>
+      </div>
+      <div class="score" role="status"><div class="meter"></div><span id="count"></span></div>
+      <div id="board">
+        <svg id="lines" aria-hidden="true"></svg>
+      </div>
+      <div id="feedback" role="status"></div>
+      <button id="repeat"><svg class="icon"><use href="#restart"/></svg>Начать заново</button>
+    </section>
+  </main>
+  <dialog aria-labelledby="dialogTitle">
+    <button class="tool" id="dismiss" aria-label="Закрыть"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="dialogTitle"></h2>
+    <div id="details"></div>
+  </dialog>
+</body>
+</html>

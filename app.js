@@ -1,0 +1,467 @@
+const byId = id => document.getElementById(id);
+const board = byId("board");
+const lines = byId("lines");
+const dialog = document.querySelector("dialog");
+const storageKey = "wordlink-v1";
+const defaultState = { block: 0, triple: false, sound: true, games: {} };
+
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey)) ?? defaultState;
+  } catch {
+    return defaultState;
+  }
+}
+
+const state = loadState();
+state.learned ??= [];
+let filter = "all";
+let catalogScroll = 0;
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch {
+    // Private browsing can limit storage. The session still works in memory.
+  }
+}
+
+function shuffle(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function gameKey(index, triple = state.triple) {
+  return (triple ? "chain-" : "pair-") + index;
+}
+
+function newGame() {
+  const ids = blocks[state.block].map((_, i) => i);
+  return {
+    order: [shuffle(ids), shuffle(ids), shuffle(ids)],
+    done: [],
+    partial: [],
+    mistakes: 0,
+  };
+}
+
+let game;
+let columns;
+let selected;
+let drag;
+let feedbackTimeout;
+let audio;
+const meter = document.querySelector(".meter");
+meter.innerHTML = "<i></i>".repeat(10);
+
+function playTone(success) {
+  if (!state.sound || !window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+  const wave = audio.createOscillator();
+  const gain = audio.createGain();
+  const now = audio.currentTime;
+  wave.frequency.value = success ? 660 : 240;
+  wave.frequency.setValueAtTime(success ? 880 : 190, now + 0.075);
+  gain.gain.setValueAtTime(0.05, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  wave.connect(gain).connect(audio.destination);
+  wave.start();
+  wave.stop(now + 0.25);
+}
+
+function showSound() {
+  byId("sound").setAttribute("aria-pressed", state.sound);
+  byId("sound").title = state.sound ? "Выключить звук" : "Включить звук";
+}
+
+function createColumn(field, index) {
+  const column = document.createElement("div");
+  column.className = field === 1 ? "column middle" : "column";
+  const lang = field === 2 ? "ru" : "en";
+  const title = state.triple ? ["Слово", "Синоним", "Перевод"][field]
+    : lang === "ru" ? "Русский" : "Английский";
+  column.innerHTML = `<h2><svg class="flag" aria-hidden="true"><use href="#${lang}"/></svg>${title}</h2>`;
+  const cards = [];
+  for (const id of game.order[field]) {
+    const card = document.createElement("button");
+    card.className = "card";
+    card.dataset.id = id;
+    card.dataset.column = index;
+    card.lang = lang;
+    const word = blocks[state.block][id][field];
+    const label = document.createElement("span");
+    const split = breakPoints.get(word);
+    if (split) {
+      label.append(word.slice(0, split), document.createElement("wbr"), word.slice(split));
+    } else {
+      label.textContent = word;
+    }
+    card.append(label);
+    card.classList.toggle("long", word.length > 10);
+    if (index > 0) card.insertAdjacentHTML("beforeend", '<i class="pin left"></i>');
+    if (index < (state.triple ? 2 : 1)) card.insertAdjacentHTML("beforeend", '<i class="pin right"></i>');
+    column.append(card);
+    cards[id] = card;
+  }
+  board.append(column);
+  return cards;
+}
+
+function openGame(restart = false) {
+  dialog.close();
+  selected = null;
+  drag = null;
+  clearFeedback();
+  document.body.classList.remove("home");
+  byId("catalog").hidden = true;
+  document.querySelector(".game").hidden = false;
+  byId("heading").textContent = "Соедини пары";
+  updateMark(byId("learned"), state.block);
+  const key = gameKey(state.block);
+  if (restart || !state.games[key]) state.games[key] = newGame();
+  game = state.games[key];
+  save();
+  byId("instruction").textContent = state.triple
+    ? "Соедини слово с синонимом, а затем с переводом."
+    : "Соедини русские слова с их переводом на английский.";
+  byId("pairs").setAttribute("aria-pressed", !state.triple);
+  byId("triples").setAttribute("aria-pressed", state.triple);
+  byId("current").innerHTML = `Блок ${state.block + 1} <span>из ${blocks.length}</span>`;
+  byId("prev").disabled = state.block === 0;
+  byId("next").disabled = state.block === blocks.length - 1;
+  board.classList.toggle("triple", state.triple);
+  board.replaceChildren(lines);
+  columns = (state.triple ? [0, 1, 2] : [2, 0]).map(createColumn);
+  if (game.partial.length) selected = columns[1][game.partial.at(-1)];
+  update();
+}
+
+function point(card, side, rect) {
+  const pin = card.querySelector("." + side).getBoundingClientRect();
+  return { x: pin.x + pin.width / 2 - rect.x, y: pin.y + pin.height / 2 - rect.y };
+}
+
+function curve(start, end, style, id) {
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  const dx = (end.x - start.x) * 0.46;
+  path.setAttribute("d", `M${start.x} ${start.y} C${start.x + dx} ${start.y} ${end.x - dx} ${end.y} ${end.x} ${end.y}`);
+  path.setAttribute("class", style);
+  path.dataset.id = id;
+  lines.append(path);
+}
+
+function drawLines() {
+  lines.replaceChildren();
+  const rect = board.getBoundingClientRect();
+  for (const id of [...game.done, ...game.partial]) {
+    const partial = game.partial.includes(id);
+    const end = partial ? 1 : columns.length - 1;
+    for (let i = 0; i < end; i++) {
+      const startPoint = point(columns[i][id], "right", rect);
+      const endPoint = point(columns[i + 1][id], "left", rect);
+      curve(startPoint, endPoint, partial ? "pending" : "", id);
+    }
+  }
+}
+
+function update() {
+  const count = game.done.length;
+  byId("count").innerHTML = `${count} <span>/ 10</span>`;
+  [...meter.children].forEach((bar, i) => bar.classList.toggle("filled", i < count));
+  columns.forEach((cards, index) => {
+    cards.forEach((card, id) => {
+      card.classList.toggle("done", game.done.includes(id));
+      card.classList.toggle("connected", index < 2 && game.partial.includes(id));
+      card.classList.toggle("selected", selected === card);
+      card.setAttribute("aria-pressed", selected === card);
+    });
+  });
+  drawLines();
+}
+
+function clearFeedback() {
+  clearTimeout(feedbackTimeout);
+  byId("feedback").textContent = "";
+  board.querySelector(".wrong")?.classList.remove("wrong");
+}
+
+function notify(card, text, wrong = false) {
+  if (wrong) card.classList.add("wrong");
+  const message = byId("feedback");
+  message.textContent = text;
+  message.style.top = card.offsetTop + board.offsetTop - 42 + "px";
+  feedbackTimeout = setTimeout(clearFeedback, 1300);
+}
+
+function highlight(card) {
+  board.querySelectorAll(".highlight").forEach(el => el.classList.remove("highlight"));
+  if (!card?.classList.contains("done")) return;
+  const id = card.dataset.id;
+  for (const column of columns) column[id].classList.add("highlight");
+  lines.querySelectorAll(`[data-id="${id}"]`).forEach(path => {
+    path.classList.add("highlight");
+    lines.append(path);
+  });
+}
+
+function match(target) {
+  const id = Number(selected.dataset.id);
+  if (Number(target.dataset.id) !== id) {
+    game.mistakes++;
+    save();
+    notify(target, "Попробуй ещё раз", true);
+    playTone(false);
+    return;
+  }
+  playTone(true);
+  if (state.triple && target.dataset.column === "1") {
+    game.partial.push(id);
+    selected = target;
+  } else {
+    game.partial = game.partial.filter(item => item !== id);
+    game.done.push(id);
+    selected = null;
+  }
+  save();
+  update();
+  if (game.done.length === 10) finish();
+}
+
+function choose(card) {
+  clearFeedback();
+  highlight(card);
+  const column = Number(card.dataset.column);
+  if (card.classList.contains("done")) return;
+  if (card === selected) {
+    selected = null;
+  } else if (!state.triple) {
+    if (selected && selected.dataset.column !== card.dataset.column) return match(card);
+    selected = card;
+  } else if (card.classList.contains("connected")) {
+    selected = columns[1][card.dataset.id];
+  } else if (column === 0) {
+    selected = card;
+  } else if (selected && column === Number(selected.dataset.column) + 1) {
+    return match(card);
+  } else {
+    notify(card, selected?.dataset.column === "0" ? "Сначала выбери синоним" : "Начни со слова слева");
+    return;
+  }
+  update();
+}
+
+board.addEventListener("click", event => {
+  const card = event.target.closest(".card");
+  if (card) choose(card);
+});
+
+board.addEventListener("pointerover", event => {
+  if (!drag) highlight(event.target.closest(".card"));
+});
+board.addEventListener("pointerleave", () => highlight(null));
+board.addEventListener("focusin", event => highlight(event.target));
+board.addEventListener("focusout", () => highlight(null));
+
+board.addEventListener("pointerdown", event => {
+  const card = event.target.closest(".card");
+  if (!event.isPrimary || event.button !== 0 || !card || card.classList.contains("done")) return;
+  if (state.triple && card.dataset.column !== "0" && !card.classList.contains("connected")) return;
+  drag = { card, pointer: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
+});
+
+board.addEventListener("pointermove", event => {
+  if (drag?.pointer !== event.pointerId) return;
+  if (!drag.moving) {
+    if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+    drag.moving = true;
+    board.setPointerCapture(event.pointerId);
+    if (selected !== drag.card) choose(drag.card);
+  }
+  const rect = board.getBoundingClientRect();
+  const side = !state.triple && selected.dataset.column === "1" ? "left" : "right";
+  lines.querySelector(".preview")?.remove();
+  curve(point(selected, side, rect), { x: event.clientX - rect.x, y: event.clientY - rect.y }, "preview", "");
+});
+
+function endDrag(event) {
+  if (drag?.pointer !== event.pointerId) return;
+  const moving = drag.moving;
+  drag = null;
+  if (!moving) return;
+  lines.querySelector(".preview")?.remove();
+  if (event.type === "pointercancel") return;
+  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".card");
+  if (target && target !== selected) choose(target);
+}
+
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", endDrag);
+window.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !dialog.open && byId("catalog").hidden) {
+    selected = null;
+    drag = null;
+    clearFeedback();
+    update();
+  }
+});
+
+function showDialog(title, content) {
+  byId("dialogTitle").textContent = title;
+  byId("details").innerHTML = content;
+  dialog.showModal();
+}
+
+function switchBlock(index) {
+  if (!byId("catalog").hidden) catalogScroll = window.scrollY;
+  location.hash = "block-" + (index + 1);
+}
+
+function updateMark(button, index) {
+  const learned = state.learned.includes(index);
+  button.setAttribute("aria-pressed", learned);
+  button.title = learned ? "Вернуть в изучение" : "Отметить как выученный";
+  button.setAttribute("aria-label", button.title + " — блок " + (index + 1));
+  button.innerHTML = '<i aria-hidden="true">✓</i><span>Выучено</span>';
+  button.onclick = () => {
+    if (learned) state.learned = state.learned.filter(id => id !== index);
+    else state.learned.push(index);
+    save();
+    if (byId("catalog").hidden) {
+      updateMark(button, index);
+    } else {
+      renderCatalog();
+      byId("tiles").querySelector(`[data-index="${index}"] .mark`)?.focus({preventScroll: true});
+    }
+  };
+}
+
+function renderCatalog() {
+  const total = blocks.length;
+  const learned = state.learned.length;
+  byId("instruction").textContent = `${total} блоков по 10 слов · Выучено ${learned} из ${total}`;
+  const counts = {all: total, learning: total - learned, learned};
+  document.querySelectorAll("[data-filter]").forEach(button => {
+    const key = button.dataset.filter;
+    button.setAttribute("aria-pressed", filter === key);
+    button.innerHTML = `${button.firstChild.textContent}<span>${counts[key]}</span>`;
+  });
+  const tiles = byId("tiles");
+  tiles.replaceChildren();
+  blocks.forEach((block, index) => {
+    const done = state.learned.includes(index);
+    if (filter !== "all" && (filter === "learned") !== done) return;
+    const pairs = state.games[gameKey(index, false)]?.done.length ?? 0;
+    const chains = state.games[gameKey(index, true)]?.done.length ?? 0;
+    const tile = document.createElement("article");
+    tile.className = "tile";
+    tile.dataset.index = index;
+    tile.innerHTML = `
+      <button class="openBlock" data-block="${index}">
+        <strong>Блок ${index + 1}</strong>
+        <span class="sample" lang="en">${block.slice(0, 3).map(row => row[0]).join(" · ")}</span>
+        <span class="results">
+          <span>Перевод <b>${pairs}/10</b></span>
+          <span>Синонимы <b>${chains}/10</b></span>
+        </span>
+      </button>
+      <button class="mark"></button>`;
+    tile.querySelector(".openBlock").onclick = () => switchBlock(index);
+    updateMark(tile.querySelector(".mark"), index);
+    tiles.append(tile);
+  });
+  byId("empty").hidden = tiles.childElementCount > 0;
+  byId("empty").textContent = filter === "learned"
+    ? "Чтобы добавить сюда блок, нажми «Выучено» на его карточке."
+    : "Все блоки выучены! Сними отметку, чтобы вернуть блок в изучение.";
+}
+
+function listBlocks() {
+  location.hash = "";
+}
+
+function showPage() {
+  dialog.close();
+  const match = location.hash.match(/^#block-([0-9]+)$/);
+  const index = match ? Number(match[1]) - 1 : -1;
+  if (blocks[index]) {
+    state.block = index;
+    openGame();
+    window.scrollTo(0, 0);
+  } else {
+    document.body.classList.add("home");
+    byId("heading").textContent = "Блоки слов";
+    byId("catalog").hidden = false;
+    document.querySelector(".game").hidden = true;
+    renderCatalog();
+    window.scrollTo(0, catalogScroll);
+  }
+}
+
+document.querySelectorAll("[data-filter]").forEach(button => {
+  button.onclick = () => {
+    filter = button.dataset.filter;
+    renderCatalog();
+  };
+});
+
+function retry() {
+  openGame(true);
+  window.scrollTo(0, 0);
+}
+
+function finish() {
+  const last = state.block === blocks.length - 1;
+  showDialog("Блок пройден!", `
+    <p>Все 10 ${state.triple ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
+    <button class="primary" id="advance">${last ? "Все блоки" : "Следующий блок"}</button>
+    <button class="secondary" id="retry">Повторить блок</button>`);
+  byId("advance").onclick = last ? listBlocks : () => switchBlock(state.block + 1);
+  byId("retry").onclick = retry;
+}
+
+function changeMode(triple) {
+  if (state.triple === triple) return;
+  state.triple = triple;
+  openGame();
+}
+
+byId("pairs").onclick = () => changeMode(false);
+byId("triples").onclick = () => changeMode(true);
+byId("current").onclick = byId("allBlocks").onclick = listBlocks;
+byId("prev").onclick = () => switchBlock(state.block - 1);
+byId("next").onclick = () => switchBlock(state.block + 1);
+byId("repeat").onclick = () => {
+  if ((!game.done.length && !game.partial.length) || game.done.length === 10) return retry();
+  showDialog("Начать заново?", `
+    <p>Слова перемешаются, а прогресс этого блока в текущем режиме сбросится.</p>
+    <button class="primary" id="retry">Начать заново</button>
+    <button class="secondary" id="cancel">Отмена</button>`);
+  byId("retry").onclick = retry;
+  byId("cancel").onclick = () => dialog.close();
+};
+byId("sound").onclick = () => {
+  state.sound = !state.sound;
+  showSound();
+  save();
+  if (state.sound) playTone(true);
+};
+byId("dismiss").onclick = () => dialog.close();
+byId("helpButton").onclick = () => showDialog("Как играть", `
+  <p>Выбери блок на главном экране. Нажми «Выучено», чтобы поставить отметку, и ещё раз, чтобы вернуть блок в изучение.</p>
+  <p><b>Перевод.</b> Нажми на русское слово и на его английский перевод. Можно и наоборот.</p>
+  <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
+  <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
+  <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
+  <p>В каждом блоке 10 слов. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>`);
+
+showSound();
+history.scrollRestoration = "manual";
+window.addEventListener("hashchange", showPage);
+showPage();
+new ResizeObserver(() => {
+  if (byId("catalog").hidden) drawLines();
+}).observe(board);
