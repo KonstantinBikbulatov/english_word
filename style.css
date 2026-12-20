@@ -503,3 +503,8 @@ td.passed { color: #13825e; font-weight: 1000; }
   .phrases h1 { max-width: 95%; }
   .phrases .intro p { max-width: 57%; }
 }
+.phrases h1 span { display: none; }
+@media (max-width: 420px) {
+  .phrases #board.sentence { --height: 105px !important; }
+  .phrases #board.triple { --height: 92px; }
+}

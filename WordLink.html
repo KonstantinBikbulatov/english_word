@@ -512,6 +512,11 @@ td.passed { color: #13825e; font-weight: 1000; }
   .phrases h1 { max-width: 95%; }
   .phrases .intro p { max-width: 57%; }
 }
+.phrases h1 span { display: none; }
+@media (max-width: 420px) {
+  .phrases #board.sentence { --height: 105px !important; }
+  .phrases #board.triple { --height: 92px; }
+}
 
 </style>
 <!-- Nunito
@@ -1050,7 +1055,82 @@ const phraseBlocks = [
     ["so far", "up to now", "пока что", "___, we have sold ten tickets."],
     ["last but not least", "finally and importantly", "и наконец, что важно", "___, let me thank our team."],
   ],
+  [
+    ["owing to", "because of", "вследствие", "The ferry was cancelled ___ fog."],
+    ["in favour of", "in support of", "в поддержку", "Most members voted ___ the plan."],
+    ["on behalf of", "representing", "от имени", "I speak ___ the whole team."],
+    ["in exchange for", "in return for", "в обмен на", "I gave him lessons ___ free meals."],
+    ["in accordance with", "as required by", "в соответствии с", "We acted ___ the law."],
+    ["in search of", "looking for", "в поисках", "They left home ___ work."],
+    ["in response to", "in reply to", "в ответ на", "I am writing ___ your letter."],
+    ["at the expense of", "to the detriment of", "в ущерб", "Speed came ___ safety."],
+    ["with a view to", "with the aim of", "с целью", "She saved money ___ buying a flat."],
+    ["in the absence of", "without", "при отсутствии", "___ proof, we cannot charge him."],
+  ],
+  [
+    ["regardless of", "no matter what", "независимо от", "Everyone can join ___ age."],
+    ["in light of", "considering", "в свете", "We revised our theory ___ new evidence."],
+    ["on top of", "in addition to", "вдобавок к", "We pay for parking ___ the rent."],
+    ["in place of", "as a substitute for", "вместо", "Use oil ___ butter."],
+    ["with regard to", "concerning", "относительно", "I have a question ___ your invoice."],
+    ["in common with", "like", "подобно", "___ other birds, owls have feathers."],
+    ["in keeping with", "consistent with", "в духе", "___ tradition, we lit candles."],
+    ["at the request of", "as asked by", "по просьбе", "We met early ___ the director."],
+    ["in honour of", "as a tribute to", "в честь", "They named a street ___ the poet."],
+    ["for the sake of", "for the benefit of", "ради", "They stayed together ___ the children."],
+  ],
+  [
+    ["by virtue of", "as a consequence of", "в силу", "She has a vote ___ her position."],
+    ["in the event of", "in case of", "в случае", "___ a power cut, use this torch."],
+    ["contrary to", "in opposition to", "вопреки", "___ expectations, we won."],
+    ["in relation to", "relative to", "по отношению к", "Rent is high ___ local wages."],
+    ["in the course of", "during", "в ходе", "We found errors ___ the audit."],
+    ["with the exception of", "except for", "за исключением", "All shops closed ___ the bakery."],
+    ["in advance of", "ahead of", "заранее, до", "Send your notes ___ the meeting."],
+    ["in pursuit of", "seeking", "в погоне за", "He moved abroad ___ fame."],
+    ["in collaboration with", "jointly with", "в сотрудничестве с", "We wrote the book ___ a historian."],
+    ["in the wake of", "following", "вслед за", "Roads closed ___ the flood."],
+  ],
+  [
+    ["come to think of it", "now that I think about it", "если подумать", "___, I've seen that car before."],
+    ["if I remember rightly", "as I recall", "если я правильно помню", "___, we met in May."],
+    ["between you and me", "in confidence", "между нами", "___, I'm looking for another job."],
+    ["to put it mildly", "to say the least", "мягко говоря", "The room was tiny, ___."],
+    ["as it turns out", "as we discovered", "как выяснилось", "___, the painting was real."],
+    ["speaking of which", "on that subject", "кстати об этом", "I love jazz. ___, is the concert today?"],
+    ["believe it or not", "surprising as it sounds", "хочешь верь, хочешь нет", "___, I won the lottery twice!"],
+    ["for what it's worth", "if it helps", "если это что-то значит", "___, I think you did well."],
+    ["long story short", "to cut a long story short", "короче говоря", "___, we missed the plane."],
+    ["all in all", "overall", "в целом", "___, it was a good trip."],
+  ],
+  [
+    ["from my perspective", "as I see it", "с моей точки зрения", "___, the risk is too high."],
+    ["to illustrate this", "as an example", "для наглядности", "___, let me show you a graph."],
+    ["that said", "even so", "при этом", "It's costly. ___, it may be worth it."],
+    ["in particular", "especially", "в частности", "I love music, jazz ___."],
+    ["generally speaking", "in general", "вообще говоря", "___, cats sleep a lot."],
+    ["more precisely", "to be more exact", "точнее говоря", "It took a week or, ___, six days."],
+    ["in conclusion", "to conclude", "в заключение", "___, let me repeat our main finding."],
+    ["needless to say", "obviously", "само собой разумеется", "___, safety comes first."],
+    ["at first glance", "at first sight", "на первый взгляд", "___, the twins look identical."],
+    ["in retrospect", "looking back", "оглядываясь назад", "___, I should have waited."],
+  ],
+  [
+    ["if you don't mind", "with your permission", "если вы не против", "___, I'd like to sit here."],
+    ["correct me if I'm wrong", "tell me if I'm mistaken", "поправьте, если я ошибаюсь", "___, but isn't today a holiday?"],
+    ["as a matter of fact", "actually", "на самом деле", "___, I know her quite well."],
+    ["to tell the truth", "honestly", "по правде говоря", "___, I was afraid."],
+    ["on second thought", "after reconsidering", "поразмыслив ещё раз", "___, I'll have tea instead."],
+    ["rest assured", "you can be sure", "будьте уверены", "___, your data is safe."],
+    ["as luck would have it", "as chance would have it", "по воле случая", "___, my neighbour was on the same train."],
+    ["to make matters worse", "worse still", "в довершение неприятностей", "It rained. ___, our tent leaked."],
+    ["to get back to the point", "returning to the topic", "возвращаясь к теме", "___, how much can we spend?"],
+    ["when all is said and done", "ultimately", "в конечном счёте", "___, family matters most."],
+  ],
 ];
+
+// Индексы блоков используются в сохранениях и ссылках.
+const phraseGroups = [[0, 1], [2, 3, 6, 7, 8], [4, 5, 9, 10, 11]];
 
 const byId = id => document.getElementById(id);
 const board = byId("board");
@@ -1072,6 +1152,15 @@ state.learned ??= [];
 state.learnedPhrases ??= [];
 let blocks = wordBlocks;
 let phrases = false;
+let blockOrder = wordBlocks.map((_, index) => index);
+
+function categoryName(index) {
+  return phraseSections[phraseGroups.findIndex(group => group.includes(index))];
+}
+
+function blockNumber(index) {
+  return blockOrder.indexOf(index) + 1;
+}
 let learnedIds = state.learned;
 state.mode ??= state.triple ? "chain" : "pair";
 delete state.triple;
@@ -1116,7 +1205,7 @@ function vocabulary(index) {
     return `<tr><th scope="row" lang="en">${word}</th><td>${translation}</td>
       <td lang="en">${synonym}</td>${marks.join("")}</tr>`;
   });
-  showDialog(`Блок ${index + 1} · Слова`, `
+  showDialog(`Блок ${blockNumber(index)} · ${phrases ? "Выражения" : "Слова"}`, `
     <p>Закреплено ${mastered(index)} из 10. Собери три галочки в строке слова. Для этого ответь верно в каждом режиме хотя бы один раз.</p>
     <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
     <th>П</th><th>С</th><th>Ф</th></tr></thead><tbody>${rows.join("")}</tbody></table>
@@ -1215,7 +1304,7 @@ function openGame(restart = false) {
   document.body.classList.remove("home");
   byId("catalog").hidden = true;
   document.querySelector(".game").hidden = false;
-  byId("heading").textContent = phrases ? phraseSections[Math.floor(state.block / 2)] : "Соедини пары";
+  byId("heading").textContent = phrases ? categoryName(state.block) : "Соедини пары";
   updateMark(byId("learned"), state.block);
   const key = gameKey(state.block);
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
@@ -1230,9 +1319,9 @@ function openGame(restart = false) {
   byId("sentences").setAttribute("aria-pressed", state.mode === "sentence");
   board.classList.toggle("sentence", state.mode === "sentence");
   byId("triples").setAttribute("aria-pressed", state.mode === "chain");
-  byId("current").innerHTML = `Блок ${state.block + 1} <span>из ${blocks.length}</span>`;
+  byId("current").innerHTML = `Блок ${blockNumber(state.block)} <span>из ${blocks.length}</span>`;
   byId("prev").disabled = state.block === 0;
-  byId("next").disabled = state.block === blocks.length - 1;
+  byId("next").disabled = state.block === blockOrder.at(-1);
   board.classList.toggle("triple", state.mode === "chain");
   board.replaceChildren(lines);
   const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3]};
@@ -1433,7 +1522,7 @@ function updateMark(button, index) {
   const learned = learnedIds.includes(index);
   button.setAttribute("aria-pressed", learned);
   button.title = learned ? "Вернуть в изучение" : "Отметить как выученный";
-  button.setAttribute("aria-label", button.title + " — блок " + (index + 1));
+  button.setAttribute("aria-label", button.title + " — блок " + blockNumber(index));
   button.innerHTML = '<i aria-hidden="true">✓</i><span>Выучено</span>';
   button.onclick = () => {
     if (learned) learnedIds.splice(learnedIds.indexOf(index), 1);
@@ -1461,10 +1550,11 @@ function renderCatalog() {
   const tiles = byId("tiles");
   tiles.replaceChildren();
   let section;
-  blocks.forEach((block, index) => {
+  blockOrder.forEach(index => {
+    const block = blocks[index];
     const done = learnedIds.includes(index);
     if (filter !== "all" && (filter === "learned") !== done) return;
-    const category = phraseSections[Math.floor(index / 2)];
+    const category = categoryName(index);
     if (phrases && category !== section) {
       section = category;
       const heading = document.createElement("h2");
@@ -1479,7 +1569,7 @@ function renderCatalog() {
     tile.dataset.index = index;
     tile.innerHTML = `
       <button class="openBlock" data-block="${index}">
-        <strong>Блок ${index + 1}</strong>
+        <strong>Блок ${blockNumber(index)}</strong>
         <span class="sample" lang="en">${block.slice(0, 3).map(row => row[0]).join(" · ")}</span>
         <span class="results">
           <span>Перевод <b>${pairs}/10</b></span>
@@ -1514,6 +1604,7 @@ function showPage() {
   }
   phrases = nextPhrases;
   blocks = phrases ? phraseBlocks : wordBlocks;
+  blockOrder = phrases ? phraseGroups.flat() : blocks.map((_, index) => index);
   learnedIds = phrases ? state.learnedPhrases : state.learned;
   document.body.classList.toggle("phrases", phrases);
   byId("wordsPage").setAttribute("aria-current", phrases ? "false" : "page");
@@ -1547,7 +1638,7 @@ function retry() {
 }
 
 function finish() {
-  const last = state.block === blocks.length - 1;
+  const last = state.block === blockOrder.at(-1);
   showDialog("Упражнение пройдено!", `
     <p>Все 10 ${state.mode === "chain" ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
     <p>Закреплено слов — ${mastered(state.block)} из 10. Для закрепления пройди все три режима.</p>
@@ -1555,7 +1646,7 @@ function finish() {
     <button class="primary" id="advance">${last ? "Все блоки" : "Следующий блок"}</button>
     <button class="secondary" id="retry">Повторить блок</button>`);
   byId("review").onclick = () => vocabulary(state.block);
-  byId("advance").onclick = last ? listBlocks : () => switchBlock(state.block + 1);
+  byId("advance").onclick = last ? listBlocks : () => switchBlock(blockOrder[blockNumber(state.block)]);
   byId("retry").onclick = retry;
 }
 
@@ -1570,8 +1661,8 @@ byId("vocabulary").onclick = () => vocabulary(state.block);
 byId("pairs").onclick = () => changeMode("pair");
 byId("triples").onclick = () => changeMode("chain");
 byId("current").onclick = byId("allBlocks").onclick = listBlocks;
-byId("prev").onclick = () => switchBlock(state.block - 1);
-byId("next").onclick = () => switchBlock(state.block + 1);
+byId("prev").onclick = () => switchBlock(blockOrder[blockNumber(state.block) - 2]);
+byId("next").onclick = () => switchBlock(blockOrder[blockNumber(state.block)]);
 byId("repeat").onclick = () => {
   if ((!game.done.length && !game.partial.length) || game.done.length === 10) return retry();
   showDialog("Начать заново?", `

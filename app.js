@@ -18,6 +18,15 @@ state.learned ??= [];
 state.learnedPhrases ??= [];
 let blocks = wordBlocks;
 let phrases = false;
+let blockOrder = wordBlocks.map((_, index) => index);
+
+function categoryName(index) {
+  return phraseSections[phraseGroups.findIndex(group => group.includes(index))];
+}
+
+function blockNumber(index) {
+  return blockOrder.indexOf(index) + 1;
+}
 let learnedIds = state.learned;
 state.mode ??= state.triple ? "chain" : "pair";
 delete state.triple;
@@ -62,7 +71,7 @@ function vocabulary(index) {
     return `<tr><th scope="row" lang="en">${word}</th><td>${translation}</td>
       <td lang="en">${synonym}</td>${marks.join("")}</tr>`;
   });
-  showDialog(`Блок ${index + 1} · Слова`, `
+  showDialog(`Блок ${blockNumber(index)} · ${phrases ? "Выражения" : "Слова"}`, `
     <p>Закреплено ${mastered(index)} из 10. Собери три галочки в строке слова. Для этого ответь верно в каждом режиме хотя бы один раз.</p>
     <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
     <th>П</th><th>С</th><th>Ф</th></tr></thead><tbody>${rows.join("")}</tbody></table>
@@ -161,7 +170,7 @@ function openGame(restart = false) {
   document.body.classList.remove("home");
   byId("catalog").hidden = true;
   document.querySelector(".game").hidden = false;
-  byId("heading").textContent = phrases ? phraseSections[Math.floor(state.block / 2)] : "Соедини пары";
+  byId("heading").textContent = phrases ? categoryName(state.block) : "Соедини пары";
   updateMark(byId("learned"), state.block);
   const key = gameKey(state.block);
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
@@ -176,9 +185,9 @@ function openGame(restart = false) {
   byId("sentences").setAttribute("aria-pressed", state.mode === "sentence");
   board.classList.toggle("sentence", state.mode === "sentence");
   byId("triples").setAttribute("aria-pressed", state.mode === "chain");
-  byId("current").innerHTML = `Блок ${state.block + 1} <span>из ${blocks.length}</span>`;
+  byId("current").innerHTML = `Блок ${blockNumber(state.block)} <span>из ${blocks.length}</span>`;
   byId("prev").disabled = state.block === 0;
-  byId("next").disabled = state.block === blocks.length - 1;
+  byId("next").disabled = state.block === blockOrder.at(-1);
   board.classList.toggle("triple", state.mode === "chain");
   board.replaceChildren(lines);
   const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3]};
@@ -379,7 +388,7 @@ function updateMark(button, index) {
   const learned = learnedIds.includes(index);
   button.setAttribute("aria-pressed", learned);
   button.title = learned ? "Вернуть в изучение" : "Отметить как выученный";
-  button.setAttribute("aria-label", button.title + " — блок " + (index + 1));
+  button.setAttribute("aria-label", button.title + " — блок " + blockNumber(index));
   button.innerHTML = '<i aria-hidden="true">✓</i><span>Выучено</span>';
   button.onclick = () => {
     if (learned) learnedIds.splice(learnedIds.indexOf(index), 1);
@@ -407,10 +416,11 @@ function renderCatalog() {
   const tiles = byId("tiles");
   tiles.replaceChildren();
   let section;
-  blocks.forEach((block, index) => {
+  blockOrder.forEach(index => {
+    const block = blocks[index];
     const done = learnedIds.includes(index);
     if (filter !== "all" && (filter === "learned") !== done) return;
-    const category = phraseSections[Math.floor(index / 2)];
+    const category = categoryName(index);
     if (phrases && category !== section) {
       section = category;
       const heading = document.createElement("h2");
@@ -425,7 +435,7 @@ function renderCatalog() {
     tile.dataset.index = index;
     tile.innerHTML = `
       <button class="openBlock" data-block="${index}">
-        <strong>Блок ${index + 1}</strong>
+        <strong>Блок ${blockNumber(index)}</strong>
         <span class="sample" lang="en">${block.slice(0, 3).map(row => row[0]).join(" · ")}</span>
         <span class="results">
           <span>Перевод <b>${pairs}/10</b></span>
@@ -460,6 +470,7 @@ function showPage() {
   }
   phrases = nextPhrases;
   blocks = phrases ? phraseBlocks : wordBlocks;
+  blockOrder = phrases ? phraseGroups.flat() : blocks.map((_, index) => index);
   learnedIds = phrases ? state.learnedPhrases : state.learned;
   document.body.classList.toggle("phrases", phrases);
   byId("wordsPage").setAttribute("aria-current", phrases ? "false" : "page");
@@ -493,7 +504,7 @@ function retry() {
 }
 
 function finish() {
-  const last = state.block === blocks.length - 1;
+  const last = state.block === blockOrder.at(-1);
   showDialog("Упражнение пройдено!", `
     <p>Все 10 ${state.mode === "chain" ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
     <p>Закреплено слов — ${mastered(state.block)} из 10. Для закрепления пройди все три режима.</p>
@@ -501,7 +512,7 @@ function finish() {
     <button class="primary" id="advance">${last ? "Все блоки" : "Следующий блок"}</button>
     <button class="secondary" id="retry">Повторить блок</button>`);
   byId("review").onclick = () => vocabulary(state.block);
-  byId("advance").onclick = last ? listBlocks : () => switchBlock(state.block + 1);
+  byId("advance").onclick = last ? listBlocks : () => switchBlock(blockOrder[blockNumber(state.block)]);
   byId("retry").onclick = retry;
 }
 
@@ -516,8 +527,8 @@ byId("vocabulary").onclick = () => vocabulary(state.block);
 byId("pairs").onclick = () => changeMode("pair");
 byId("triples").onclick = () => changeMode("chain");
 byId("current").onclick = byId("allBlocks").onclick = listBlocks;
-byId("prev").onclick = () => switchBlock(state.block - 1);
-byId("next").onclick = () => switchBlock(state.block + 1);
+byId("prev").onclick = () => switchBlock(blockOrder[blockNumber(state.block) - 2]);
+byId("next").onclick = () => switchBlock(blockOrder[blockNumber(state.block)]);
 byId("repeat").onclick = () => {
   if ((!game.done.length && !game.partial.length) || game.done.length === 10) return retry();
   showDialog("Начать заново?", `
