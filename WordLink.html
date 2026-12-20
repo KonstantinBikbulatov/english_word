@@ -475,7 +475,8 @@ td.passed { color: #13825e; font-weight: 1000; }
   #current span { display: inline; }
   .modes { width: 100%; }
   .modes button { flex: 1; font-size: clamp(12px, 3.3vw, 14px); padding-inline: 3px; }
-  #board.sentence { grid-template-columns: 33% 56%; gap: 11%; --height: 64px; }
+  #board.sentence { grid-template-columns: 33% 56%; gap: 11%; }
+  #board.sentence:not(.description) { --height: 64px; }
   .sentence .card, .sentence .column:last-child .card { font-size: 13px; padding-inline: 7px; }
   dialog:has(table) { font-size: 13px; padding: 18px 10px; }
   table { font-size: clamp(11px, 3vw, 14px); overflow-wrap: anywhere; table-layout: fixed; }
@@ -499,22 +500,22 @@ td.passed { color: #13825e; font-weight: 1000; }
 .phrases .openBlock { grid-column: 1 / -1; }
 .phrases .lookup { justify-self: start; }
 .phrases h1 { font-size: clamp(23px, 3.4vw, 34px); max-width: 62%; }
-.phrases #board { --height: 58px; }
+.phrases #board:not(.description) { --height: 58px; }
 .phrases .card { font-size: 16px; }
-.phrases .sentence { --height: 72px !important; }
+.phrases #board.sentence:not(.description) { --height: 72px !important; }
 @media(max-width: 700px) {
   .courses a { font-size: 16px; }
   .phrases #tiles { grid-template-columns: 1fr; }
   .phrases .card { font-size: 14px; }
   .phrases #board.triple { --height: 80px; }
   .phrases #board.triple .card { font-size: 12px; }
-  .phrases #board.sentence { --height: 92px !important; }
+  .phrases #board.sentence:not(.description) { --height: 92px !important; }
   .phrases h1 { max-width: 95%; }
   .phrases .intro p { max-width: 57%; }
 }
 .phrases h1 span { display: none; }
 @media (max-width: 420px) {
-  .phrases #board.sentence { --height: 105px !important; }
+  .phrases #board.sentence:not(.description) { --height: 105px !important; }
   .phrases #board.triple { --height: 92px; }
 }
 
@@ -523,7 +524,20 @@ td.passed { color: #13825e; font-weight: 1000; }
 .results span:nth-child(3) { background: #e6fbf3; color: #187258; }
 .results b { white-space: nowrap; }
 .modes button { padding-inline: 12px; }
-#board.description { --height: 72px !important; }
+#board.description {
+  grid-template-rows: auto repeat(10, auto);
+  row-gap: 0;
+}
+.description .column {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+.description .card {
+  height: auto;
+  min-height: var(--height);
+  padding-block: 7px;
+}
 .description .column:last-child .card { line-height: 1.25; }
 th:nth-last-child(4) { width: 6%; }
 @media(max-width: 875px) {
@@ -537,7 +551,6 @@ th:nth-last-child(4) { width: 6%; }
 }
 @media(max-width: 650px) {
   .game .score, .game:has(.triple) .score { top: 137px; }
-  #board.description { --height: 100px !important; }
   .description .column:last-child .card { font-size: 13px; }
 }
 
