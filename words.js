@@ -1,5 +1,5 @@
 // Каждая строка содержит слово, близкий по смыслу вариант и общий перевод и пример с пропуском.
-const blocks = [
+const wordBlocks = [
   [
     ["improve", "get better", "улучшаться", "My grades will ___ with practice."],
     ["journey", "trip", "путешествие", "Our train ___ took six hours."],
@@ -253,3 +253,84 @@ const breakPoints = new Map([
   "зараба|тывать", "возвра|щаться", "привет|ливый", "предупре|ждать",
   "contem|porary", "совре|менный", "удиви|тельный", "откла|дывать",
 ].map(word => [word.replace("|", ""), word.indexOf("|")]));
+
+const phraseSections = [
+  "Союзные наречия",
+  "Предлоги-связки",
+  "Вводные фразы и клише",
+];
+
+const phraseBlocks = [
+  [
+    ["however", "but", "однако", "It was cold. ___, we went out."],
+    ["therefore", "for this reason", "поэтому", "I lost my key. ___, I had to wait outside."],
+    ["moreover", "what is more", "более того", "It is cheap. ___, delivery is free."],
+    ["meanwhile", "in the meantime", "тем временем", "I cooked. ___, Sam set the table."],
+    ["otherwise", "if not", "иначе", "Hurry up. ___, we will be late."],
+    ["instead", "as an alternative", "вместо этого", "I skipped tea. I drank water ___."],
+    ["similarly", "in the same way", "аналогично", "Dogs need care. ___, cats need attention."],
+    ["finally", "lastly", "наконец", "First mix, then bake. ___, let it cool."],
+    ["namely", "that is", "а именно", "I have one goal, ___, to win."],
+    ["then", "next", "затем", "Wash the apples. ___ cut them up."],
+  ],
+  [
+    ["nevertheless", "even so", "тем не менее", "It was risky. ___, she tried."],
+    ["consequently", "as a result", "в результате", "It froze. ___, the roads were icy."],
+    ["furthermore", "in addition", "кроме того", "It is fast. ___, it saves energy."],
+    ["likewise", "in a similar way", "так же", "I smiled. He did ___."],
+    ["subsequently", "later on", "впоследствии", "He moved to Rome and ___ learned Italian."],
+    ["indeed", "in fact", "действительно", "Was it cheap? ___, it cost just a euro."],
+    ["conversely", "the other way round", "и наоборот", "Heat expands metal. ___, cold makes it shrink."],
+    ["firstly", "to begin with", "во-первых", "We need two things. ___, a map. Secondly, food."],
+    ["elsewhere", "in another place", "в другом месте", "No rooms here? Let's look ___."],
+    ["simultaneously", "at the same time", "одновременно", "Both phones rang ___."],
+  ],
+  [
+    ["because of", "due to", "из-за", "We stayed home ___ the storm."],
+    ["despite", "in spite of", "несмотря на", "We swam ___ the cold water."],
+    ["instead of", "in place of", "вместо", "I used honey ___ sugar."],
+    ["according to", "as stated by", "согласно", "___ the map, the lake is near."],
+    ["in addition to", "as well as", "в дополнение к", "I speak Spanish ___ English."],
+    ["except for", "excluding", "за исключением", "The room was empty ___ a chair."],
+    ["unlike", "in contrast to", "в отличие от", "___ me, my twin loves snow."],
+    ["during", "in the course of", "во время", "My phone rang ___ the lesson."],
+    ["before", "prior to", "до", "Wash your hands ___ dinner."],
+    ["after", "following", "после", "We went home ___ the concert."],
+  ],
+  [
+    ["thanks to", "with the help of", "благодаря", "We won ___ your help."],
+    ["in spite of", "despite", "невзирая на", "He smiled ___ the pain."],
+    ["rather than", "instead of", "вместо того чтобы", "I chose to walk ___ drive."],
+    ["in terms of", "as regards", "с точки зрения", "___ cost, this plan is best."],
+    ["along with", "together with", "вместе с", "Send the form ___ your photo."],
+    ["apart from", "except for", "кроме", "Everyone came ___ Ben."],
+    ["compared with", "relative to", "по сравнению с", "Prices rose ___ last year."],
+    ["as for", "regarding", "что касается", "I like tea. ___ coffee, I hate it."],
+    ["by means of", "using", "посредством", "They spoke ___ hand signals."],
+    ["in case of", "if there is", "в случае", "___ fire, use the stairs."],
+  ],
+  [
+    ["in my opinion", "I think", "по моему мнению", "___, this is the best film."],
+    ["for example", "for instance", "например", "Try a fruit, ___, a pear."],
+    ["to be honest", "frankly", "честно говоря", "___, I forgot your name."],
+    ["by the way", "incidentally", "кстати", "Nice shirt! ___, where is Tom?"],
+    ["in other words", "to put it differently", "другими словами", "It's free. ___, you pay nothing."],
+    ["on the other hand", "on the flip side", "с другой стороны", "It's cheap. ___, it may break."],
+    ["to sum up", "in summary", "подводя итог", "___, our plan has three benefits."],
+    ["as far as I know", "to my knowledge", "насколько я знаю", "___, she still lives here."],
+    ["of course", "certainly", "конечно", "Can I come? ___ you can!"],
+    ["first of all", "to start with", "прежде всего", "___, thank you for coming."],
+  ],
+  [
+    ["as a rule", "usually", "как правило", "___, I get up at seven."],
+    ["in fact", "actually", "на самом деле", "I thought it was new. ___, it's old."],
+    ["in short", "briefly", "вкратце", "___, we need more time."],
+    ["if you ask me", "in my view", "по-моему", "___, you should say yes."],
+    ["as you know", "as you are aware", "как вы знаете", "___, we met last year."],
+    ["to my surprise", "unexpectedly", "к моему удивлению", "___, I won my first race!"],
+    ["in any case", "anyway", "в любом случае", "It may rain. ___, I'll go."],
+    ["for one thing", "for a start", "для начала", "Why stay? ___, it's warm here."],
+    ["so far", "up to now", "пока что", "___, we have sold ten tickets."],
+    ["last but not least", "finally and importantly", "и наконец, что важно", "___, let me thank our team."],
+  ],
+];

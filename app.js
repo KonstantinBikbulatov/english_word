@@ -15,6 +15,10 @@ function loadState() {
 
 const state = loadState();
 state.learned ??= [];
+state.learnedPhrases ??= [];
+let blocks = wordBlocks;
+let phrases = false;
+let learnedIds = state.learned;
 state.mode ??= state.triple ? "chain" : "pair";
 delete state.triple;
 const modes = ["pair", "chain", "sentence"];
@@ -38,7 +42,7 @@ function shuffle(items) {
 }
 
 function gameKey(index, mode = state.mode) {
-  return mode + "-" + index;
+  return (phrases ? "phrase-" : "") + mode + "-" + index;
 }
 
 function passed(index, mode, id) {
@@ -157,7 +161,7 @@ function openGame(restart = false) {
   document.body.classList.remove("home");
   byId("catalog").hidden = true;
   document.querySelector(".game").hidden = false;
-  byId("heading").textContent = "Соедини пары";
+  byId("heading").textContent = phrases ? phraseSections[Math.floor(state.block / 2)] : "Соедини пары";
   updateMark(byId("learned"), state.block);
   const key = gameKey(state.block);
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
@@ -215,7 +219,9 @@ function update() {
   byId("mastery").textContent = `Закреплено ${mastered(state.block)}/10`;
   if (state.mode === "sentence") {
     for (const id of game.done) {
-      columns[1][id].querySelector("strong").textContent = blocks[state.block][id][0];
+      const [word, , , sentence] = blocks[state.block][id];
+      columns[1][id].querySelector("strong").textContent = /(^|[.!?] )___/.test(sentence)
+        ? word[0].toUpperCase() + word.slice(1) : word;
     }
   }
   const count = game.done.length;
@@ -366,18 +372,18 @@ function showDialog(title, content) {
 
 function switchBlock(index) {
   if (!byId("catalog").hidden) catalogScroll = window.scrollY;
-  location.hash = "block-" + (index + 1);
+  location.hash = (phrases ? "phrases-" : "block-") + (index + 1);
 }
 
 function updateMark(button, index) {
-  const learned = state.learned.includes(index);
+  const learned = learnedIds.includes(index);
   button.setAttribute("aria-pressed", learned);
   button.title = learned ? "Вернуть в изучение" : "Отметить как выученный";
   button.setAttribute("aria-label", button.title + " — блок " + (index + 1));
   button.innerHTML = '<i aria-hidden="true">✓</i><span>Выучено</span>';
   button.onclick = () => {
-    if (learned) state.learned = state.learned.filter(id => id !== index);
-    else state.learned.push(index);
+    if (learned) learnedIds.splice(learnedIds.indexOf(index), 1);
+    else learnedIds.push(index);
     save();
     if (byId("catalog").hidden) {
       updateMark(button, index);
@@ -390,8 +396,8 @@ function updateMark(button, index) {
 
 function renderCatalog() {
   const total = blocks.length;
-  const learned = state.learned.length;
-  byId("instruction").textContent = `${total} блоков по 10 слов · Выучено ${learned} из ${total}`;
+  const learned = learnedIds.length;
+  byId("instruction").textContent = `${total} блоков по 10 ${phrases ? "выражений" : "слов"} · Выучено ${learned} из ${total}`;
   const counts = {all: total, learning: total - learned, learned};
   document.querySelectorAll("[data-filter]").forEach(button => {
     const key = button.dataset.filter;
@@ -400,9 +406,17 @@ function renderCatalog() {
   });
   const tiles = byId("tiles");
   tiles.replaceChildren();
+  let section;
   blocks.forEach((block, index) => {
-    const done = state.learned.includes(index);
+    const done = learnedIds.includes(index);
     if (filter !== "all" && (filter === "learned") !== done) return;
+    const category = phraseSections[Math.floor(index / 2)];
+    if (phrases && category !== section) {
+      section = category;
+      const heading = document.createElement("h2");
+      heading.textContent = category;
+      tiles.append(heading);
+    }
     const pairs = state.games[gameKey(index, "pair")]?.done.length ?? 0;
     const chains = state.games[gameKey(index, "chain")]?.done.length ?? 0;
     const sentences = state.games[gameKey(index, "sentence")]?.done.length ?? 0;
@@ -434,12 +448,23 @@ function renderCatalog() {
 }
 
 function listBlocks() {
-  location.hash = "";
+  location.hash = phrases ? "phrases" : "";
 }
 
 function showPage() {
   dialog.close();
-  const match = location.hash.match(/^#block-([0-9]+)$/);
+  const nextPhrases = /^#phrases(-[0-9]+)?$/.test(location.hash);
+  if (nextPhrases !== phrases) {
+    catalogScroll = 0;
+    filter = "all";
+  }
+  phrases = nextPhrases;
+  blocks = phrases ? phraseBlocks : wordBlocks;
+  learnedIds = phrases ? state.learnedPhrases : state.learned;
+  document.body.classList.toggle("phrases", phrases);
+  byId("wordsPage").setAttribute("aria-current", phrases ? "false" : "page");
+  byId("phrasesPage").setAttribute("aria-current", phrases ? "page" : "false");
+  const match = location.hash.match(/^#(?:block|phrases)-([0-9]+)$/);
   const index = match ? Number(match[1]) - 1 : -1;
   if (blocks[index]) {
     state.block = index;
@@ -447,7 +472,7 @@ function showPage() {
     window.scrollTo(0, 0);
   } else {
     document.body.classList.add("home");
-    byId("heading").textContent = "Блоки слов";
+    byId("heading").textContent = phrases ? "Связки и фразы" : "Блоки слов";
     byId("catalog").hidden = false;
     document.querySelector(".game").hidden = true;
     renderCatalog();
