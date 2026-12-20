@@ -30,7 +30,7 @@ function blockNumber(index) {
 let learnedIds = state.learned;
 state.mode ??= state.triple ? "chain" : "pair";
 delete state.triple;
-const modes = ["pair", "chain", "sentence"];
+const coreModes = ["pair", "chain", "sentence"];
 let filter = "all";
 let catalogScroll = 0;
 function save() {
@@ -60,22 +60,22 @@ function passed(index, mode, id) {
 }
 
 function mastered(index) {
-  return blocks[index].filter((_, id) => modes.every(mode => passed(index, mode, id))).length;
+  return blocks[index].filter((_, id) => coreModes.every(mode => passed(index, mode, id))).length;
 }
 
 function vocabulary(index) {
   const rows = blocks[index].map(([word, synonym, translation], id) => {
-    const marks = modes.map(mode => passed(index, mode, id)
+    const marks = [...coreModes, "description"].map(mode => passed(index, mode, id)
       ? '<td class="passed" aria-label="Пройдено">✓</td>'
       : '<td aria-label="Осталось пройти">—</td>');
     return `<tr><th scope="row" lang="en">${word}</th><td>${translation}</td>
       <td lang="en">${synonym}</td>${marks.join("")}</tr>`;
   });
   showDialog(`Блок ${blockNumber(index)} · ${phrases ? "Выражения" : "Слова"}`, `
-    <p>Закреплено ${mastered(index)} из 10. Собери три галочки в строке слова. Для этого ответь верно в каждом режиме хотя бы один раз.</p>
+    <p>Закреплено ${mastered(index)} из 10. Для закрепления собери галочки П, С и Ф. Галочка О отмечает дополнительную тренировку.</p>
     <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
-    <th>П</th><th>С</th><th>Ф</th></tr></thead><tbody>${rows.join("")}</tbody></table>
-    <p>П — перевод · С — синонимы · Ф — предложения</p>
+    <th>П</th><th>С</th><th>Ф</th><th>О</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <p>П — перевод · С — синонимы · Ф — предложения · О — по описанию</p>
     <p>Повторение сохраняет галочки. Отметку «Выучено» для всего блока ты ставишь и снимаешь самостоятельно.</p>
     <button class="primary" id="backToGame">Закрыть</button>`);
   byId("backToGame").onclick = () => dialog.close();
@@ -126,12 +126,13 @@ function createColumn(field, index) {
   const column = document.createElement("div");
   column.className = field === 1 ? "column middle" : "column";
   const lang = field === 2 ? "ru" : "en";
-  const title = state.mode === "sentence" ? (field === 3 ? "Предложение" : "Слово")
+  const title = state.mode === "description" ? (field === 4 ? "Описание" : "Слово")
+    : state.mode === "sentence" ? (field === 3 ? "Предложение" : "Слово")
     : state.mode === "chain" ? ["Слово", "Синоним", "Перевод"][field]
     : lang === "ru" ? "Русский" : "Английский";
   column.innerHTML = `<h2><svg class="flag" aria-hidden="true"><use href="#${lang}"/></svg>${title}</h2>`;
   const cards = [];
-  for (const id of game.order[field === 3 ? 1 : field]) {
+  for (const id of game.order[field >= 3 ? 1 : field]) {
     const card = document.createElement("button");
     card.className = "card";
     card.dataset.id = id;
@@ -176,21 +177,25 @@ function openGame(restart = false) {
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
   game = state.games[key];
   save();
-  byId("instruction").textContent = state.mode === "sentence"
+  byId("instruction").textContent = state.mode === "description"
+    ? "Подбери к каждому описанию слово или выражение."
+    : state.mode === "sentence"
     ? "Соедини слово с предложением, где оно пропущено."
     : state.mode === "chain"
     ? "Соедини слово с синонимом, а затем с переводом."
     : "Соедини русские слова с их переводом на английский.";
   byId("pairs").setAttribute("aria-pressed", state.mode === "pair");
   byId("sentences").setAttribute("aria-pressed", state.mode === "sentence");
-  board.classList.toggle("sentence", state.mode === "sentence");
+  byId("descriptions").setAttribute("aria-pressed", state.mode === "description");
+  board.classList.toggle("description", state.mode === "description");
+  board.classList.toggle("sentence", ["sentence", "description"].includes(state.mode));
   byId("triples").setAttribute("aria-pressed", state.mode === "chain");
   byId("current").innerHTML = `Блок ${blockNumber(state.block)} <span>из ${blocks.length}</span>`;
   byId("prev").disabled = state.block === 0;
   byId("next").disabled = state.block === blockOrder.at(-1);
   board.classList.toggle("triple", state.mode === "chain");
   board.replaceChildren(lines);
-  const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3]};
+  const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3], description: [0, 4]};
   columns = fields[state.mode].map(createColumn);
   if (game.partial.length) selected = columns[1][game.partial.at(-1)];
   update();
@@ -429,6 +434,7 @@ function renderCatalog() {
     }
     const pairs = state.games[gameKey(index, "pair")]?.done.length ?? 0;
     const chains = state.games[gameKey(index, "chain")]?.done.length ?? 0;
+    const descriptions = state.games[gameKey(index, "description")]?.done.length ?? 0;
     const sentences = state.games[gameKey(index, "sentence")]?.done.length ?? 0;
     const tile = document.createElement("article");
     tile.className = "tile";
@@ -441,6 +447,7 @@ function renderCatalog() {
           <span>Перевод <b>${pairs}/10</b></span>
           <span>Синонимы <b>${chains}/10</b></span>
           <span>Предложения <b>${sentences}/10</b></span>
+          <span>По описанию <b>${descriptions}/10</b></span>
         </span>
       </button>
       <button class="lookup">Таблица слов</button>
@@ -507,7 +514,7 @@ function finish() {
   const last = state.block === blockOrder.at(-1);
   showDialog("Упражнение пройдено!", `
     <p>Все 10 ${state.mode === "chain" ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
-    <p>Закреплено слов — ${mastered(state.block)} из 10. Для закрепления пройди все три режима.</p>
+    <p>Закреплено слов — ${mastered(state.block)} из 10. Для закрепления пройди перевод, синонимы и предложения.</p>
     <button class="secondary" id="review">Таблица слов</button>
     <button class="primary" id="advance">${last ? "Все блоки" : "Следующий блок"}</button>
     <button class="secondary" id="retry">Повторить блок</button>`);
@@ -522,6 +529,7 @@ function changeMode(mode) {
   openGame();
 }
 
+byId("descriptions").onclick = () => changeMode("description");
 byId("sentences").onclick = () => changeMode("sentence");
 byId("vocabulary").onclick = () => vocabulary(state.block);
 byId("pairs").onclick = () => changeMode("pair");
@@ -550,7 +558,8 @@ byId("helpButton").onclick = () => showDialog("Как играть", `
   <p><b>Перевод.</b> Нажми на русское слово и на его английский перевод. Можно и наоборот.</p>
   <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
-  <p><b>Закрепление.</b> Ответь верно во всех трёх режимах для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
+  <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для связок определи, в какой ситуации используют выражение. Это дополнительный режим.</p>
+  <p><b>Закрепление.</b> Ответь верно в переводе, синонимах и предложениях для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
   <p>В каждом блоке 10 слов. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>`);

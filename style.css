@@ -508,3 +508,26 @@ td.passed { color: #13825e; font-weight: 1000; }
   .phrases #board.sentence { --height: 105px !important; }
   .phrases #board.triple { --height: 92px; }
 }
+
+.results { display: grid; grid-template-columns: 1fr 1fr; }
+.results span { display: flex; justify-content: space-between; padding-inline: 7px; }
+.results span:nth-child(3) { background: #e6fbf3; color: #187258; }
+.results b { white-space: nowrap; }
+.modes button { padding-inline: 12px; }
+#board.description { --height: 72px !important; }
+.description .column:last-child .card { line-height: 1.25; }
+th:nth-last-child(4) { width: 6%; }
+@media(max-width: 875px) {
+  .modes svg { display: none; }
+  .modes button { padding-inline: 7px; font-size: 14px; }
+  .blocks { gap: 5px; }
+}
+@media(max-width: 730px) {
+  .modes { display: grid; grid-template-columns: 1fr 1fr; }
+  .game .score, .game:has(.triple) .score { top: calc(var(--tools-top) + 89px + var(--tools-bottom)); }
+}
+@media(max-width: 650px) {
+  .game .score, .game:has(.triple) .score { top: 137px; }
+  #board.description { --height: 100px !important; }
+  .description .column:last-child .card { font-size: 13px; }
+}
