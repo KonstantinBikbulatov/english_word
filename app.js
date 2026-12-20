@@ -65,17 +65,17 @@ function mastered(index) {
 
 function vocabulary(index) {
   const rows = blocks[index].map(([word, synonym, translation], id) => {
-    const marks = [...coreModes, "description"].map(mode => passed(index, mode, id)
+    const marks = [...coreModes, "description", "combination"].map(mode => passed(index, mode, id)
       ? '<td class="passed" aria-label="Пройдено">✓</td>'
       : '<td aria-label="Осталось пройти">—</td>');
-    return `<tr><th scope="row" lang="en">${word}</th><td>${translation}</td>
+    return `<tr><th scope="row" lang="en">${word}<small lang="ru" class="sound">${blocks[index][id][5].sound}</small></th><td>${translation}</td>
       <td lang="en">${synonym}</td>${marks.join("")}</tr>`;
   });
   showDialog(`Блок ${blockNumber(index)} · ${phrases ? "Выражения" : "Слова"}`, `
-    <p>Закреплено ${mastered(index)} из 10. Для закрепления собери галочки П, С и Ф. Галочка О отмечает дополнительную тренировку.</p>
+    <p>Закреплено ${mastered(index)} из 10. Для закрепления собери галочки П, С и Ф. О и К — дополнительные тренировки. Под словом дано примерное произношение кириллицей.</p>
     <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
-    <th>П</th><th>С</th><th>Ф</th><th>О</th></tr></thead><tbody>${rows.join("")}</tbody></table>
-    <p>П — перевод · С — синонимы · Ф — предложения · О — по описанию</p>
+    <th>П</th><th>С</th><th>Ф</th><th>О</th><th>К</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <p>П — перевод · С — синонимы · Ф — предложения · О — по описанию · К — словосочетания</p>
     <p>Повторение сохраняет галочки. Отметку «Выучено» для всего блока ты ставишь и снимаешь самостоятельно.</p>
     <button class="primary" id="backToGame">Закрыть</button>`);
   byId("backToGame").onclick = () => dialog.close();
@@ -122,11 +122,34 @@ function showSound() {
   byId("sound").title = state.sound ? "Выключить звук" : "Включить звук";
 }
 
+// Keep spaces and punctuation visible. Reveal a prefix only to break ties.
+function wordMask(block, answer) {
+  const shape = word => word.replace(/[a-z]/gi, "•");
+  const pattern = shape(answer);
+  const similar = block.map(row => row[0]).filter(word => word !== answer && shape(word) === pattern);
+  let prefix = 0;
+  while (similar.some(word => word.startsWith(answer.slice(0, prefix)))) prefix++;
+  return answer.slice(0, prefix) + pattern.slice(prefix);
+}
+
+function showTranslations() {
+  const sentenceMode = state.mode === "sentence";
+  const rows = game.order[1].map(id => {
+    const [word, , , sentence, description, info] = blocks[state.block][id];
+    const example = sentenceMode ? sentence.replace("___", word) : description;
+    const translation = sentenceMode ? info.sentenceRu : info.descriptionRu;
+    return `<li><b lang="en">${example[0].toUpperCase() + example.slice(1)}</b><br>${translation}</li>`;
+  });
+  showDialog("Переводы", `<ol class="examples">${rows.join("")}</ol>`);
+  dialog.scrollTop = 0;
+}
+
 function createColumn(field, index) {
   const column = document.createElement("div");
   column.className = field === 1 ? "column middle" : "column";
   const lang = field === 2 ? "ru" : "en";
-  const title = state.mode === "description" ? (field === 4 ? "Описание" : "Слово")
+  const title = state.mode === "combination" ? (field === 5 ? "Сочетание" : "Слово")
+    : state.mode === "description" ? (field === 4 ? "Описание" : "Слово")
     : state.mode === "sentence" ? (field === 3 ? "Предложение" : "Слово")
     : state.mode === "chain" ? ["Слово", "Синоним", "Перевод"][field]
     : lang === "ru" ? "Русский" : "Английский";
@@ -138,7 +161,8 @@ function createColumn(field, index) {
     card.dataset.id = id;
     card.dataset.column = index;
     card.lang = lang;
-    const word = blocks[state.block][id][field];
+    const row = blocks[state.block][id];
+    const word = field === 5 ? row[5].combination : row[field];
     const label = document.createElement("span");
     const split = breakPoints.get(word);
     if (split) {
@@ -146,11 +170,17 @@ function createColumn(field, index) {
     } else {
       label.textContent = word;
     }
-    if (field === 3) {
+    if (field === 3 || field === 5) {
       const [before, after] = word.split("___");
       const blank = document.createElement("strong");
-      blank.textContent = "___";
+      blank.textContent = field === 5 ? wordMask(blocks[state.block], row[0]) : "___";
       label.replaceChildren(before, blank, after);
+      if (field === 5) {
+        const hint = document.createElement("small");
+        hint.lang = "ru";
+        hint.textContent = row[5].meaning;
+        label.append(hint);
+      }
     }
     card.append(label);
     card.classList.toggle("long", word.length > 10);
@@ -177,7 +207,10 @@ function openGame(restart = false) {
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
   game = state.games[key];
   save();
-  byId("instruction").textContent = state.mode === "description"
+  byId("translations").hidden = !["sentence", "description"].includes(state.mode);
+  byId("instruction").textContent = state.mode === "combination"
+    ? "Подбери слово по переводу. Каждая точка — одна буква."
+    : state.mode === "description"
     ? "Подбери к каждому описанию слово или выражение."
     : state.mode === "sentence"
     ? "Соедини слово с предложением, где оно пропущено."
@@ -187,15 +220,17 @@ function openGame(restart = false) {
   byId("pairs").setAttribute("aria-pressed", state.mode === "pair");
   byId("sentences").setAttribute("aria-pressed", state.mode === "sentence");
   byId("descriptions").setAttribute("aria-pressed", state.mode === "description");
-  board.classList.toggle("description", state.mode === "description");
-  board.classList.toggle("sentence", ["sentence", "description"].includes(state.mode));
+  byId("combinations").setAttribute("aria-pressed", state.mode === "combination");
+  board.classList.toggle("combination", state.mode === "combination");
+  board.classList.toggle("description", state.mode === "description" || state.mode === "combination");
+  board.classList.toggle("sentence", ["sentence", "description", "combination"].includes(state.mode));
   byId("triples").setAttribute("aria-pressed", state.mode === "chain");
   byId("current").innerHTML = `Блок ${blockNumber(state.block)} <span>из ${blocks.length}</span>`;
   byId("prev").disabled = state.block === 0;
   byId("next").disabled = state.block === blockOrder.at(-1);
   board.classList.toggle("triple", state.mode === "chain");
   board.replaceChildren(lines);
-  const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3], description: [0, 4]};
+  const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3], description: [0, 4], combination: [0, 5]};
   columns = fields[state.mode].map(createColumn);
   if (game.partial.length) selected = columns[1][game.partial.at(-1)];
   update();
@@ -231,6 +266,11 @@ function drawLines() {
 
 function update() {
   byId("mastery").textContent = `Закреплено ${mastered(state.block)}/10`;
+  if (state.mode === "combination") {
+    for (const id of game.done) {
+      columns[1][id].querySelector("strong").textContent = blocks[state.block][id][0];
+    }
+  }
   if (state.mode === "sentence") {
     for (const id of game.done) {
       const [word, , , sentence] = blocks[state.block][id];
@@ -434,6 +474,7 @@ function renderCatalog() {
     }
     const pairs = state.games[gameKey(index, "pair")]?.done.length ?? 0;
     const chains = state.games[gameKey(index, "chain")]?.done.length ?? 0;
+    const combinations = state.games[gameKey(index, "combination")]?.done.length ?? 0;
     const descriptions = state.games[gameKey(index, "description")]?.done.length ?? 0;
     const sentences = state.games[gameKey(index, "sentence")]?.done.length ?? 0;
     const tile = document.createElement("article");
@@ -448,6 +489,7 @@ function renderCatalog() {
           <span>Синонимы <b>${chains}/10</b></span>
           <span>Предложения <b>${sentences}/10</b></span>
           <span>По описанию <b>${descriptions}/10</b></span>
+          <span>Словосочетания <b>${combinations}/10</b></span>
         </span>
       </button>
       <button class="lookup">Таблица слов</button>
@@ -529,6 +571,8 @@ function changeMode(mode) {
   openGame();
 }
 
+byId("translations").onclick = showTranslations;
+byId("combinations").onclick = () => changeMode("combination");
 byId("descriptions").onclick = () => changeMode("description");
 byId("sentences").onclick = () => changeMode("sentence");
 byId("vocabulary").onclick = () => vocabulary(state.block);
@@ -559,6 +603,7 @@ byId("helpButton").onclick = () => showDialog("Как играть", `
   <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
   <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для связок определи, в какой ситуации используют выражение. Это дополнительный режим.</p>
+  <p><b>Словосочетания.</b> Соедини слово с пропуском, учитывая русский перевод. Точки обозначают буквы. Если подходит несколько слов одной длины, открываются первые буквы.</p>
   <p><b>Закрепление.</b> Ответь верно в переводе, синонимах и предложениях для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
