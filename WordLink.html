@@ -543,7 +543,7 @@ td.passed { color: #13825e; font-weight: 1000; }
 
 
 .results span:last-child { grid-column: 1 / -1; }
-.sound, .combination small {
+.sound {
   display: block;
   margin-top: 4px;
   font-size: .93em;
@@ -1642,20 +1642,14 @@ function showSound() {
   byId("sound").title = state.sound ? "Выключить звук" : "Включить звук";
 }
 
-// Keep spaces and punctuation visible. Reveal a prefix only to break ties.
-function wordMask(block, answer) {
-  const shape = word => word.replace(/[a-z]/gi, "•");
-  const pattern = shape(answer);
-  const similar = block.map(row => row[0]).filter(word => word !== answer && shape(word) === pattern);
-  let prefix = 0;
-  while (similar.some(word => word.startsWith(answer.slice(0, prefix)))) prefix++;
-  return answer.slice(0, prefix) + pattern.slice(prefix);
-}
-
 function showTranslations() {
   const sentenceMode = state.mode === "sentence";
   const rows = game.order[1].map(id => {
     const [word, , , sentence, description, info] = blocks[state.block][id];
+    if (state.mode === "combination") {
+      const combination = info.combination.replace("___", word);
+      return `<li><b lang="en">${combination}</b><br>${info.meaning}</li>`;
+    }
     const example = sentenceMode ? sentence.replace("___", word) : description;
     const translation = sentenceMode ? info.sentenceRu : info.descriptionRu;
     return `<li><b lang="en">${example[0].toUpperCase() + example.slice(1)}</b><br>${translation}</li>`;
@@ -1693,14 +1687,8 @@ function createColumn(field, index) {
     if (field === 3 || field === 5) {
       const [before, after] = word.split("___");
       const blank = document.createElement("strong");
-      blank.textContent = field === 5 ? wordMask(blocks[state.block], row[0]) : "___";
+      blank.textContent = "___";
       label.replaceChildren(before, blank, after);
-      if (field === 5) {
-        const hint = document.createElement("small");
-        hint.lang = "ru";
-        hint.textContent = row[5].meaning;
-        label.append(hint);
-      }
     }
     card.append(label);
     card.classList.toggle("long", word.length > 10);
@@ -1727,9 +1715,10 @@ function openGame(restart = false) {
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
   game = state.games[key];
   save();
-  byId("translations").hidden = !["sentence", "description"].includes(state.mode);
+  byId("translations").hidden = !["sentence", "description", "combination"].includes(state.mode);
+  byId("translations").textContent = state.mode === "combination" ? "Показать перевод" : "Показать переводы";
   byId("instruction").textContent = state.mode === "combination"
-    ? "Подбери слово по переводу. Каждая точка — одна буква."
+    ? "Соедини слово с подходящим словосочетанием."
     : state.mode === "description"
     ? "Подбери к каждому описанию слово или выражение."
     : state.mode === "sentence"
@@ -2123,7 +2112,7 @@ byId("helpButton").onclick = () => showDialog("Как играть", `
   <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
   <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для связок определи, в какой ситуации используют выражение. Это дополнительный режим.</p>
-  <p><b>Словосочетания.</b> Соедини слово с пропуском, учитывая русский перевод. Точки обозначают буквы. Если подходит несколько слов одной длины, открываются первые буквы.</p>
+  <p><b>Словосочетания.</b> Подбери пропущенное слово. Кнопка «Показать перевод» откроет все сочетания блока с переводами.</p>
   <p><b>Закрепление.</b> Ответь верно в переводе, синонимах и предложениях для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
