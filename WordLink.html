@@ -428,6 +428,66 @@ h1 b { font-weight: inherit; }
   nav { gap: 1px; }
 }
 
+.study {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  color: #656481;
+  height: 46px;
+  border-bottom: 1px solid var(--border);
+}
+.study button, .lookup { color: var(--purple); padding: 5px 0; }
+.game .score, .game:has(.triple) .score {
+  position: absolute;
+  top: calc(var(--tools-top) + 49px + var(--tools-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  height: 46px;
+  padding: 0;
+}
+#board.sentence { grid-template-columns: 26% 55%; gap: 19%; }
+.sentence .column:last-child .card { font-size: 16px; padding-inline: 13px; }
+.sentence strong { color: var(--purple); }
+.sentence .done strong { color: #127354; text-decoration: underline; }
+.results { gap: 4px; }
+.results span { display: grid; justify-items: center; padding: 5px; flex: 1; font-size: 12px; }
+.results span:last-child { color: #965909; background: #fff5d9; }
+.lookup { margin: 0 0 10px 16px; font-size: 14px; }
+.tile small { float: right; margin: 6px 16px 0 0; color: #646382; }
+dialog:has(table) { width: min(670px, 96%); font-size: 15px; }
+table { width: 100%; border-collapse: collapse; text-align: left; color: var(--ink); }
+td, th { padding: 7px; border-bottom: 1px solid var(--border); }
+thead { background: #f2edff; color: #6345bf; }
+td:nth-last-child(-n+3) { color: #9493ac; }
+td.passed { color: #13825e; font-weight: 1000; }
+@media (max-width: 800px) {
+  .modes button { padding-inline: 10px; }
+  .modes svg { display: none; }
+  .sentence .column:last-child .card { font-size: 14px; }
+}
+@media (max-width: 650px) {
+  .game .score, .game:has(.triple) .score { top: 108px; height: 34px; }
+  .game .score .meter { display: none; }
+  .study { height: 35px; font-size: 13px; }
+  .toolbar { flex-direction: column-reverse; gap: 8px; padding-bottom: 8px; }
+  .blocks { width: 100%; justify-content: space-between; }
+  #current span { display: inline; }
+  .modes { width: 100%; }
+  .modes button { flex: 1; font-size: clamp(12px, 3.3vw, 14px); padding-inline: 3px; }
+  #board.sentence { grid-template-columns: 33% 56%; gap: 11%; --height: 64px; }
+  .sentence .card, .sentence .column:last-child .card { font-size: 13px; padding-inline: 7px; }
+  dialog:has(table) { font-size: 13px; padding: 18px 10px; }
+  table { font-size: clamp(11px, 3vw, 14px); overflow-wrap: anywhere; table-layout: fixed; }
+  td, th { padding: 6px 2px; }
+  th:nth-last-child(-n+3) { width: 6%; }
+}
+@media (max-width: 365px) {
+  .study { font-size: 11px; }
+  .results span { font-size: 11px; padding: 4px 2px; }
+  .lookup, .tile small { font-size: 12px; }
+}
+
 </style>
 <!-- Nunito
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
@@ -603,6 +663,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="modes" role="group" aria-label="Режим">
           <button id="pairs"><svg class="icon"><use href="#translation"/></svg>Перевод</button>
           <button id="triples"><svg class="icon"><use href="#links"/></svg>Синонимы</button>
+          <button id="sentences">Предложения</button>
         </div>
         <div class="blocks">
           <button id="prev" class="step" aria-label="Предыдущий блок"><svg class="icon"><use href="#chevron"/></svg></button>
@@ -610,6 +671,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <button id="next" class="step" aria-label="Следующий блок"><svg class="icon"><use href="#chevron"/></svg></button>
         </div>
       </div>
+      <div class="study"><button id="vocabulary">Таблица слов</button><span id="mastery"></span></div>
       <div class="score" role="status"><div class="meter"></div><span id="count"></span></div>
       <div id="board">
         <svg id="lines" aria-hidden="true"></svg>
@@ -624,247 +686,247 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="details"></div>
   </dialog>
 <script>
-// Каждая строка содержит слово, близкий по смыслу вариант и общий перевод.
+// Каждая строка содержит слово, близкий по смыслу вариант и общий перевод и пример с пропуском.
 const blocks = [
   [
-    ["improve", "get better", "улучшаться"],
-    ["journey", "trip", "путешествие"],
-    ["brave", "courageous", "смелый"],
-    ["choose", "select", "выбирать"],
-    ["mistake", "error", "ошибка"],
-    ["peaceful", "calm", "спокойный"],
-    ["opportunity", "chance", "возможность"],
-    ["protect", "defend", "защищать"],
-    ["unusual", "uncommon", "необычный"],
-    ["achieve", "reach", "достигать"],
+    ["improve", "get better", "улучшаться", "My grades will ___ with practice."],
+    ["journey", "trip", "путешествие", "Our train ___ took six hours."],
+    ["brave", "courageous", "смелый", "The ___ boy saved a child."],
+    ["choose", "select", "выбирать", "You can ___ red or blue."],
+    ["mistake", "error", "ошибка", "I made a spelling ___."],
+    ["peaceful", "calm", "спокойный", "The lake is quiet and ___."],
+    ["opportunity", "chance", "возможность", "This is an ___ to learn."],
+    ["protect", "defend", "защищать", "Helmets ___ your head."],
+    ["unusual", "uncommon", "необычный", "Snow in July is ___ here."],
+    ["achieve", "reach", "достигать", "Work hard to ___ your goal."],
   ],
   [
-    ["increase", "grow", "увеличиваться"],
-    ["purpose", "aim", "цель"],
-    ["ancient", "very old", "древний"],
-    ["reply", "respond", "отвечать"],
-    ["behaviour", "conduct", "поведение"],
-    ["correct", "right", "правильный"],
-    ["repair", "fix", "чинить"],
-    ["difficulty", "trouble", "трудность"],
-    ["silent", "quiet", "тихий"],
-    ["discover", "find out", "узнавать"],
+    ["increase", "grow", "увеличиваться", "Prices ___ every year."],
+    ["purpose", "aim", "цель", "What is the ___ of this tool?"],
+    ["ancient", "very old", "древний", "We visited an ___ Roman city."],
+    ["reply", "respond", "отвечать", "Please ___ to my email."],
+    ["behaviour", "conduct", "поведение", "His rude ___ upset us."],
+    ["correct", "right", "правильный", "Only one answer is ___."],
+    ["repair", "fix", "чинить", "Can you ___ my bike?"],
+    ["difficulty", "trouble", "трудность", "I have ___ reading small print."],
+    ["silent", "quiet", "тихий", "The room was completely ___."],
+    ["discover", "find out", "узнавать", "We hope to ___ new planets."],
   ],
   [
-    ["allow", "permit", "разрешать"],
-    ["advantage", "benefit", "преимущество"],
-    ["terrible", "awful", "ужасный"],
-    ["reduce", "decrease", "уменьшать"],
-    ["choice", "option", "вариант"],
-    ["rapid", "fast", "быстрый"],
-    ["avoid", "keep away from", "избегать"],
-    ["customer", "client", "клиент"],
-    ["certain", "sure", "уверенный"],
-    ["continue", "go on", "продолжать"],
+    ["allow", "permit", "разрешать", "They ___ dogs in the hotel."],
+    ["advantage", "benefit", "преимущество", "Speed is his main ___."],
+    ["terrible", "awful", "ужасный", "The food tasted ___."],
+    ["reduce", "decrease", "уменьшать", "We must ___ waste."],
+    ["choice", "option", "вариант", "You have a ___ of two meals."],
+    ["rapid", "fast", "быстрый", "The city saw ___ growth."],
+    ["avoid", "keep away from", "избегать", "Wear a hat to ___ sunburn."],
+    ["customer", "client", "клиент", "The ___ paid in cash."],
+    ["certain", "sure", "уверенный", "Are you ___ about that?"],
+    ["continue", "go on", "продолжать", "Please ___ reading aloud."],
   ],
   [
-    ["suggest", "propose", "предлагать"],
-    ["result", "outcome", "результат"],
-    ["ordinary", "normal", "обычный"],
-    ["require", "need", "нуждаться в"],
-    ["task", "assignment", "задание"],
-    ["wealthy", "rich", "богатый"],
-    ["appear", "show up", "появляться"],
-    ["area", "region", "область"],
-    ["huge", "enormous", "огромный"],
-    ["refuse", "turn down", "отказываться"],
+    ["suggest", "propose", "предлагать", "I ___ taking a taxi."],
+    ["result", "outcome", "результат", "What was the final ___?"],
+    ["ordinary", "normal", "обычный", "It was an ___ Monday."],
+    ["require", "need", "нуждаться в", "These plants ___ sunlight."],
+    ["task", "assignment", "задание", "Your first ___ is to wash up."],
+    ["wealthy", "rich", "богатый", "The ___ man owns five houses."],
+    ["appear", "show up", "появляться", "Stars ___ at night."],
+    ["area", "region", "область", "We live in a quiet ___."],
+    ["huge", "enormous", "огромный", "An elephant is ___."],
+    ["refuse", "turn down", "отказываться", "You can ___ to sign."],
   ],
   [
-    ["support", "back", "поддерживать"],
-    ["method", "way", "способ"],
-    ["clever", "smart", "умный"],
-    ["manage", "run", "управлять"],
-    ["conversation", "chat", "разговор"],
-    ["available", "free", "доступный"],
-    ["collect", "gather", "собирать"],
-    ["view", "opinion", "мнение"],
-    ["necessary", "essential", "необходимый"],
-    ["remove", "take away", "убирать"],
+    ["support", "back", "поддерживать", "My friends ___ my decision."],
+    ["method", "way", "способ", "Try a new ___ of teaching."],
+    ["clever", "smart", "умный", "She is a ___ student."],
+    ["manage", "run", "управлять", "I ___ a team of ten."],
+    ["conversation", "chat", "разговор", "We had a long ___."],
+    ["available", "free", "доступный", "Is this room ___ tonight?"],
+    ["collect", "gather", "собирать", "I ___ old coins."],
+    ["view", "opinion", "мнение", "In my ___, this is wrong."],
+    ["necessary", "essential", "необходимый", "Sleep is ___ for health."],
+    ["remove", "take away", "убирать", "Please ___ your shoes."],
   ],
   [
-    ["cancel", "call off", "отменять"],
-    ["prize", "award", "награда"],
-    ["tiny", "very small", "крошечный"],
-    ["deliver", "bring", "доставлять"],
-    ["price", "cost", "цена"],
-    ["similar", "alike", "похожий"],
-    ["mention", "refer to", "упоминать"],
-    ["illness", "sickness", "болезнь"],
-    ["polite", "courteous", "вежливый"],
-    ["divide", "split", "разделять"],
+    ["cancel", "call off", "отменять", "We must ___ the concert."],
+    ["prize", "award", "награда", "She won first ___."],
+    ["tiny", "very small", "крошечный", "An ant is a ___ insect."],
+    ["deliver", "bring", "доставлять", "They ___ pizza to our house."],
+    ["price", "cost", "цена", "What is the ___ of this bag?"],
+    ["similar", "alike", "похожий", "Our names sound ___."],
+    ["mention", "refer to", "упоминать", "Did he ___ my name?"],
+    ["illness", "sickness", "болезнь", "She recovered from a long ___."],
+    ["polite", "courteous", "вежливый", "Saying please is ___."],
+    ["divide", "split", "разделять", "Please ___ the cake in half."],
   ],
   [
-    ["arrange", "organise", "организовать"],
-    ["skill", "ability", "умение"],
-    ["difficult", "hard", "трудный"],
-    ["notice", "spot", "замечать"],
-    ["danger", "threat", "угроза"],
-    ["strange", "odd", "странный"],
-    ["depend on", "rely on", "полагаться на"],
-    ["suggestion", "idea", "идея"],
-    ["upset", "distressed", "огорчённый"],
-    ["complete", "finish", "завершать"],
+    ["arrange", "organise", "организовать", "Can you ___ a meeting?"],
+    ["skill", "ability", "умение", "Cooking is a useful ___."],
+    ["difficult", "hard", "трудный", "This test is too ___ for me."],
+    ["notice", "spot", "замечать", "Did you ___ my new haircut?"],
+    ["danger", "threat", "угроза", "The hikers were in ___."],
+    ["strange", "odd", "странный", "What a ___ noise!"],
+    ["depend on", "rely on", "полагаться на", "You can ___ me for help."],
+    ["suggestion", "idea", "идея", "Do you have a better ___?"],
+    ["upset", "distressed", "огорчённый", "She was ___ about the loss."],
+    ["complete", "finish", "завершать", "Please ___ the form."],
   ],
   [
-    ["earn", "make", "зарабатывать"],
-    ["environment", "surroundings", "окружение"],
-    ["powerful", "strong", "мощный"],
-    ["include", "contain", "включать в себя"],
-    ["fault", "defect", "недостаток"],
-    ["friendly", "welcoming", "приветливый"],
-    ["provide", "supply", "снабжать"],
-    ["link", "connection", "связь"],
-    ["main", "primary", "главный"],
-    ["return", "come back", "возвращаться"],
+    ["earn", "make", "зарабатывать", "I ___ money by teaching."],
+    ["environment", "surroundings", "окружение", "We must protect the ___."],
+    ["powerful", "strong", "мощный", "This engine is very ___."],
+    ["include", "contain", "включать в себя", "Does the price ___ lunch?"],
+    ["fault", "defect", "недостаток", "The phone has a small ___."],
+    ["friendly", "welcoming", "приветливый", "Our neighbours are very ___."],
+    ["provide", "supply", "снабжать", "We ___ food for the guests."],
+    ["link", "connection", "связь", "Send me a ___ to the site."],
+    ["main", "primary", "главный", "What is the ___ idea?"],
+    ["return", "come back", "возвращаться", "When will you ___ home?"],
   ],
   [
-    ["prepare", "get ready", "готовиться"],
-    ["employment", "work", "работа"],
-    ["frightened", "scared", "испуганный"],
-    ["believe", "think", "считать"],
-    ["location", "place", "место"],
-    ["useful", "helpful", "полезный"],
-    ["escape", "get away", "сбежать"],
-    ["effect", "impact", "влияние"],
-    ["accurate", "precise", "точный"],
-    ["warn", "alert", "предупреждать"],
+    ["prepare", "get ready", "готовиться", "I need to ___ for my exam."],
+    ["employment", "work", "работа", "He is looking for paid ___."],
+    ["frightened", "scared", "испуганный", "The child was ___ of dogs."],
+    ["believe", "think", "считать", "Do you ___ in magic?"],
+    ["location", "place", "место", "Send me your exact ___."],
+    ["useful", "helpful", "полезный", "This map is very ___."],
+    ["escape", "get away", "сбежать", "The bird tried to ___."],
+    ["effect", "impact", "влияние", "Coffee has an ___ on sleep."],
+    ["accurate", "precise", "точный", "Is this clock ___?"],
+    ["warn", "alert", "предупреждать", "Please ___ them of the danger."],
   ],
   [
-    ["delay", "postpone", "откладывать"],
-    ["argument", "quarrel", "ссора"],
-    ["confident", "self-assured", "уверенный в себе"],
-    ["realise", "understand", "осознавать"],
-    ["demand", "requirement", "требование"],
-    ["modern", "contemporary", "современный"],
-    ["attend", "go to", "посещать"],
-    ["event", "occasion", "событие"],
-    ["amazing", "incredible", "удивительный"],
-    ["disappear", "vanish", "исчезать"],
+    ["delay", "postpone", "откладывать", "Fog may ___ our flight."],
+    ["argument", "quarrel", "ссора", "They had an ___ about money."],
+    ["confident", "self-assured", "уверенный в себе", "I feel ___ about the exam."],
+    ["realise", "understand", "осознавать", "I now ___ I was wrong."],
+    ["demand", "requirement", "требование", "There is a high ___ for milk."],
+    ["modern", "contemporary", "современный", "The museum shows ___ art."],
+    ["attend", "go to", "посещать", "I will ___ the meeting."],
+    ["event", "occasion", "событие", "The race is a big ___."],
+    ["amazing", "incredible", "удивительный", "What an ___ view!"],
+    ["disappear", "vanish", "исчезать", "The sun will ___ behind the hill."],
   ],
   [
-    ["accept", "take", "принимать"],
-    ["benefit", "advantage", "выгода"],
-    ["careful", "cautious", "осторожный"],
-    ["encourage", "motivate", "воодушевлять"],
-    ["exceptional", "outstanding", "выдающийся"],
-    ["queue", "line", "очередь"],
-    ["request", "ask for", "запрашивать"],
-    ["tired", "weary", "усталый"],
-    ["solution", "answer", "решение"],
-    ["lift", "raise", "поднимать"],
+    ["accept", "take", "принимать", "Do you ___ credit cards?"],
+    ["benefit", "advantage", "выгода", "Exercise has a health ___."],
+    ["careful", "cautious", "осторожный", "Be ___ with that knife."],
+    ["encourage", "motivate", "воодушевлять", "Teachers ___ us to read."],
+    ["exceptional", "outstanding", "выдающийся", "She has an ___ talent."],
+    ["queue", "line", "очередь", "We stood in a long ___."],
+    ["request", "ask for", "запрашивать", "You can ___ a refund."],
+    ["tired", "weary", "усталый", "I feel ___ after work."],
+    ["solution", "answer", "решение", "We found a ___ to the problem."],
+    ["lift", "raise", "поднимать", "Can you ___ this heavy box?"],
   ],
   [
-    ["abroad", "overseas", "за границей"],
-    ["blame", "accuse", "обвинять"],
-    ["comfortable", "cosy", "уютный"],
-    ["explore", "investigate", "исследовать"],
-    ["gift", "present", "подарок"],
-    ["join", "take part in", "участвовать в"],
-    ["narrow", "slim", "узкий"],
-    ["owner", "proprietor", "владелец"],
-    ["shake", "tremble", "дрожать"],
-    ["wet", "damp", "влажный"],
+    ["abroad", "overseas", "за границей", "He went ___ to study in Spain."],
+    ["blame", "accuse", "обвинять", "Do not ___ me for the mess."],
+    ["comfortable", "cosy", "уютный", "This sofa is very ___."],
+    ["explore", "investigate", "исследовать", "Let us ___ the forest."],
+    ["gift", "present", "подарок", "I bought a birthday ___."],
+    ["join", "take part in", "участвовать в", "Would you like to ___ us?"],
+    ["narrow", "slim", "узкий", "The street is too ___ for cars."],
+    ["owner", "proprietor", "владелец", "Who is the ___ of this dog?"],
+    ["shake", "tremble", "дрожать", "My hands ___ in the cold."],
+    ["wet", "damp", "влажный", "My coat got ___ in the rain."],
   ],
   [
-    ["admit", "confess", "признаваться"],
-    ["border", "boundary", "граница"],
-    ["common", "widespread", "распространённый"],
-    ["design", "plan", "проектировать"],
-    ["fear", "fright", "страх"],
-    ["inform", "tell", "сообщать"],
-    ["keen", "eager", "увлечённый"],
-    ["luggage", "baggage", "багаж"],
-    ["save", "rescue", "спасать"],
-    ["wonderful", "fantastic", "замечательный"],
+    ["admit", "confess", "признаваться", "I must ___ my mistake."],
+    ["border", "boundary", "граница", "We crossed the ___ into Italy."],
+    ["common", "widespread", "распространённый", "Colds are ___ in winter."],
+    ["design", "plan", "проектировать", "I ___ houses for a living."],
+    ["fear", "fright", "страх", "He has a ___ of heights."],
+    ["inform", "tell", "сообщать", "Please ___ us of any changes."],
+    ["keen", "eager", "увлечённый", "She is ___ on tennis."],
+    ["luggage", "baggage", "багаж", "Our ___ is at the airport."],
+    ["save", "rescue", "спасать", "Firefighters ___ lives."],
+    ["wonderful", "fantastic", "замечательный", "We had a ___ holiday."],
   ],
   [
-    ["arrive", "get there", "прибывать"],
-    ["business", "company", "фирма"],
-    ["crowded", "packed", "переполненный"],
-    ["damage", "harm", "вред"],
-    ["expect", "anticipate", "ожидать"],
-    ["frequently", "often", "часто"],
-    ["hold", "grip", "держать"],
-    ["local", "regional", "местный"],
-    ["reporter", "journalist", "журналист"],
-    ["trust", "have faith in", "доверять"],
+    ["arrive", "get there", "прибывать", "What time will you ___?"],
+    ["business", "company", "фирма", "She runs a small ___."],
+    ["crowded", "packed", "переполненный", "The bus was too ___ to enter."],
+    ["damage", "harm", "вред", "The storm caused serious ___."],
+    ["expect", "anticipate", "ожидать", "I ___ him to call soon."],
+    ["frequently", "often", "часто", "We travel ___ for work."],
+    ["hold", "grip", "держать", "Please ___ my hand."],
+    ["local", "regional", "местный", "We buy bread at a ___ shop."],
+    ["reporter", "journalist", "журналист", "The ___ wrote a news story."],
+    ["trust", "have faith in", "доверять", "I ___ you with my secrets."],
   ],
   [
-    ["attempt", "try", "попытка"],
-    ["borrow", "take on loan", "брать взаймы"],
-    ["cheerful", "happy", "весёлый"],
-    ["destroy", "ruin", "разрушать"],
-    ["employee", "worker", "работник"],
-    ["fair", "just", "справедливый"],
-    ["hide", "conceal", "прятать"],
-    ["immediately", "at once", "немедленно"],
-    ["path", "trail", "тропа"],
-    ["search for", "look for", "искать"],
+    ["attempt", "try", "попытка", "Give it one more ___."],
+    ["borrow", "take on loan", "брать взаймы", "May I ___ your pen?"],
+    ["cheerful", "happy", "весёлый", "Her smile is always ___."],
+    ["destroy", "ruin", "разрушать", "Fire can ___ a forest."],
+    ["employee", "worker", "работник", "Each ___ gets a salary."],
+    ["fair", "just", "справедливый", "The rules must be ___ to all."],
+    ["hide", "conceal", "прятать", "Cats like to ___ under beds."],
+    ["immediately", "at once", "немедленно", "Call an ambulance ___!"],
+    ["path", "trail", "тропа", "Follow the ___ through the woods."],
+    ["search for", "look for", "искать", "We must ___ the missing keys."],
   ],
   [
-    ["annoy", "irritate", "раздражать"],
-    ["bright", "shiny", "яркий"],
-    ["cause", "reason", "причина"],
-    ["drop", "fall", "падать"],
-    ["finally", "at last", "наконец"],
-    ["healthy", "well", "здоровый"],
-    ["noise", "sound", "шум"],
-    ["produce", "make", "производить"],
-    ["rare", "uncommon", "редкий"],
-    ["topic", "subject", "тема"],
+    ["annoy", "irritate", "раздражать", "Loud adverts ___ me."],
+    ["bright", "shiny", "яркий", "The sun is very ___ today."],
+    ["cause", "reason", "причина", "What was the ___ of the fire?"],
+    ["drop", "fall", "падать", "Temperatures ___ at night."],
+    ["finally", "at last", "наконец", "We ___ arrived after ten hours."],
+    ["healthy", "well", "здоровый", "Fruit helps you stay ___."],
+    ["noise", "sound", "шум", "What made that loud ___?"],
+    ["produce", "make", "производить", "Bees ___ honey."],
+    ["rare", "uncommon", "редкий", "This bird is very ___ here."],
+    ["topic", "subject", "тема", "What is the ___ of the lesson?"],
   ],
   [
-    ["attack", "assault", "нападение"],
-    ["bored", "uninterested", "скучающий"],
-    ["complain", "grumble", "жаловаться"],
-    ["decision", "choice", "решение"],
-    ["explain", "clarify", "разъяснять"],
-    ["glad", "pleased", "радостный"],
-    ["nearly", "almost", "почти"],
-    ["position", "post", "должность"],
-    ["rent", "hire", "брать напрокат"],
-    ["wide", "broad", "широкий"],
+    ["attack", "assault", "нападение", "The town was under ___."],
+    ["bored", "uninterested", "скучающий", "I get ___ on long trips."],
+    ["complain", "grumble", "жаловаться", "Guests ___ about the noise."],
+    ["decision", "choice", "решение", "I made a difficult ___."],
+    ["explain", "clarify", "разъяснять", "Can you ___ this rule?"],
+    ["glad", "pleased", "радостный", "I am ___ to see you!"],
+    ["nearly", "almost", "почти", "It is ___ midnight."],
+    ["position", "post", "должность", "She applied for a teaching ___."],
+    ["rent", "hire", "брать напрокат", "We ___ a flat in London."],
+    ["wide", "broad", "широкий", "The river is 50 metres ___."],
   ],
   [
-    ["advise", "recommend", "советовать"],
-    ["behave", "act", "вести себя"],
-    ["crowd", "throng", "толпа"],
-    ["delicious", "tasty", "вкусный"],
-    ["exactly", "precisely", "точно"],
-    ["flight", "plane journey", "перелёт"],
-    ["guess", "suppose", "предполагать"],
-    ["lazy", "idle", "ленивый"],
-    ["memory", "recollection", "воспоминание"],
-    ["shout", "yell", "кричать"],
+    ["advise", "recommend", "советовать", "Doctors ___ us to walk daily."],
+    ["behave", "act", "вести себя", "Please ___ well at school."],
+    ["crowd", "throng", "толпа", "A large ___ watched the show."],
+    ["delicious", "tasty", "вкусный", "This cake tastes ___."],
+    ["exactly", "precisely", "точно", "It costs ___ ten euros."],
+    ["flight", "plane journey", "перелёт", "Our ___ to Rome was late."],
+    ["guess", "suppose", "предполагать", "Can you ___ my age?"],
+    ["lazy", "idle", "ленивый", "He is too ___ to work."],
+    ["memory", "recollection", "воспоминание", "My first ___ is of the sea."],
+    ["shout", "yell", "кричать", "Please do not ___ at me."],
   ],
   [
-    ["announce", "declare", "объявлять"],
-    ["busy", "occupied", "занятый"],
-    ["childhood", "early years", "детство"],
-    ["deal with", "handle", "справляться с"],
-    ["enough", "sufficient", "достаточный"],
-    ["force", "compel", "заставлять"],
-    ["instead of", "in place of", "вместо"],
-    ["neighbourhood", "district", "район"],
-    ["rude", "impolite", "грубый"],
-    ["transport", "carry", "перевозить"],
+    ["announce", "declare", "объявлять", "They will ___ the winner."],
+    ["busy", "occupied", "занятый", "I am too ___ to talk."],
+    ["childhood", "early years", "детство", "I spent my ___ in Paris."],
+    ["deal with", "handle", "справляться с", "How do you ___ stress?"],
+    ["enough", "sufficient", "достаточный", "We have ___ chairs for everyone."],
+    ["force", "compel", "заставлять", "Do not ___ him to stay."],
+    ["instead of", "in place of", "вместо", "Try tea ___ coffee."],
+    ["neighbourhood", "district", "район", "I live in a safe ___."],
+    ["rude", "impolite", "грубый", "It is ___ to interrupt."],
+    ["transport", "carry", "перевозить", "Trucks ___ goods by road."],
   ],
   [
-    ["approach", "come closer", "приближаться"],
-    ["basic", "fundamental", "основной"],
-    ["celebrate", "mark", "отмечать"],
-    ["departure", "leaving", "отъезд"],
-    ["especially", "particularly", "особенно"],
-    ["foreign", "overseas", "иностранный"],
-    ["manage to", "succeed in", "суметь"],
-    ["quality", "feature", "свойство"],
-    ["remain", "stay", "оставаться"],
-    ["value", "worth", "ценность"],
+    ["approach", "come closer", "приближаться", "We watched the train ___."],
+    ["basic", "fundamental", "основной", "I know some ___ French."],
+    ["celebrate", "mark", "отмечать", "We ___ my birthday in May."],
+    ["departure", "leaving", "отъезд", "Our ___ is set for noon."],
+    ["especially", "particularly", "особенно", "I love fruit, ___ apples."],
+    ["foreign", "overseas", "иностранный", "She speaks three ___ languages."],
+    ["manage to", "succeed in", "суметь", "Did you ___ finish on time?"],
+    ["quality", "feature", "свойство", "Honesty is a good ___."],
+    ["remain", "stay", "оставаться", "Please ___ seated."],
+    ["value", "worth", "ценность", "What is the ___ of this coin?"],
   ],
 ];
 
@@ -885,7 +947,7 @@ const board = byId("board");
 const lines = byId("lines");
 const dialog = document.querySelector("dialog");
 const storageKey = "wordlink-v1";
-const defaultState = { block: 0, triple: false, sound: true, games: {} };
+const defaultState = { block: 0, mode: "pair", sound: true, games: {} };
 
 function loadState() {
   try {
@@ -897,6 +959,9 @@ function loadState() {
 
 const state = loadState();
 state.learned ??= [];
+state.mode ??= state.triple ? "chain" : "pair";
+delete state.triple;
+const modes = ["pair", "chain", "sentence"];
 let filter = "all";
 let catalogScroll = 0;
 function save() {
@@ -916,14 +981,42 @@ function shuffle(items) {
   return result;
 }
 
-function gameKey(index, triple = state.triple) {
-  return (triple ? "chain-" : "pair-") + index;
+function gameKey(index, mode = state.mode) {
+  return mode + "-" + index;
 }
 
-function newGame() {
+function passed(index, mode, id) {
+  const attempt = state.games[gameKey(index, mode)];
+  return attempt?.done.includes(id) || attempt?.previous?.includes(id);
+}
+
+function mastered(index) {
+  return blocks[index].filter((_, id) => modes.every(mode => passed(index, mode, id))).length;
+}
+
+function vocabulary(index) {
+  const rows = blocks[index].map(([word, synonym, translation], id) => {
+    const marks = modes.map(mode => passed(index, mode, id)
+      ? '<td class="passed" aria-label="Пройдено">✓</td>'
+      : '<td aria-label="Осталось пройти">—</td>');
+    return `<tr><th scope="row" lang="en">${word}</th><td>${translation}</td>
+      <td lang="en">${synonym}</td>${marks.join("")}</tr>`;
+  });
+  showDialog(`Блок ${index + 1} · Слова`, `
+    <p>Закреплено ${mastered(index)} из 10. Собери три галочки в строке слова. Для этого ответь верно в каждом режиме хотя бы один раз.</p>
+    <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
+    <th>П</th><th>С</th><th>Ф</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <p>П — перевод · С — синонимы · Ф — предложения</p>
+    <p>Повторение сохраняет галочки. Отметку «Выучено» для всего блока ты ставишь и снимаешь самостоятельно.</p>
+    <button class="primary" id="backToGame">Закрыть</button>`);
+  byId("backToGame").onclick = () => dialog.close();
+}
+
+function newGame(old) {
   const ids = blocks[state.block].map((_, i) => i);
   return {
     order: [shuffle(ids), shuffle(ids), shuffle(ids)],
+    previous: [...new Set([...(old?.previous ?? []), ...(old?.done ?? [])])],
     done: [],
     partial: [],
     mistakes: 0,
@@ -964,11 +1057,12 @@ function createColumn(field, index) {
   const column = document.createElement("div");
   column.className = field === 1 ? "column middle" : "column";
   const lang = field === 2 ? "ru" : "en";
-  const title = state.triple ? ["Слово", "Синоним", "Перевод"][field]
+  const title = state.mode === "sentence" ? (field === 3 ? "Предложение" : "Слово")
+    : state.mode === "chain" ? ["Слово", "Синоним", "Перевод"][field]
     : lang === "ru" ? "Русский" : "Английский";
   column.innerHTML = `<h2><svg class="flag" aria-hidden="true"><use href="#${lang}"/></svg>${title}</h2>`;
   const cards = [];
-  for (const id of game.order[field]) {
+  for (const id of game.order[field === 3 ? 1 : field]) {
     const card = document.createElement("button");
     card.className = "card";
     card.dataset.id = id;
@@ -982,10 +1076,16 @@ function createColumn(field, index) {
     } else {
       label.textContent = word;
     }
+    if (field === 3) {
+      const [before, after] = word.split("___");
+      const blank = document.createElement("strong");
+      blank.textContent = "___";
+      label.replaceChildren(before, blank, after);
+    }
     card.append(label);
     card.classList.toggle("long", word.length > 10);
     if (index > 0) card.insertAdjacentHTML("beforeend", '<i class="pin left"></i>');
-    if (index < (state.triple ? 2 : 1)) card.insertAdjacentHTML("beforeend", '<i class="pin right"></i>');
+    if (index < (state.mode === "chain" ? 2 : 1)) card.insertAdjacentHTML("beforeend", '<i class="pin right"></i>');
     column.append(card);
     cards[id] = card;
   }
@@ -1004,20 +1104,25 @@ function openGame(restart = false) {
   byId("heading").textContent = "Соедини пары";
   updateMark(byId("learned"), state.block);
   const key = gameKey(state.block);
-  if (restart || !state.games[key]) state.games[key] = newGame();
+  if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
   game = state.games[key];
   save();
-  byId("instruction").textContent = state.triple
+  byId("instruction").textContent = state.mode === "sentence"
+    ? "Соедини слово с предложением, где оно пропущено."
+    : state.mode === "chain"
     ? "Соедини слово с синонимом, а затем с переводом."
     : "Соедини русские слова с их переводом на английский.";
-  byId("pairs").setAttribute("aria-pressed", !state.triple);
-  byId("triples").setAttribute("aria-pressed", state.triple);
+  byId("pairs").setAttribute("aria-pressed", state.mode === "pair");
+  byId("sentences").setAttribute("aria-pressed", state.mode === "sentence");
+  board.classList.toggle("sentence", state.mode === "sentence");
+  byId("triples").setAttribute("aria-pressed", state.mode === "chain");
   byId("current").innerHTML = `Блок ${state.block + 1} <span>из ${blocks.length}</span>`;
   byId("prev").disabled = state.block === 0;
   byId("next").disabled = state.block === blocks.length - 1;
-  board.classList.toggle("triple", state.triple);
+  board.classList.toggle("triple", state.mode === "chain");
   board.replaceChildren(lines);
-  columns = (state.triple ? [0, 1, 2] : [2, 0]).map(createColumn);
+  const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3]};
+  columns = fields[state.mode].map(createColumn);
   if (game.partial.length) selected = columns[1][game.partial.at(-1)];
   update();
 }
@@ -1051,6 +1156,12 @@ function drawLines() {
 }
 
 function update() {
+  byId("mastery").textContent = `Закреплено ${mastered(state.block)}/10`;
+  if (state.mode === "sentence") {
+    for (const id of game.done) {
+      columns[1][id].querySelector("strong").textContent = blocks[state.block][id][0];
+    }
+  }
   const count = game.done.length;
   byId("count").innerHTML = `${count} <span>/ 10</span>`;
   [...meter.children].forEach((bar, i) => bar.classList.toggle("filled", i < count));
@@ -1100,7 +1211,7 @@ function match(target) {
     return;
   }
   playTone(true);
-  if (state.triple && target.dataset.column === "1") {
+  if (state.mode === "chain" && target.dataset.column === "1") {
     game.partial.push(id);
     selected = target;
   } else {
@@ -1120,7 +1231,7 @@ function choose(card) {
   if (card.classList.contains("done")) return;
   if (card === selected) {
     selected = null;
-  } else if (!state.triple) {
+  } else if (state.mode !== "chain") {
     if (selected && selected.dataset.column !== card.dataset.column) return match(card);
     selected = card;
   } else if (card.classList.contains("connected")) {
@@ -1151,7 +1262,7 @@ board.addEventListener("focusout", () => highlight(null));
 board.addEventListener("pointerdown", event => {
   const card = event.target.closest(".card");
   if (!event.isPrimary || event.button !== 0 || !card || card.classList.contains("done")) return;
-  if (state.triple && card.dataset.column !== "0" && !card.classList.contains("connected")) return;
+  if (state.mode === "chain" && card.dataset.column !== "0" && !card.classList.contains("connected")) return;
   drag = { card, pointer: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
 });
 
@@ -1164,7 +1275,7 @@ board.addEventListener("pointermove", event => {
     if (selected !== drag.card) choose(drag.card);
   }
   const rect = board.getBoundingClientRect();
-  const side = !state.triple && selected.dataset.column === "1" ? "left" : "right";
+  const side = state.mode !== "chain" && selected.dataset.column === "1" ? "left" : "right";
   lines.querySelector(".preview")?.remove();
   curve(point(selected, side, rect), { x: event.clientX - rect.x, y: event.clientY - rect.y }, "preview", "");
 });
@@ -1236,8 +1347,9 @@ function renderCatalog() {
   blocks.forEach((block, index) => {
     const done = state.learned.includes(index);
     if (filter !== "all" && (filter === "learned") !== done) return;
-    const pairs = state.games[gameKey(index, false)]?.done.length ?? 0;
-    const chains = state.games[gameKey(index, true)]?.done.length ?? 0;
+    const pairs = state.games[gameKey(index, "pair")]?.done.length ?? 0;
+    const chains = state.games[gameKey(index, "chain")]?.done.length ?? 0;
+    const sentences = state.games[gameKey(index, "sentence")]?.done.length ?? 0;
     const tile = document.createElement("article");
     tile.className = "tile";
     tile.dataset.index = index;
@@ -1248,10 +1360,14 @@ function renderCatalog() {
         <span class="results">
           <span>Перевод <b>${pairs}/10</b></span>
           <span>Синонимы <b>${chains}/10</b></span>
+          <span>Предложения <b>${sentences}/10</b></span>
         </span>
       </button>
+      <button class="lookup">Таблица слов</button>
+      <small>Закреплено ${mastered(index)}/10</small>
       <button class="mark"></button>`;
     tile.querySelector(".openBlock").onclick = () => switchBlock(index);
+    tile.querySelector(".lookup").onclick = () => vocabulary(index);
     updateMark(tile.querySelector(".mark"), index);
     tiles.append(tile);
   });
@@ -1297,22 +1413,27 @@ function retry() {
 
 function finish() {
   const last = state.block === blocks.length - 1;
-  showDialog("Блок пройден!", `
-    <p>Все 10 ${state.triple ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
+  showDialog("Упражнение пройдено!", `
+    <p>Все 10 ${state.mode === "chain" ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
+    <p>Закреплено слов — ${mastered(state.block)} из 10. Для закрепления пройди все три режима.</p>
+    <button class="secondary" id="review">Таблица слов</button>
     <button class="primary" id="advance">${last ? "Все блоки" : "Следующий блок"}</button>
     <button class="secondary" id="retry">Повторить блок</button>`);
+  byId("review").onclick = () => vocabulary(state.block);
   byId("advance").onclick = last ? listBlocks : () => switchBlock(state.block + 1);
   byId("retry").onclick = retry;
 }
 
-function changeMode(triple) {
-  if (state.triple === triple) return;
-  state.triple = triple;
+function changeMode(mode) {
+  if (state.mode === mode) return;
+  state.mode = mode;
   openGame();
 }
 
-byId("pairs").onclick = () => changeMode(false);
-byId("triples").onclick = () => changeMode(true);
+byId("sentences").onclick = () => changeMode("sentence");
+byId("vocabulary").onclick = () => vocabulary(state.block);
+byId("pairs").onclick = () => changeMode("pair");
+byId("triples").onclick = () => changeMode("chain");
 byId("current").onclick = byId("allBlocks").onclick = listBlocks;
 byId("prev").onclick = () => switchBlock(state.block - 1);
 byId("next").onclick = () => switchBlock(state.block + 1);
@@ -1336,6 +1457,8 @@ byId("helpButton").onclick = () => showDialog("Как играть", `
   <p>Выбери блок на главном экране. Нажми «Выучено», чтобы поставить отметку, и ещё раз, чтобы вернуть блок в изучение.</p>
   <p><b>Перевод.</b> Нажми на русское слово и на его английский перевод. Можно и наоборот.</p>
   <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
+  <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
+  <p><b>Закрепление.</b> Ответь верно во всех трёх режимах для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
   <p>В каждом блоке 10 слов. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>`);

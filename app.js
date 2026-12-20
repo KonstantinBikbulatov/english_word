@@ -3,7 +3,7 @@ const board = byId("board");
 const lines = byId("lines");
 const dialog = document.querySelector("dialog");
 const storageKey = "wordlink-v1";
-const defaultState = { block: 0, triple: false, sound: true, games: {} };
+const defaultState = { block: 0, mode: "pair", sound: true, games: {} };
 
 function loadState() {
   try {
@@ -15,6 +15,9 @@ function loadState() {
 
 const state = loadState();
 state.learned ??= [];
+state.mode ??= state.triple ? "chain" : "pair";
+delete state.triple;
+const modes = ["pair", "chain", "sentence"];
 let filter = "all";
 let catalogScroll = 0;
 function save() {
@@ -34,14 +37,42 @@ function shuffle(items) {
   return result;
 }
 
-function gameKey(index, triple = state.triple) {
-  return (triple ? "chain-" : "pair-") + index;
+function gameKey(index, mode = state.mode) {
+  return mode + "-" + index;
 }
 
-function newGame() {
+function passed(index, mode, id) {
+  const attempt = state.games[gameKey(index, mode)];
+  return attempt?.done.includes(id) || attempt?.previous?.includes(id);
+}
+
+function mastered(index) {
+  return blocks[index].filter((_, id) => modes.every(mode => passed(index, mode, id))).length;
+}
+
+function vocabulary(index) {
+  const rows = blocks[index].map(([word, synonym, translation], id) => {
+    const marks = modes.map(mode => passed(index, mode, id)
+      ? '<td class="passed" aria-label="Пройдено">✓</td>'
+      : '<td aria-label="Осталось пройти">—</td>');
+    return `<tr><th scope="row" lang="en">${word}</th><td>${translation}</td>
+      <td lang="en">${synonym}</td>${marks.join("")}</tr>`;
+  });
+  showDialog(`Блок ${index + 1} · Слова`, `
+    <p>Закреплено ${mastered(index)} из 10. Собери три галочки в строке слова. Для этого ответь верно в каждом режиме хотя бы один раз.</p>
+    <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
+    <th>П</th><th>С</th><th>Ф</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <p>П — перевод · С — синонимы · Ф — предложения</p>
+    <p>Повторение сохраняет галочки. Отметку «Выучено» для всего блока ты ставишь и снимаешь самостоятельно.</p>
+    <button class="primary" id="backToGame">Закрыть</button>`);
+  byId("backToGame").onclick = () => dialog.close();
+}
+
+function newGame(old) {
   const ids = blocks[state.block].map((_, i) => i);
   return {
     order: [shuffle(ids), shuffle(ids), shuffle(ids)],
+    previous: [...new Set([...(old?.previous ?? []), ...(old?.done ?? [])])],
     done: [],
     partial: [],
     mistakes: 0,
@@ -82,11 +113,12 @@ function createColumn(field, index) {
   const column = document.createElement("div");
   column.className = field === 1 ? "column middle" : "column";
   const lang = field === 2 ? "ru" : "en";
-  const title = state.triple ? ["Слово", "Синоним", "Перевод"][field]
+  const title = state.mode === "sentence" ? (field === 3 ? "Предложение" : "Слово")
+    : state.mode === "chain" ? ["Слово", "Синоним", "Перевод"][field]
     : lang === "ru" ? "Русский" : "Английский";
   column.innerHTML = `<h2><svg class="flag" aria-hidden="true"><use href="#${lang}"/></svg>${title}</h2>`;
   const cards = [];
-  for (const id of game.order[field]) {
+  for (const id of game.order[field === 3 ? 1 : field]) {
     const card = document.createElement("button");
     card.className = "card";
     card.dataset.id = id;
@@ -100,10 +132,16 @@ function createColumn(field, index) {
     } else {
       label.textContent = word;
     }
+    if (field === 3) {
+      const [before, after] = word.split("___");
+      const blank = document.createElement("strong");
+      blank.textContent = "___";
+      label.replaceChildren(before, blank, after);
+    }
     card.append(label);
     card.classList.toggle("long", word.length > 10);
     if (index > 0) card.insertAdjacentHTML("beforeend", '<i class="pin left"></i>');
-    if (index < (state.triple ? 2 : 1)) card.insertAdjacentHTML("beforeend", '<i class="pin right"></i>');
+    if (index < (state.mode === "chain" ? 2 : 1)) card.insertAdjacentHTML("beforeend", '<i class="pin right"></i>');
     column.append(card);
     cards[id] = card;
   }
@@ -122,20 +160,25 @@ function openGame(restart = false) {
   byId("heading").textContent = "Соедини пары";
   updateMark(byId("learned"), state.block);
   const key = gameKey(state.block);
-  if (restart || !state.games[key]) state.games[key] = newGame();
+  if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
   game = state.games[key];
   save();
-  byId("instruction").textContent = state.triple
+  byId("instruction").textContent = state.mode === "sentence"
+    ? "Соедини слово с предложением, где оно пропущено."
+    : state.mode === "chain"
     ? "Соедини слово с синонимом, а затем с переводом."
     : "Соедини русские слова с их переводом на английский.";
-  byId("pairs").setAttribute("aria-pressed", !state.triple);
-  byId("triples").setAttribute("aria-pressed", state.triple);
+  byId("pairs").setAttribute("aria-pressed", state.mode === "pair");
+  byId("sentences").setAttribute("aria-pressed", state.mode === "sentence");
+  board.classList.toggle("sentence", state.mode === "sentence");
+  byId("triples").setAttribute("aria-pressed", state.mode === "chain");
   byId("current").innerHTML = `Блок ${state.block + 1} <span>из ${blocks.length}</span>`;
   byId("prev").disabled = state.block === 0;
   byId("next").disabled = state.block === blocks.length - 1;
-  board.classList.toggle("triple", state.triple);
+  board.classList.toggle("triple", state.mode === "chain");
   board.replaceChildren(lines);
-  columns = (state.triple ? [0, 1, 2] : [2, 0]).map(createColumn);
+  const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3]};
+  columns = fields[state.mode].map(createColumn);
   if (game.partial.length) selected = columns[1][game.partial.at(-1)];
   update();
 }
@@ -169,6 +212,12 @@ function drawLines() {
 }
 
 function update() {
+  byId("mastery").textContent = `Закреплено ${mastered(state.block)}/10`;
+  if (state.mode === "sentence") {
+    for (const id of game.done) {
+      columns[1][id].querySelector("strong").textContent = blocks[state.block][id][0];
+    }
+  }
   const count = game.done.length;
   byId("count").innerHTML = `${count} <span>/ 10</span>`;
   [...meter.children].forEach((bar, i) => bar.classList.toggle("filled", i < count));
@@ -218,7 +267,7 @@ function match(target) {
     return;
   }
   playTone(true);
-  if (state.triple && target.dataset.column === "1") {
+  if (state.mode === "chain" && target.dataset.column === "1") {
     game.partial.push(id);
     selected = target;
   } else {
@@ -238,7 +287,7 @@ function choose(card) {
   if (card.classList.contains("done")) return;
   if (card === selected) {
     selected = null;
-  } else if (!state.triple) {
+  } else if (state.mode !== "chain") {
     if (selected && selected.dataset.column !== card.dataset.column) return match(card);
     selected = card;
   } else if (card.classList.contains("connected")) {
@@ -269,7 +318,7 @@ board.addEventListener("focusout", () => highlight(null));
 board.addEventListener("pointerdown", event => {
   const card = event.target.closest(".card");
   if (!event.isPrimary || event.button !== 0 || !card || card.classList.contains("done")) return;
-  if (state.triple && card.dataset.column !== "0" && !card.classList.contains("connected")) return;
+  if (state.mode === "chain" && card.dataset.column !== "0" && !card.classList.contains("connected")) return;
   drag = { card, pointer: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
 });
 
@@ -282,7 +331,7 @@ board.addEventListener("pointermove", event => {
     if (selected !== drag.card) choose(drag.card);
   }
   const rect = board.getBoundingClientRect();
-  const side = !state.triple && selected.dataset.column === "1" ? "left" : "right";
+  const side = state.mode !== "chain" && selected.dataset.column === "1" ? "left" : "right";
   lines.querySelector(".preview")?.remove();
   curve(point(selected, side, rect), { x: event.clientX - rect.x, y: event.clientY - rect.y }, "preview", "");
 });
@@ -354,8 +403,9 @@ function renderCatalog() {
   blocks.forEach((block, index) => {
     const done = state.learned.includes(index);
     if (filter !== "all" && (filter === "learned") !== done) return;
-    const pairs = state.games[gameKey(index, false)]?.done.length ?? 0;
-    const chains = state.games[gameKey(index, true)]?.done.length ?? 0;
+    const pairs = state.games[gameKey(index, "pair")]?.done.length ?? 0;
+    const chains = state.games[gameKey(index, "chain")]?.done.length ?? 0;
+    const sentences = state.games[gameKey(index, "sentence")]?.done.length ?? 0;
     const tile = document.createElement("article");
     tile.className = "tile";
     tile.dataset.index = index;
@@ -366,10 +416,14 @@ function renderCatalog() {
         <span class="results">
           <span>Перевод <b>${pairs}/10</b></span>
           <span>Синонимы <b>${chains}/10</b></span>
+          <span>Предложения <b>${sentences}/10</b></span>
         </span>
       </button>
+      <button class="lookup">Таблица слов</button>
+      <small>Закреплено ${mastered(index)}/10</small>
       <button class="mark"></button>`;
     tile.querySelector(".openBlock").onclick = () => switchBlock(index);
+    tile.querySelector(".lookup").onclick = () => vocabulary(index);
     updateMark(tile.querySelector(".mark"), index);
     tiles.append(tile);
   });
@@ -415,22 +469,27 @@ function retry() {
 
 function finish() {
   const last = state.block === blocks.length - 1;
-  showDialog("Блок пройден!", `
-    <p>Все 10 ${state.triple ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
+  showDialog("Упражнение пройдено!", `
+    <p>Все 10 ${state.mode === "chain" ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
+    <p>Закреплено слов — ${mastered(state.block)} из 10. Для закрепления пройди все три режима.</p>
+    <button class="secondary" id="review">Таблица слов</button>
     <button class="primary" id="advance">${last ? "Все блоки" : "Следующий блок"}</button>
     <button class="secondary" id="retry">Повторить блок</button>`);
+  byId("review").onclick = () => vocabulary(state.block);
   byId("advance").onclick = last ? listBlocks : () => switchBlock(state.block + 1);
   byId("retry").onclick = retry;
 }
 
-function changeMode(triple) {
-  if (state.triple === triple) return;
-  state.triple = triple;
+function changeMode(mode) {
+  if (state.mode === mode) return;
+  state.mode = mode;
   openGame();
 }
 
-byId("pairs").onclick = () => changeMode(false);
-byId("triples").onclick = () => changeMode(true);
+byId("sentences").onclick = () => changeMode("sentence");
+byId("vocabulary").onclick = () => vocabulary(state.block);
+byId("pairs").onclick = () => changeMode("pair");
+byId("triples").onclick = () => changeMode("chain");
 byId("current").onclick = byId("allBlocks").onclick = listBlocks;
 byId("prev").onclick = () => switchBlock(state.block - 1);
 byId("next").onclick = () => switchBlock(state.block + 1);
@@ -454,6 +513,8 @@ byId("helpButton").onclick = () => showDialog("Как играть", `
   <p>Выбери блок на главном экране. Нажми «Выучено», чтобы поставить отметку, и ещё раз, чтобы вернуть блок в изучение.</p>
   <p><b>Перевод.</b> Нажми на русское слово и на его английский перевод. Можно и наоборот.</p>
   <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
+  <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
+  <p><b>Закрепление.</b> Ответь верно во всех трёх режимах для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
   <p>В каждом блоке 10 слов. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>`);

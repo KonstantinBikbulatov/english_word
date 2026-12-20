@@ -418,3 +418,63 @@ h1 b { font-weight: inherit; }
   #learned { padding: 4px; }
   nav { gap: 1px; }
 }
+
+.study {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  color: #656481;
+  height: 46px;
+  border-bottom: 1px solid var(--border);
+}
+.study button, .lookup { color: var(--purple); padding: 5px 0; }
+.game .score, .game:has(.triple) .score {
+  position: absolute;
+  top: calc(var(--tools-top) + 49px + var(--tools-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  height: 46px;
+  padding: 0;
+}
+#board.sentence { grid-template-columns: 26% 55%; gap: 19%; }
+.sentence .column:last-child .card { font-size: 16px; padding-inline: 13px; }
+.sentence strong { color: var(--purple); }
+.sentence .done strong { color: #127354; text-decoration: underline; }
+.results { gap: 4px; }
+.results span { display: grid; justify-items: center; padding: 5px; flex: 1; font-size: 12px; }
+.results span:last-child { color: #965909; background: #fff5d9; }
+.lookup { margin: 0 0 10px 16px; font-size: 14px; }
+.tile small { float: right; margin: 6px 16px 0 0; color: #646382; }
+dialog:has(table) { width: min(670px, 96%); font-size: 15px; }
+table { width: 100%; border-collapse: collapse; text-align: left; color: var(--ink); }
+td, th { padding: 7px; border-bottom: 1px solid var(--border); }
+thead { background: #f2edff; color: #6345bf; }
+td:nth-last-child(-n+3) { color: #9493ac; }
+td.passed { color: #13825e; font-weight: 1000; }
+@media (max-width: 800px) {
+  .modes button { padding-inline: 10px; }
+  .modes svg { display: none; }
+  .sentence .column:last-child .card { font-size: 14px; }
+}
+@media (max-width: 650px) {
+  .game .score, .game:has(.triple) .score { top: 108px; height: 34px; }
+  .game .score .meter { display: none; }
+  .study { height: 35px; font-size: 13px; }
+  .toolbar { flex-direction: column-reverse; gap: 8px; padding-bottom: 8px; }
+  .blocks { width: 100%; justify-content: space-between; }
+  #current span { display: inline; }
+  .modes { width: 100%; }
+  .modes button { flex: 1; font-size: clamp(12px, 3.3vw, 14px); padding-inline: 3px; }
+  #board.sentence { grid-template-columns: 33% 56%; gap: 11%; --height: 64px; }
+  .sentence .card, .sentence .column:last-child .card { font-size: 13px; padding-inline: 7px; }
+  dialog:has(table) { font-size: 13px; padding: 18px 10px; }
+  table { font-size: clamp(11px, 3vw, 14px); overflow-wrap: anywhere; table-layout: fixed; }
+  td, th { padding: 6px 2px; }
+  th:nth-last-child(-n+3) { width: 6%; }
+}
+@media (max-width: 365px) {
+  .study { font-size: 11px; }
+  .results span { font-size: 11px; padding: 4px 2px; }
+  .lookup, .tile small { font-size: 12px; }
+}
