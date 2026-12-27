@@ -13,6 +13,9 @@
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24">
+      <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+    </symbol>
     <symbol id="grid" viewBox="0 0 24 24">
       <rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>
       <rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
@@ -75,14 +78,16 @@
       <img alt="" class="mascot" src="mascot.webp">
     </section>
     <section id="catalog" aria-label="Блоки слов">
-      <div class="courses">
-        <a href="#" id="wordsPage">Слова</a>
-        <a href="#phrases" id="phrasesPage">Связки и фразы</a>
-      </div>
-      <div class="filters" role="group" aria-label="Показать блоки">
-        <button data-filter="all">Все</button>
-        <button data-filter="learning">Учу</button>
-        <button data-filter="learned">Выучено</button>
+      <div class="catalog-tools">
+        <div class="courses">
+          <a href="#" id="wordsPage">Слова</a>
+          <a href="#phrases" id="phrasesPage">Связки и фразы</a>
+        </div>
+        <div class="filters" role="group" aria-label="Показать блоки">
+          <button data-filter="all">Все</button>
+          <button data-filter="learning">Учу</button>
+          <button data-filter="learned">Выучено</button>
+        </div>
       </div>
       <div id="tiles"></div>
       <p id="empty" hidden></p>
@@ -118,14 +123,12 @@
     <div id="details"></div>
   </dialog>
   <dialog id="story" aria-labelledby="storyTitle">
-    <div class="story-cover">
-      <span>Блок 1 · В поезде</span>
-      <button class="tool" id="closeStory" aria-label="Закрыть историю"><svg class="icon"><use href="#close"/></svg></button>
-    </div>
     <div class="story-body">
       <div class="story-title">
-        <h2 id="storyTitle">Не тот поезд</h2>
+        <span class="story-thumb"></span>
+        <div><span>Блок 1 · В поезде</span><h2 id="storyTitle">Место 24</h2></div>
         <button id="translateStory" aria-pressed="false">Перевод</button>
+        <button class="tool" id="closeStory" aria-label="Закрыть историю"><svg class="icon"><use href="#close"/></svg></button>
       </div>
       <section id="reading">
         <p class="story-tip">Нажми на выделенное слово, чтобы узнать его значение.</p>

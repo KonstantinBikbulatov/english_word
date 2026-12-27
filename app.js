@@ -64,6 +64,14 @@ function mastered(index) {
 }
 
 function vocabulary(index) {
+  const modes = {
+    pair: "Перевод", chain: "Синонимы", sentence: "Предложения",
+    description: "По описанию", combination: "Словосочетания",
+  };
+  const scores = Object.entries(modes).map(([mode, name]) => {
+    const count = state.games[gameKey(index, mode)]?.done.length ?? 0;
+    return `<li>${name}<b>${count}/10</b></li>`;
+  }).join("");
   const rows = blocks[index].map(([word, synonym, translation], id) => {
     const marks = [...coreModes, "description", "combination"].map(mode => passed(index, mode, id)
       ? '<td class="passed" aria-label="Пройдено">✓</td>'
@@ -73,6 +81,10 @@ function vocabulary(index) {
   });
   showDialog(`Блок ${blockNumber(index)} · ${phrases ? "Выражения" : "Слова"}`, `
     <p>Закреплено ${mastered(index)} из 10. Для закрепления собери галочки П, С и Ф. О и К — дополнительные тренировки. Под словом дано примерное произношение кириллицей.</p>
+    <details class="mode-scores">
+      <summary>Прогресс по режимам</summary>
+      <ul>${scores}</ul>
+    </details>
     <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
     <th>П</th><th>С</th><th>Ф</th><th>О</th><th>К</th></tr></thead><tbody>${rows.join("")}</tbody></table>
     <p>П — перевод · С — синонимы · Ф — предложения · О — по описанию · К — словосочетания</p>
@@ -463,32 +475,26 @@ function renderCatalog() {
       heading.textContent = category;
       tiles.append(heading);
     }
-    const pairs = state.games[gameKey(index, "pair")]?.done.length ?? 0;
-    const chains = state.games[gameKey(index, "chain")]?.done.length ?? 0;
-    const combinations = state.games[gameKey(index, "combination")]?.done.length ?? 0;
-    const descriptions = state.games[gameKey(index, "description")]?.done.length ?? 0;
-    const sentences = state.games[gameKey(index, "sentence")]?.done.length ?? 0;
+    const count = mastered(index);
     const tile = document.createElement("article");
     tile.className = "tile";
     tile.dataset.index = index;
     tile.innerHTML = `
       <button class="openBlock" data-block="${index}">
-        <strong>Блок ${blockNumber(index)}</strong>
+        <strong>Блок ${blockNumber(index)}<svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></strong>
         <span class="sample" lang="en">${block.slice(0, 3).map(row => row[0]).join(" · ")}</span>
-        <span class="results">
-          <span>Перевод <b>${pairs}/10</b></span>
-          <span>Синонимы <b>${chains}/10</b></span>
-          <span>Предложения <b>${sentences}/10</b></span>
-          <span>По описанию <b>${descriptions}/10</b></span>
-          <span>Словосочетания <b>${combinations}/10</b></span>
+        <span class="tile-progress">
+          <span class="track${count === 10 ? " complete" : ""}" aria-hidden="true"><span style="width:${count * 10}%"></span></span>
+          Закреплено ${count}/10
         </span>
       </button>
-      <button class="lookup">Таблица слов</button>
-      <small>Закреплено ${mastered(index)}/10</small>
+      <div class="tile-actions">
+        <button class="lookup"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Таблица слов</button>
+      </div>
       <button class="mark"></button>`;
     tile.querySelector(".openBlock").onclick = () => switchBlock(index);
     tile.querySelector(".lookup").onclick = () => vocabulary(index);
-    if (!phrases && index === 0) tile.querySelector(".lookup").before(storyButton());
+    if (!phrases && index === 0) tile.querySelector(".tile-actions").append(storyButton(true));
     updateMark(tile.querySelector(".mark"), index);
     tiles.append(tile);
   });
