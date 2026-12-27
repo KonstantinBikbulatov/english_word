@@ -14,11 +14,27 @@ function loadState() {
 }
 
 const state = loadState();
+state.mode ??= state.triple ? "chain" : "pair";
+delete state.triple;
 state.learned ??= [];
 state.learnedPhrases ??= [];
-let blocks = wordBlocks;
+const lessonWords = lessons.map(lesson => lesson.words);
+const modes = {
+  pair: "Перевод", chain: "Синонимы", sentence: "Предложения",
+  description: "По описанию", combination: "Словосочетания",
+};
+const stages = {...modes, story: "История", dialogue: "Диалог", exam: "Испытание"};
+const search = document.querySelector(".search input");
+state.lessons ??= {};
+// Only the train lesson still has the original vocabulary and word IDs.
+state.learnedLessons ??= state.learned.filter(index => index === 0);
+if (state.lastLesson == null && state.block === 0 && state.games[state.mode + "-0"]) {
+  state.lastLesson = 0;
+  state.lessons[0] = {stage: state.mode, mode: state.mode};
+}
+let blocks = lessonWords;
 let phrases = false;
-let blockOrder = wordBlocks.map((_, index) => index);
+let blockOrder = blocks.map((_, index) => index);
 
 function categoryName(index) {
   return phraseSections[phraseGroups.findIndex(group => group.includes(index))];
@@ -27,9 +43,7 @@ function categoryName(index) {
 function blockNumber(index) {
   return blockOrder.indexOf(index) + 1;
 }
-let learnedIds = state.learned;
-state.mode ??= state.triple ? "chain" : "pair";
-delete state.triple;
+let learnedIds = state.learnedLessons;
 const coreModes = ["pair", "chain", "sentence"];
 let filter = "all";
 let catalogScroll = 0;
@@ -51,7 +65,7 @@ function shuffle(items) {
 }
 
 function gameKey(index, mode = state.mode) {
-  return (phrases ? "phrase-" : "") + mode + "-" + index;
+  return (phrases ? "phrase-" : index === 0 ? "" : "lesson-") + mode + "-" + index;
 }
 
 function passed(index, mode, id) {
@@ -63,11 +77,7 @@ function mastered(index) {
   return blocks[index].filter((_, id) => coreModes.every(mode => passed(index, mode, id))).length;
 }
 
-function vocabulary(index) {
-  const modes = {
-    pair: "Перевод", chain: "Синонимы", sentence: "Предложения",
-    description: "По описанию", combination: "Словосочетания",
-  };
+function vocabulary(index, intro = false) {
   const scores = Object.entries(modes).map(([mode, name]) => {
     const count = state.games[gameKey(index, mode)]?.done.length ?? 0;
     return `<li>${name}<b>${count}/10</b></li>`;
@@ -79,7 +89,7 @@ function vocabulary(index) {
     return `<tr><th scope="row" lang="en">${word}<small lang="ru" class="sound">${blocks[index][id][5].sound}</small></th><td>${translation}</td>
       <td lang="en">${synonym}</td>${marks.join("")}</tr>`;
   });
-  showDialog(`Блок ${blockNumber(index)} · ${phrases ? "Выражения" : "Слова"}`, `
+  showDialog(`${phrases ? "Блок" : "Урок"} ${blockNumber(index)} · ${phrases ? "Выражения" : lessons[index].title}`, `
     <p>Закреплено ${mastered(index)} из 10. Для закрепления собери галочки П, С и Ф. О и К — дополнительные тренировки. Под словом дано примерное произношение кириллицей.</p>
     <details class="mode-scores">
       <summary>Прогресс по режимам</summary>
@@ -88,8 +98,8 @@ function vocabulary(index) {
     <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
     <th>П</th><th>С</th><th>Ф</th><th>О</th><th>К</th></tr></thead><tbody>${rows.join("")}</tbody></table>
     <p>П — перевод · С — синонимы · Ф — предложения · О — по описанию · К — словосочетания</p>
-    <p>Повторение сохраняет галочки. Отметку «Выучено» для всего блока ты ставишь и снимаешь самостоятельно.</p>
-    <button class="primary" id="backToGame">Закрыть</button>`);
+    <p>Повторение сохраняет галочки. ${phrases ? "Отметку «Выучено» можно поставить и снять вручную." : "После пяти упражнений прочитай историю, разыграй диалог и пройди испытание по памяти."}</p>
+    <button class="primary" id="backToGame">${intro ? "Начать · Перевод" : "Закрыть"}</button>`);
   byId("backToGame").onclick = () => dialog.close();
 }
 
@@ -201,10 +211,19 @@ function openGame(restart = false) {
   document.body.classList.remove("home");
   byId("catalog").hidden = true;
   document.querySelector(".game").hidden = false;
-  byId("heading").textContent = phrases ? categoryName(state.block) : "Соедини пары";
+  byId("heading").textContent = phrases ? categoryName(state.block) : lessons[state.block].title;
   updateMark(byId("learned"), state.block);
-  byId("blockStory").replaceChildren();
-  if (!phrases && state.block === 0) byId("blockStory").append(storyButton());
+  byId("allBlocks").querySelector("span").textContent = phrases ? "Все блоки" : "Все уроки";
+  byId("current").title = phrases ? "Выбрать блок" : "Выбрать урок";
+  byId("prev").setAttribute("aria-label", phrases ? "Предыдущий блок" : "Предыдущий урок");
+  byId("next").setAttribute("aria-label", phrases ? "Следующий блок" : "Следующий урок");
+  if (phrases) state.phraseMode = state.mode;
+  else {
+    state.lastLesson = state.block;
+    progress().mode = state.mode;
+    progress().stage = state.mode;
+    refreshSteps();
+  }
   const key = gameKey(state.block);
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
   game = state.games[key];
@@ -228,7 +247,7 @@ function openGame(restart = false) {
   board.classList.toggle("description", state.mode === "description" || state.mode === "combination");
   board.classList.toggle("sentence", ["sentence", "description", "combination"].includes(state.mode));
   byId("triples").setAttribute("aria-pressed", state.mode === "chain");
-  byId("current").innerHTML = `Блок ${blockNumber(state.block)} <span>из ${blocks.length}</span>`;
+  byId("current").innerHTML = `${phrases ? "Блок" : "Урок"} ${blockNumber(state.block)} <span>из ${blocks.length}</span>`;
   byId("prev").disabled = state.block === 0;
   byId("next").disabled = state.block === blockOrder.at(-1);
   board.classList.toggle("triple", state.mode === "chain");
@@ -321,6 +340,10 @@ function highlight(card) {
 }
 
 function match(target) {
+  if (!phrases) {
+    progress().stage = state.mode;
+    progress().mode = state.mode;
+  }
   const id = Number(selected.dataset.id);
   if (Number(target.dataset.id) !== id) {
     game.mistakes++;
@@ -391,7 +414,9 @@ board.addEventListener("pointermove", event => {
     if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
     drag.moving = true;
     board.setPointerCapture(event.pointerId);
-    if (selected !== drag.card) choose(drag.card);
+    // Begin a fresh drag even when a card in the opposite column was selected.
+    selected = null;
+    choose(drag.card);
   }
   const rect = board.getBoundingClientRect();
   const side = state.mode !== "chain" && selected.dataset.column === "1" ? "left" : "right";
@@ -425,6 +450,7 @@ function showDialog(title, content) {
   byId("dialogTitle").textContent = title;
   byId("details").innerHTML = content;
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 
 function switchBlock(index) {
@@ -436,7 +462,7 @@ function updateMark(button, index) {
   const learned = learnedIds.includes(index);
   button.setAttribute("aria-pressed", learned);
   button.title = learned ? "Вернуть в изучение" : "Отметить как выученный";
-  button.setAttribute("aria-label", button.title + " — блок " + blockNumber(index));
+  button.setAttribute("aria-label", button.title + (phrases ? " — блок " : " — урок ") + blockNumber(index));
   button.innerHTML = '<i aria-hidden="true">✓</i><span>Выучено</span>';
   button.onclick = () => {
     if (learned) learnedIds.splice(learnedIds.indexOf(index), 1);
@@ -451,15 +477,78 @@ function updateMark(button, index) {
   };
 }
 
+function progress() {
+  return state.lessons[state.block] ??= {};
+}
+
+function refreshSteps() {
+  const current = progress();
+  byId("read").textContent = "История" + (current.read ? " ✓" : "");
+  byId("talk").textContent = "Диалог" + (current.dialogueDone ? " ✓" : "");
+  byId("test").textContent = "Испытание" + (current.examPassed ? " ✓" : "");
+}
+
+function summary(index) {
+  const record = state.lessons[index] ?? {};
+  const stage = record.stage ?? "pair";
+  const total = stage === "dialogue" ? lessons[index].dialogue.length : 10;
+  let count = state.games[gameKey(index, stage)]?.done.length ?? 0;
+  if (stage === "dialogue") count = record.turn ?? 0;
+  if (stage === "exam") count = record.exam?.done.length ?? 0;
+  const label = stages[stage] + (stage === "story" ? "" : ` · ${count} из ${total}`);
+  // Reading and conversation have no individual word score.
+  if (stage === "story" || stage === "dialogue") count = mastered(index);
+  return {label, count: learnedIds.includes(index) ? 10 : count};
+}
+
+function illustrate(element, index) {
+  element.style.setProperty("--x", (index % 4) * 100 / 3 + "%");
+  element.style.setProperty("--y", index >= 4 ? "100%" : "0%");
+}
+
+function renderResume() {
+  const index = state.lastLesson ?? 0;
+  const resume = byId("resume");
+  const returning = state.lastLesson != null;
+  resume.querySelector("b").textContent = returning ? "С возвращением!" : "Начнём знакомство?";
+  resume.querySelector("strong").textContent = lessons[index].title;
+  resume.querySelector(".welcome span").textContent = returning ? summary(index).label : "Урок 01 · 10 слов";
+  resume.querySelector(".cta").textContent = returning ? "Продолжить" : "Начать";
+  resume.onclick = () => switchBlock(index);
+}
+
+function lessonTile(index, tile) {
+  const {quote, title} = lessons[index];
+  const {count} = summary(index);
+  tile.innerHTML = `
+    <button class="openBlock" data-block="${index}">
+      <span class="art"></span>
+      <span class="caption">
+        <strong lang="en">${quote}</strong>
+        <span>${String(index + 1).padStart(2, "0")} · ${title}</span>
+        <span class="tile-progress" title="Слова на текущем этапе">
+          <span class="track"><span style="width:${count * 10}%"></span></span>${count}/10
+        </span>
+      </span>
+      <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
+    </button>
+    <button class="mark"></button>`;
+  illustrate(tile.querySelector(".art"), index);
+}
+
 function renderCatalog() {
   const total = blocks.length;
   const learned = learnedIds.length;
-  byId("instruction").textContent = `${total} блоков по 10 ${phrases ? "выражений" : "слов"} · Выучено ${learned} из ${total}`;
-  const counts = {all: total, learning: total - learned, learned};
+  if (phrases) {
+    byId("instruction").textContent = `${total} блоков по 10 выражений · Выучено ${learned} из ${total}`;
+  } else {
+    byId("instruction").textContent = `Пройдено ${learned} из ${total}`;
+    renderResume();
+  }
+  const query = search.value.trim().toLowerCase().replaceAll("ё", "е");
   document.querySelectorAll("[data-filter]").forEach(button => {
     const key = button.dataset.filter;
     button.setAttribute("aria-pressed", filter === key);
-    button.innerHTML = `${button.firstChild.textContent}<span>${counts[key]}</span>`;
   });
   const tiles = byId("tiles");
   tiles.replaceChildren();
@@ -468,18 +557,21 @@ function renderCatalog() {
     const block = blocks[index];
     const done = learnedIds.includes(index);
     if (filter !== "all" && (filter === "learned") !== done) return;
-    const category = categoryName(index);
+    if (query && !block.some(row => row.slice(0, 3).some(value =>
+      value.toLowerCase().replaceAll("ё", "е").includes(query)))) return;
+    const category = phrases ? categoryName(index) : null;
     if (phrases && category !== section) {
       section = category;
       const heading = document.createElement("h2");
       heading.textContent = category;
       tiles.append(heading);
     }
-    const count = mastered(index);
+    const count = phrases ? mastered(index) : 0;
     const tile = document.createElement("article");
     tile.className = "tile";
     tile.dataset.index = index;
-    tile.innerHTML = `
+    if (!phrases) lessonTile(index, tile);
+    else tile.innerHTML = `
       <button class="openBlock" data-block="${index}">
         <strong>Блок ${blockNumber(index)}<svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></strong>
         <span class="sample" lang="en">${block.slice(0, 3).map(row => row[0]).join(" · ")}</span>
@@ -493,13 +585,14 @@ function renderCatalog() {
       </div>
       <button class="mark"></button>`;
     tile.querySelector(".openBlock").onclick = () => switchBlock(index);
-    tile.querySelector(".lookup").onclick = () => vocabulary(index);
-    if (!phrases && index === 0) tile.querySelector(".tile-actions").append(storyButton(true));
+    if (phrases) tile.querySelector(".lookup").onclick = () => vocabulary(index);
     updateMark(tile.querySelector(".mark"), index);
     tiles.append(tile);
   });
   byId("empty").hidden = tiles.childElementCount > 0;
-  byId("empty").textContent = filter === "learned"
+  byId("empty").textContent = query ? "Совпадений нет. Измени запрос или фильтр." :
+    !phrases ? (filter === "learned" ? "Нажми на кружок в карточке, чтобы отметить урок выученным." : "Все уроки выучены!") :
+    filter === "learned"
     ? "Чтобы добавить сюда блок, нажми «Выучено» на его карточке."
     : "Все блоки выучены! Сними отметку, чтобы вернуть блок в изучение.";
 }
@@ -508,18 +601,40 @@ function listBlocks() {
   location.hash = phrases ? "phrases" : "";
 }
 
+search.oninput = renderCatalog;
+byId("find").onclick = () => {
+  const open = document.body.classList.toggle("searching");
+  byId("find").setAttribute("aria-expanded", open);
+  if (open) search.focus();
+  else {
+    search.value = "";
+    renderCatalog();
+  }
+};
+byId("menu").onclick = () => {
+  const open = document.body.classList.toggle("menu-open");
+  byId("menu").setAttribute("aria-expanded", open);
+};
+document.addEventListener("click", event => {
+  if (!event.target.closest("#menu") && document.body.classList.contains("menu-open")) byId("menu").click();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.classList.contains("menu-open")) byId("menu").click();
+});
+
 function showPage() {
   dialog.close();
   byId("story").close();
   const nextPhrases = /^#phrases(-[0-9]+)?$/.test(location.hash);
   if (nextPhrases !== phrases) {
+    search.value = "";
     catalogScroll = 0;
     filter = "all";
   }
   phrases = nextPhrases;
-  blocks = phrases ? phraseBlocks : wordBlocks;
+  blocks = phrases ? phraseBlocks : lessonWords;
   blockOrder = phrases ? phraseGroups.flat() : blocks.map((_, index) => index);
-  learnedIds = phrases ? state.learnedPhrases : state.learned;
+  learnedIds = phrases ? state.learnedPhrases : state.learnedLessons;
   document.body.classList.toggle("phrases", phrases);
   byId("wordsPage").setAttribute("aria-current", phrases ? "false" : "page");
   byId("phrasesPage").setAttribute("aria-current", phrases ? "page" : "false");
@@ -527,11 +642,20 @@ function showPage() {
   const index = match ? Number(match[1]) - 1 : -1;
   if (blocks[index]) {
     state.block = index;
+    const record = state.lessons[index];
+    const resume = record?.stage;
+    state.mode = phrases ? state.phraseMode ?? "pair" : record?.mode ?? "pair";
     openGame();
+    if (!phrases) {
+      if (resume === "story" || resume === "dialogue") openStory(resume === "dialogue");
+      else if (resume === "exam") openExam();
+      else if (!record && !game.done.length) vocabulary(index, true);
+    }
     window.scrollTo(0, 0);
   } else {
     document.body.classList.add("home");
-    byId("heading").textContent = phrases ? "Связки и фразы" : "Блоки слов";
+    byId("heading").textContent = phrases ? "Связки и фразы" : "Мои уроки";
+    byId("catalog").setAttribute("aria-label", byId("heading").textContent);
     byId("catalog").hidden = false;
     document.querySelector(".game").hidden = true;
     renderCatalog();
@@ -552,6 +676,25 @@ function retry() {
 }
 
 function finish() {
+  if (!phrases) {
+    const order = Object.keys(stages);
+    const next = order[order.indexOf(state.mode) + 1];
+    progress().stage = next;
+    if (next in modes) progress().mode = next;
+    save();
+    showDialog("Упражнение пройдено!", `
+      <p>${modes[state.mode]} · 10 из 10. Ошибок — ${game.mistakes}.</p>
+      <button class="primary" id="advance">Дальше · ${stages[next]}</button>
+      <button class="secondary" id="retry">Повторить упражнение</button>`);
+    byId("retry").onclick = retry;
+    byId("advance").onclick = () => {
+      dialog.close();
+      if (next === "story") openStory();
+      else changeMode(next);
+      window.scrollTo(0, 0);
+    };
+    return;
+  }
   const last = state.block === blockOrder.at(-1);
   showDialog("Упражнение пройдено!", `
     <p>Все 10 ${state.mode === "chain" ? "цепочек" : "пар"} собраны. Ошибок — ${game.mistakes}.</p>
@@ -565,9 +708,10 @@ function finish() {
 }
 
 function changeMode(mode) {
-  if (state.mode === mode) return;
+  if (state.mode === mode && (phrases || (game.done.length < 10 && progress().stage === mode))) return;
   state.mode = mode;
   openGame();
+  if (!phrases && game.done.length === 10) finish();
 }
 
 byId("translations").onclick = showTranslations;
@@ -583,7 +727,7 @@ byId("next").onclick = () => switchBlock(blockOrder[blockNumber(state.block)]);
 byId("repeat").onclick = () => {
   if ((!game.done.length && !game.partial.length) || game.done.length === 10) return retry();
   showDialog("Начать заново?", `
-    <p>Слова перемешаются, а прогресс этого блока в текущем режиме сбросится.</p>
+    <p>Слова перемешаются, а прогресс в текущем режиме сбросится.</p>
     <button class="primary" id="retry">Начать заново</button>
     <button class="secondary" id="cancel">Отмена</button>`);
   byId("retry").onclick = retry;
@@ -597,7 +741,8 @@ byId("sound").onclick = () => {
 };
 byId("dismiss").onclick = () => dialog.close();
 byId("helpButton").onclick = () => showDialog("Как играть", `
-  <p>Выбери блок на главном экране. Нажми «Выучено», чтобы поставить отметку, и ещё раз, чтобы вернуть блок в изучение.</p>
+  <p>Открой урок, изучи таблицу и пройди пять упражнений. Затем прочитай историю, разыграй диалог и напиши слова по памяти. Переключаться между этапами можно в любой момент.</p>
+  <p>Полоса урока показывает результат текущего упражнения, а во время истории и диалога — число закреплённых слов. Кружок на карточке меняет отметку «Выучено». Испытание ставит её автоматически, когда ты напишешь все 10 слов.</p>
   <p><b>Перевод.</b> Нажми на русское слово и на его английский перевод. Можно и наоборот.</p>
   <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
@@ -606,7 +751,7 @@ byId("helpButton").onclick = () => showDialog("Как играть", `
   <p><b>Закрепление.</b> Ответь верно в переводе, синонимах и предложениях для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
-  <p>В каждом блоке 10 слов. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>`);
+  <p>В каждом уроке 10 слов. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>`);
 
 showSound();
 history.scrollRestoration = "manual";
@@ -615,3 +760,79 @@ showPage();
 new ResizeObserver(() => {
   if (byId("catalog").hidden) drawLines();
 }).observe(board);
+
+byId("read").onclick = () => openStory();
+byId("talk").onclick = () => openStory(true);
+byId("test").onclick = () => openExam();
+
+function openExam(restart = false) {
+  const record = progress();
+  const rows = blocks[state.block];
+  record.stage = "exam";
+  if (restart || !record.exam) {
+    record.exam = { queue: shuffle(rows.map((_, id) => id)), done: [], missed: [] };
+  }
+  const {queue, done, missed} = record.exam;
+
+  function question() {
+    save();
+    const id = queue[0];
+    const [word, , translation, sentence] = rows[id];
+    showDialog("Итоговое испытание", `
+      <p class="story-step">Вспомни слово · ${done.length} из 10</p>
+      <form id="recall" autocomplete="off">
+        <label for="answer">${translation}</label>
+        <p lang="en">${sentence}</p>
+        <input id="answer" placeholder="Напиши по-английски" autocapitalize="none"
+          spellcheck="false" lang="en" autocorrect="off" required>
+        <button class="primary">Проверить</button>
+        <button class="secondary" type="button">Не помню</button>
+      </form>`);
+    const input = byId("answer");
+    input.focus();
+    function answer(correct) {
+      playTone(correct);
+      queue.shift();
+      if (correct) done.push(id);
+      else {
+        if (!missed.includes(id)) missed.push(id);
+        queue.push(id);
+      }
+      if (!queue.length) {
+        record.examPassed = true;
+        if (!learnedIds.includes(state.block)) learnedIds.push(state.block);
+        updateMark(byId("learned"), state.block);
+        refreshSteps();
+        save();
+        return result();
+      }
+      save();
+      showDialog(correct ? "Верно!" : "Попробуем ещё раз", `
+        <p><b lang="en">${word}</b> — ${translation}</p>
+        <p lang="en">${sentence.replace("___", word)}</p>
+        <p>${correct ? `Готово · ${done.length} из 10` : "Это слово встретится ещё раз."}</p>
+        <button class="primary" id="continueExam">Дальше</button>`);
+      byId("continueExam").onclick = question;
+      byId("continueExam").focus();
+    }
+    byId("recall").onsubmit = event => {
+      event.preventDefault();
+      if (input.value.trim()) answer(input.value.trim().toLowerCase() === word);
+    };
+    byId("recall").querySelector(".secondary").onclick = () => answer(false);
+  }
+
+  function result() {
+    const last = state.block === lessons.length - 1;
+    showDialog("Испытание пройдено!", `
+      <p>Все 10 слов написаны верно. С первой попытки — ${10 - missed.length} из 10.</p>
+      ${missed.length ? `<p>Стоит повторить · ${missed.map(id => rows[id][0]).join(", ")}</p>` : ""}
+      <button class="primary" id="continueExam">${last ? "Мои уроки" : "Следующий урок"}</button>
+      <button class="secondary" id="retry">Пройти ещё раз</button>`);
+    byId("continueExam").onclick = last ? listBlocks : () => switchBlock(state.block + 1);
+    byId("retry").onclick = () => openExam(true);
+  }
+
+  if (queue.length) question();
+  else result();
+}

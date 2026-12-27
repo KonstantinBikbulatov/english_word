@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f6ff">
-  <title>WordLink — Соедини пары</title>
+  <title>WordLink — Английский B1</title>
   <link rel="icon" href="mascot.webp">
   <link rel="stylesheet" href="style.css">
   <script src="words.js" defer></script>
   <script src="story.js" defer></script>
+  <script src="lessons.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></symbol>
     <symbol id="book" viewBox="0 0 24 24">
       <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
     </symbol>
@@ -52,7 +54,7 @@
 
   <header>
     <nav>
-      <div class="brand">
+      <a class="brand" href="#">
         <svg viewBox="0 0 46 42" aria-hidden="true">
           <g fill="none" stroke-width="7.7" transform="rotate(40 23 21)">
             <rect x="7" y="10" width="19" height="28" rx="9.5" stroke="#7952fa"/>
@@ -61,9 +63,16 @@
           </g>
         </svg>
         WordLink
-      </div>
+      </a>
+      <button class="tool" id="find" aria-label="Поиск" aria-expanded="false"><svg class="icon"><use href="#lens"/></svg></button>
+      <button class="tool" id="menu" aria-label="Меню" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button>
+        <div class="courses">
+          <a href="#" id="wordsPage">Слова</a>
+          <a href="#phrases" id="phrasesPage">Связки и фразы</a>
+        </div>
+
       <button id="learned" class="mark"></button>
-      <button id="allBlocks"><svg class="icon"><use href="#grid"/></svg>Все блоки</button>
+      <button id="allBlocks"><svg class="icon"><use href="#grid"/></svg><span>Все уроки</span></button>
       <span class="separator"></span>
       <button class="tool" id="sound" aria-label="Звук" aria-pressed="true">
         <svg class="icon"><use href="#speaker"/><path d="M3 3l18 18" id="mute"/></svg>
@@ -73,27 +82,34 @@
   </header>
   <main>
     <section class="intro">
-      <h1><b id="heading">Блоки слов</b> <span>B1</span></h1>
+      <h1><b id="heading">Мои уроки</b> <span>B1</span></h1>
       <p id="instruction"></p>
       <img alt="" class="mascot" src="mascot.webp">
     </section>
-    <section id="catalog" aria-label="Блоки слов">
+    <section id="catalog" aria-label="Мои уроки">
+      <button id="resume">
+        <span class="art" style="--x:66.6667%;--y:100%"></span>
+        <span class="welcome"><b></b><strong></strong><span></span></span>
+        <svg viewBox="0 0 700 120" aria-hidden="true"><path d="M0 90Q60 30 140 80T320 99T470 99Q555 120 580 57T645 36T700 24" stroke="#c697fc" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 10" fill="none"/><path d="M618 0a14 14 0 0 1 14 14q0 8-14 24-14-16-14-24a14 14 0 0 1 14-14M618 8a6 6 0 1 0 .1 0" fill-rule="evenodd" fill="#9e56f0"/></svg>
+        <span class="cta"></span>
+      </button>
       <div class="catalog-tools">
-        <div class="courses">
-          <a href="#" id="wordsPage">Слова</a>
-          <a href="#phrases" id="phrasesPage">Связки и фразы</a>
-        </div>
-        <div class="filters" role="group" aria-label="Показать блоки">
+        <div class="filters" role="group" aria-label="Фильтр">
           <button data-filter="all">Все</button>
           <button data-filter="learning">Учу</button>
           <button data-filter="learned">Выучено</button>
         </div>
+        <label class="search"><svg class="icon"><use href="#lens"/></svg><input type="search" placeholder="Найти слово" aria-label="Найти слово"></label>
       </div>
       <div id="tiles"></div>
       <p id="empty" hidden></p>
     </section>
     <section class="game" aria-label="Тренировка" hidden>
-      <div id="blockStory"></div>
+      <div id="steps">
+        <button id="read">История</button>
+        <button id="talk">Диалог</button>
+        <button id="test">Испытание</button>
+      </div>
       <div class="toolbar">
         <div class="modes" role="group" aria-label="Режим">
           <button id="pairs"><svg class="icon"><use href="#translation"/></svg>Перевод</button>
@@ -125,8 +141,8 @@
   <dialog id="story" aria-labelledby="storyTitle">
     <div class="story-body">
       <div class="story-title">
-        <span class="story-thumb"></span>
-        <div><span>Блок 1 · В поезде</span><h2 id="storyTitle">Место 24</h2></div>
+        <span class="art"></span>
+        <div><span id="storyNumber"></span><h2 id="storyTitle">Место 24</h2></div>
         <button id="translateStory" aria-pressed="false">Перевод</button>
         <button class="tool" id="closeStory" aria-label="Закрыть историю"><svg class="icon"><use href="#close"/></svg></button>
       </div>
