@@ -1,7 +1,7 @@
 const byId = id => document.getElementById(id);
 const board = byId("board");
 const lines = byId("lines");
-const dialog = document.querySelector("dialog");
+const dialog = byId("dialogTitle").closest("dialog");
 const storageKey = "wordlink-v1";
 const defaultState = { block: 0, mode: "pair", sound: true, games: {} };
 
@@ -191,6 +191,8 @@ function openGame(restart = false) {
   document.querySelector(".game").hidden = false;
   byId("heading").textContent = phrases ? categoryName(state.block) : "Соедини пары";
   updateMark(byId("learned"), state.block);
+  byId("blockStory").replaceChildren();
+  if (!phrases && state.block === 0) byId("blockStory").append(storyButton());
   const key = gameKey(state.block);
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
   game = state.games[key];
@@ -399,7 +401,7 @@ function endDrag(event) {
 window.addEventListener("pointerup", endDrag);
 window.addEventListener("pointercancel", endDrag);
 window.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !dialog.open && byId("catalog").hidden) {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]") && byId("catalog").hidden) {
     selected = null;
     drag = null;
     clearFeedback();
@@ -486,6 +488,7 @@ function renderCatalog() {
       <button class="mark"></button>`;
     tile.querySelector(".openBlock").onclick = () => switchBlock(index);
     tile.querySelector(".lookup").onclick = () => vocabulary(index);
+    if (!phrases && index === 0) tile.querySelector(".lookup").before(storyButton());
     updateMark(tile.querySelector(".mark"), index);
     tiles.append(tile);
   });
@@ -501,6 +504,7 @@ function listBlocks() {
 
 function showPage() {
   dialog.close();
+  byId("story").close();
   const nextPhrases = /^#phrases(-[0-9]+)?$/.test(location.hash);
   if (nextPhrases !== phrases) {
     catalogScroll = 0;

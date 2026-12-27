@@ -572,3 +572,117 @@ dialog:has(table) { width: min(760px, 96%); }
   tbody td:nth-child(7)::before { content: "О "; }
   tbody td:nth-child(8)::before { content: "К "; }
 }
+
+.story-entry {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 7px;
+  gap: 10px;
+  background: #f1eeff;
+  color: #65558b;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 14px;
+}
+.story-entry:hover { background: #e9e3ff; }
+.story-entry strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 2px; }
+.story-entry svg { flex: none; margin-left: auto; color: var(--purple); width: 17px; }
+.story-thumb, .story-cover { background: #dce4ff url("train.webp") center / cover; }
+.story-thumb { flex: none; width: 65px; height: 48px; border-radius: 8px; background-position: 82% center; }
+.tile .story-entry { margin: 0 14px 7px; width: calc(100% - 28px); font-size: 12px; }
+.tile .story-thumb { width: 46px; }
+.tile .story-entry strong { font-size: 15px; }
+#tiles { align-items: start; }
+body:has(#story[open]) { overflow: hidden; }
+#story {
+  width: min(640px, 96%);
+  padding: 0;
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 82px;
+  --inset: clamp(16px, 4vw, 30px);
+}
+.story-cover {
+  aspect-ratio: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  padding: 12px;
+}
+.story-cover span, #closeStory {
+  background: #fffffff2;
+  color: #363452;
+  box-shadow: 0 2px 8px #28155217;
+}
+.story-cover span { border-radius: 10px; padding: 6px 11px; font-weight: 850; font-size: 13px; }
+#closeStory { border-radius: 50%; width: 36px; height: 36px; }
+.story-body { padding: 16px var(--inset) 0; }
+.story-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.story-title h2 { margin: 0; font-size: clamp(21px, 5vw, 28px); letter-spacing: -.6px; }
+#translateStory { padding: 8px 12px; background: #f1edff; color: #6339d6; font-size: 14px; }
+#translateStory[aria-pressed="true"] { color: white; background: var(--purple); }
+.story-tip { margin: 7px 0 14px; color: #6a6884; font-size: 14px; }
+#passage { font-size: 18px; line-height: 1.68; font-weight: 600; }
+#passage p { margin: 0 0 14px; white-space: pre-line; }
+.story-word {
+  display: inline;
+  color: #6032cc;
+  padding-inline: 3px;
+  border-radius: 5px;
+  background: #eee8ff;
+  font-weight: 850;
+}
+.story-word[aria-expanded="true"], .story-word:hover { background: var(--purple); color: white; }
+.story-meaning, .story-russian { font-size: 16px; line-height: 1.45; }
+.story-meaning {
+  display: block;
+  padding: 9px 12px;
+  color: #125d4c;
+  background: #e2faf2;
+  border-radius: 10px;
+  margin: -5px 0 14px;
+  font-weight: 800;
+}
+.story-russian { display: none; padding-left: 12px; color: #66637f; border-left: 3px solid #cec1ff; }
+#story:has(#translateStory[aria-pressed="true"]) .story-russian { display: block; }
+.story-actions {
+  display: flex;
+  position: sticky;
+  bottom: 0;
+  gap: 10px;
+  background: white;
+  border-top: 1px solid var(--border);
+  padding: 12px var(--inset);
+}
+.story-actions button { margin: 0; }
+#story [hidden] { display: none; }
+.story-step { color: var(--purple); font-size: 15px; font-weight: 850; margin: 6px 0 12px; }
+.passenger { font-size: 18px; margin: 0; padding: 14px 16px; border-radius: 15px 15px 15px 3px; background: #eaf5ff; }
+.story-prompt { margin: 16px 0 12px; font-weight: 800; }
+.responses { display: grid; gap: 9px; }
+.responses button {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 46px;
+  padding: 11px 14px;
+  font-weight: 700;
+  border: 1px solid #dad3f7;
+  box-shadow: 0 2px #e7e2fc;
+}
+.responses button:hover:enabled { background: #f5f1ff; }
+.responses .right-answer, .responses .miss { opacity: 1; box-shadow: none; }
+.responses .right-answer { background: #e6fbf3; color: #187258; border-color: #7fd9bc; }
+.responses .miss { background: #fff1f3; color: #aa314d; border-color: #ffc3ce; }
+.story-comment { color: #65647c; margin-block: 14px; }
+@media (max-width: 550px) {
+  #story { max-height: 96dvh; border-radius: 18px; }
+  .story-cover { aspect-ratio: 2.6; padding: 8px; }
+  .story-cover span { font-size: 11px; padding: 4px 8px; }
+  #closeStory { width: 32px; height: 32px; }
+  #passage, .passenger { font-size: 17px; }
+  #translateStory { padding-inline: 9px; }
+  .story-actions button { font-size: 15px; }
+  #readAgain { width: 42%; }
+}
