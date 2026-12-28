@@ -12,16 +12,36 @@ def verify_lesson(page, index):
     words = page.evaluate("lessons[state.block].words")
     assert len({row[0] for row in words}) == 10
 
+    size = 5 if index < 3 else 10
+    if index == 3:
+        page.locator('#roundSize [data-size="10"]').click()
+    expect(page.locator('#roundSize [aria-pressed="true"]')).to_have_text(f"По {size} слов")
     for mode in ["pair", "chain", "sentence", "description", "combination"]:
         assert page.evaluate("state.mode") == mode
-        page.evaluate("""() => {
-          for (let id = 0; id < 10; id++) {
-            for (const card of document.querySelectorAll('.card[data-id="' + id + '"]')) {
-              card.click();
-            }
-          }
-        }""")
-        expect(page.locator("#lines path")).to_have_count(20 if mode == "chain" else 10)
+        seen = set()
+        for n in range(10 // size):
+            expect(page.locator("#roundLabel")).to_have_text(
+                f"Раунд {n + 1} из 2" if size == 5 else "Один раунд"
+            )
+            ids = page.locator('.card[data-column="0"]').evaluate_all(
+                "cards => cards.map(card => card.dataset.id)"
+            )
+            assert len(ids) == size and seen.isdisjoint(ids)
+            seen.update(ids)
+            if mode in ("sentence", "description", "combination"):
+                page.locator("#translations").click()
+                expect(page.locator(".examples li")).to_have_count(size)
+                page.locator("#dismiss").click()
+            page.evaluate("""ids => {
+              for (const id of ids) {
+                for (const card of document.querySelectorAll('.card[data-id="' + id + '"]')) {
+                  card.click();
+                }
+              }
+            }""", ids)
+            expect(page.locator("#count")).to_have_text(f"{(n + 1) * size} / 10")
+        assert len(seen) == 10
+        expect(page.locator("#lines path")).to_have_count(size * (2 if mode == "chain" else 1))
         page.locator("#advance").click()
 
     highlighted = page.locator(".story-word").all_text_contents()
@@ -53,6 +73,51 @@ def verify_lesson(page, index):
     expect(page.locator('.tile .mark[aria-pressed="true"]')).to_have_count(index + 1)
 
 
+def verify_switching(context, url, errors):
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_viewport_size({"width": 1150, "height": 900})
+    page.goto(url + "#block-1")
+    expect(page.locator('#introSize [aria-pressed="true"]')).to_have_text("По 10 слов")
+    page.locator('#introSize [data-size="5"]').click()
+    page.locator("#backToGame").click()
+    expect(page.locator(".card")).to_have_count(10)
+    page.locator("#triples").click()
+    page.locator('#roundSize [data-size="10"]').click()
+    for column in [0, 1]:
+        page.locator(f'.card[data-column="{column}"][data-id="9"]').click()
+    page.locator('#roundSize [data-size="5"]').click()
+    page.reload()
+    expect(page.locator(".card")).to_have_count(15)
+    expect(page.locator("#lines .pending")).to_have_count(1)
+    page.locator('.card[data-column="2"][data-id="9"]').click()
+    page.locator('#roundSize [data-size="10"]').click()
+    expect(page.locator(".card")).to_have_count(30)
+    expect(page.locator("#count")).to_have_text("1 / 10")
+    expect(page.locator("#lines path")).to_have_count(2)
+
+    # More than five unfinished chains must survive both rounds, in any order.
+    def connect(word, *columns):
+        for column in columns:
+            page.locator(f'.card[data-column="{column}"][data-id="{word}"]').click()
+
+    for word in range(8):
+        connect(word, 0, 1)
+    page.locator('#roundSize [data-size="5"]').click()
+    expect(page.locator("#lines .pending")).to_have_count(4)
+    for word in [7, 6, 5, 4]:
+        connect(word, 1, 2)
+    expect(page.locator("#roundLabel")).to_have_text("Раунд 2 из 2")
+    page.reload()
+    expect(page.locator("#lines .pending")).to_have_count(4)
+    for word in range(4):
+        connect(word, 1, 2)
+    connect(8, 0, 1, 2)
+    expect(page.locator("#count")).to_have_text("10 / 10")
+    expect(page.locator("#advance")).to_be_visible()
+    page.close()
+
+
 def main():
     url = "https://wordlink.invalid/WordLink.html"
     artifact = Path(__file__).with_name("WordLink.html")
@@ -67,6 +132,11 @@ def main():
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=which("chromium"))
+        context = browser.new_context(offline=True)
+        context.route("**/*", serve)
+        verify_switching(context, url, errors)
+        # Use a fresh storage partition for the mobile default.
+        context.close()
         context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
         context.route("**/*", serve)
         page = context.new_page()
@@ -79,6 +149,10 @@ def main():
         page.locator("#menu").click()
         page.locator("#phrasesPage").click()
         expect(page.locator(".tile")).to_have_count(12)
+        page.locator(".openBlock").first.click()
+        expect(page.locator(".card")).to_have_count(20)
+        page.locator('#roundSize [data-size="5"]').click()
+        expect(page.locator(".card")).to_have_count(10)
         assert not errors, errors
         browser.close()
         print("All six lessons passed offline.")

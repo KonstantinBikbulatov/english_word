@@ -14,6 +14,7 @@ function loadState() {
 }
 
 const state = loadState();
+state.roundSize ??= matchMedia("(max-width: 750px)").matches ? 5 : 10;
 state.mode ??= state.triple ? "chain" : "pair";
 delete state.triple;
 state.learned ??= [];
@@ -99,7 +100,18 @@ function vocabulary(index, intro = false) {
     <th>П</th><th>С</th><th>Ф</th><th>О</th><th>К</th></tr></thead><tbody>${rows.join("")}</tbody></table>
     <p>П — перевод · С — синонимы · Ф — предложения · О — по описанию · К — словосочетания</p>
     <p>Повторение сохраняет галочки. ${phrases ? "Отметку «Выучено» можно поставить и снять вручную." : "После пяти упражнений прочитай историю, разыграй диалог и пройди испытание по памяти."}</p>
+    ${intro && !state.formatSeen ? `
+      <div class="format-intro">
+        <b>Сколько слов показывать за раз?</b>
+        <div id="introSize"></div>
+        <small>В уроке 10 слов. Их можно пройти за два раунда или за один.</small>
+      </div>` : ""}
     <button class="primary" id="backToGame">${intro ? "Начать · Перевод" : "Закрыть"}</button>`);
+  if (byId("introSize")) {
+    sizePicker(byId("introSize"));
+    state.formatSeen = true;
+    save();
+  }
   byId("backToGame").onclick = () => dialog.close();
 }
 
@@ -116,6 +128,7 @@ function newGame(old) {
 
 let game;
 let columns;
+let visibleIds;
 let selected;
 let drag;
 let feedbackTimeout;
@@ -144,9 +157,44 @@ function showSound() {
   byId("sound").title = state.sound ? "Выключить звук" : "Включить звук";
 }
 
+// Keep each column's own shuffle, but show the same five IDs in every column.
+// Completed words fill the first round first, even after a switch from ten.
+// Half-finished chains take priority over words the learner hasn't touched.
+function roundIds() {
+  if (state.roundSize === 10) return game.order[0];
+  const ids = [...new Set([...game.done, ...game.partial.slice().reverse(), ...game.order[0]])];
+  return game.done.length < 5 ? ids.slice(0, 5) : ids.slice(5);
+}
+
+function sizePicker(container) {
+  const unit = phrases ? "фраз" : "слов";
+  container.className = "size-picker";
+  container.setAttribute("role", "group");
+  container.setAttribute("aria-label", "Количество " + unit + " за раунд");
+  container.replaceChildren();
+  for (const size of [5, 10]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `По ${size} ${unit}`;
+    button.dataset.size = size;
+    button.setAttribute("aria-pressed", size === state.roundSize);
+    button.onclick = () => {
+      if (state.roundSize === size) return;
+      state.roundSize = size;
+      state.formatSeen = true;
+      save();
+      document.querySelectorAll(".size-picker button").forEach(option => {
+        option.setAttribute("aria-pressed", Number(option.dataset.size) === size);
+      });
+      renderRound();
+    };
+    container.append(button);
+  }
+}
+
 function showTranslations() {
   const sentenceMode = state.mode === "sentence";
-  const rows = game.order[1].map(id => {
+  const rows = game.order[1].filter(id => visibleIds.includes(id)).map(id => {
     const [word, , , sentence, description, info] = blocks[state.block][id];
     if (state.mode === "combination") {
       const combination = info.combination.replace("___", word);
@@ -172,6 +220,7 @@ function createColumn(field, index) {
   column.innerHTML = `<h2><svg class="flag" aria-hidden="true"><use href="#${lang}"/></svg>${title}</h2>`;
   const cards = [];
   for (const id of game.order[field >= 3 ? 1 : field]) {
+    if (!visibleIds.includes(id)) continue;
     const card = document.createElement("button");
     card.className = "card";
     card.dataset.id = id;
@@ -205,9 +254,6 @@ function createColumn(field, index) {
 
 function openGame(restart = false) {
   dialog.close();
-  selected = null;
-  drag = null;
-  clearFeedback();
   document.body.classList.remove("home");
   byId("catalog").hidden = true;
   document.querySelector(".game").hidden = false;
@@ -251,10 +297,24 @@ function openGame(restart = false) {
   byId("prev").disabled = state.block === 0;
   byId("next").disabled = state.block === blockOrder.at(-1);
   board.classList.toggle("triple", state.mode === "chain");
+  sizePicker(byId("roundSize"));
+  renderRound();
+}
+
+function renderRound() {
+  selected = null;
+  drag = null;
+  clearFeedback();
+  visibleIds = roundIds();
+  board.classList.toggle("five", state.roundSize === 5);
+  byId("roundLabel").textContent = state.roundSize === 5
+    ? `Раунд ${game.done.length < 5 ? 1 : 2} из 2`
+    : "Один раунд";
   board.replaceChildren(lines);
   const fields = {pair: [2, 0], chain: [0, 1, 2], sentence: [0, 3], description: [0, 4], combination: [0, 5]};
   columns = fields[state.mode].map(createColumn);
-  if (game.partial.length) selected = columns[1][game.partial.at(-1)];
+  const pending = game.partial.filter(id => visibleIds.includes(id));
+  if (pending.length) selected = columns[1][pending.at(-1)];
   update();
 }
 
@@ -276,6 +336,7 @@ function drawLines() {
   lines.replaceChildren();
   const rect = board.getBoundingClientRect();
   for (const id of [...game.done, ...game.partial]) {
+    if (!visibleIds.includes(id)) continue;
     const partial = game.partial.includes(id);
     const end = partial ? 1 : columns.length - 1;
     for (let i = 0; i < end; i++) {
@@ -288,15 +349,12 @@ function drawLines() {
 
 function update() {
   byId("mastery").textContent = `Закреплено ${mastered(state.block)}/10`;
-  if (state.mode === "combination") {
-    for (const id of game.done) {
-      columns[1][id].querySelector("strong").textContent = blocks[state.block][id][0];
-    }
-  }
-  if (state.mode === "sentence") {
-    for (const id of game.done) {
+  if (state.mode === "combination" || state.mode === "sentence") {
+    for (const id of visibleIds) {
+      if (!game.done.includes(id)) continue;
       const [word, , , sentence] = blocks[state.block][id];
-      columns[1][id].querySelector("strong").textContent = /(^|[.!?] )___/.test(sentence)
+      const capitalize = state.mode === "sentence" && /(^|[.!?] )___/.test(sentence);
+      columns[1][id].querySelector("strong").textContent = capitalize
         ? word[0].toUpperCase() + word.slice(1) : word;
     }
   }
@@ -353,7 +411,8 @@ function match(target) {
     return;
   }
   playTone(true);
-  if (state.mode === "chain" && target.dataset.column === "1") {
+  const partial = state.mode === "chain" && target.dataset.column === "1";
+  if (partial) {
     game.partial.push(id);
     selected = target;
   } else {
@@ -362,6 +421,16 @@ function match(target) {
     selected = null;
   }
   save();
+  if (!partial && state.roundSize === 5 && game.done.length === 5) {
+    const keyboard = target.matches(":focus-visible");
+    renderRound();
+    if (keyboard) board.querySelector(".card").focus({preventScroll: true});
+    document.querySelector(".study").scrollIntoView({block: "nearest"});
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      board.animate([{opacity: 0.2, transform: "translateY(6px)"}, {opacity: 1, transform: "none"}], 220);
+    }
+    return;
+  }
   update();
   if (game.done.length === 10) finish();
 }
@@ -371,13 +440,13 @@ function choose(card) {
   highlight(card);
   const column = Number(card.dataset.column);
   if (card.classList.contains("done")) return;
-  if (card === selected) {
+  if (card.classList.contains("connected")) {
+    selected = columns[1][card.dataset.id];
+  } else if (card === selected) {
     selected = null;
   } else if (state.mode !== "chain") {
     if (selected && selected.dataset.column !== card.dataset.column) return match(card);
     selected = card;
-  } else if (card.classList.contains("connected")) {
-    selected = columns[1][card.dataset.id];
   } else if (column === 0) {
     selected = card;
   } else if (selected && column === Number(selected.dataset.column) + 1) {
@@ -743,11 +812,12 @@ byId("dismiss").onclick = () => dialog.close();
 byId("helpButton").onclick = () => showDialog("Как играть", `
   <p>Открой урок, изучи таблицу и пройди пять упражнений. Затем прочитай историю, разыграй диалог и напиши слова по памяти. Переключаться между этапами можно в любой момент.</p>
   <p>Полоса урока показывает результат текущего упражнения, а во время истории и диалога — число закреплённых слов. Кружок на карточке меняет отметку «Выучено». Испытание ставит её автоматически, когда ты напишешь все 10 слов.</p>
+  <p><b>По 5 или по 10 слов.</b> Выбери над карточками два раунда по пять слов или один раунд из десяти. После первой пятёрки автоматически появится вторая. При смене формата готовые пары и начатые цепочки сохранятся.</p>
   <p><b>Перевод.</b> Нажми на русское слово и на его английский перевод. Можно и наоборот.</p>
   <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
   <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для связок определи, в какой ситуации используют выражение. Это дополнительный режим.</p>
-  <p><b>Словосочетания.</b> Подбери пропущенное слово. Кнопка «Показать перевод» откроет все сочетания блока с переводами.</p>
+  <p><b>Словосочетания.</b> Подбери пропущенное слово. Кнопка «Показать перевод» откроет сочетания текущего раунда с переводами.</p>
   <p><b>Закрепление.</b> Ответь верно в переводе, синонимах и предложениях для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
