@@ -249,6 +249,10 @@ function enterBlock() {
   byId("prev").disabled = state.block === 0;
   byId("next").disabled = state.block === lessons.length - 1;
   state.lastLesson = state.block;
+  if (filter === "all" && !search.value.trim()) {
+    catalogPage = Math.floor(state.block / lessonsPerPage) + 1;
+    state.catalogPage = catalogPage;
+  }
   illustrate(byId("lessonArt"), state.block);
   byId("quote").textContent = lessons[state.block].quote;
   goToStage(progress().stage ?? "words");
@@ -502,15 +506,56 @@ function illustrate(element, index) {
   element.style.setProperty("--y", cell >= columns ? "100%" : "0%");
 }
 
-function renderResume() {
-  const index = state.lastLesson ?? 0;
+function renderResume(quiz) {
   const resume = byId("resume");
-  const returning = state.lastLesson != null;
-  resume.querySelector("b").textContent = returning ? "С возвращением!" : "Начнём знакомство?";
-  resume.querySelector("strong").textContent = lessons[index].title;
-  resume.querySelector(".welcome span").textContent = returning ? summary(index).label : lessonComposition(index);
-  resume.querySelector(".cta").textContent = returning ? "Продолжить" : "Начать";
+  const title = resume.querySelector("strong");
+  const detail = resume.querySelector(".welcome span");
+  const cta = resume.querySelector(".cta");
+  resume.removeAttribute("aria-haspopup");
+  if (quiz?.ready) {
+    if (quiz.finished && catalogPage * lessonsPerPage < lessons.length) {
+      title.textContent = seriesRange(catalogPage + 1).label;
+      detail.textContent = "Следующая серия";
+      cta.textContent = "Перейти";
+      resume.onclick = () => changeCatalogPage(catalogPage + 1);
+    } else {
+      title.textContent = quiz.title;
+      detail.textContent = "Контрольная · " + quiz.label;
+      cta.textContent = byId("startCheckpoint").textContent;
+      resume.setAttribute("aria-haspopup", "dialog");
+      resume.onclick = openCheckpoint;
+    }
+    return;
+  }
+  const {start, end} = quiz ? seriesRange(catalogPage) : {start: 0, end: lessons.length};
+  let index = state.lastLesson ?? start;
+  if (index < start || index >= end || isLearned(index)) {
+    const next = lessons.findIndex((_, i) => i >= start && i < end && !isLearned(i));
+    index = next === -1 ? start : next;
+  }
+  const returning = !!state.lessons[index];
+  title.textContent = lessons[index].title;
+  detail.textContent = `Урок ${index + 1} · ${returning ? summary(index).label : lessonComposition(index)}`;
+  cta.textContent = isLearned(index) ? "Открыть" : returning ? "Продолжить" : "Начать";
   resume.onclick = () => switchBlock(index);
+}
+
+function renderSeries(completed, browsing) {
+  byId("seriesLine").hidden = !browsing;
+  if (browsing) {
+    const {start, end, label} = seriesRange(catalogPage);
+    const group = completed.slice(start, end);
+    byId("seriesRange").textContent = label;
+    byId("seriesCount").textContent = `${group.filter(Boolean).length} из ${group.length} пройдено`;
+    byId("seriesProgress").replaceChildren(...group.map(done => {
+      const segment = document.createElement("i");
+      if (done) segment.className = "filled";
+      return segment;
+    }));
+  }
+  const quiz = browsing ? seriesCheckpoint(catalogPage) : null;
+  renderCheckpoint(quiz);
+  renderResume(quiz);
 }
 
 function lessonTile(index, tile) {
@@ -534,7 +579,6 @@ function lessonTile(index, tile) {
 function renderCatalog() {
   const completed = lessons.map((_, index) => isLearned(index));
   byId("instruction").textContent = `Пройдено ${completed.filter(Boolean).length} из ${lessons.length}`;
-  renderResume();
   renderDailyReview();
   const query = normalized(search.value).replaceAll("ё", "е");
   document.querySelectorAll("[data-filter]").forEach(button => {
@@ -550,12 +594,13 @@ function renderCatalog() {
   });
   const pageCount = Math.max(1, Math.ceil(matches.length / lessonsPerPage));
   catalogPage = Math.min(catalogPage, pageCount);
-  if (filter === "all" && !query && state.catalogPage !== catalogPage) {
+  const browsing = filter === "all" && !query;
+  if (browsing && state.catalogPage !== catalogPage) {
     state.catalogPage = catalogPage;
     save();
   }
-  renderCatalogPager(pageCount);
-  renderCheckpoint(filter === "all" && !query && catalogPage === 1, completed);
+  renderCatalogPager(pageCount, browsing);
+  renderSeries(completed, browsing);
   const tiles = byId("tiles");
   tiles.replaceChildren();
   const offset = (catalogPage - 1) * lessonsPerPage;
@@ -579,7 +624,7 @@ function renderCatalog() {
     : "Все уроки выучены!";
 }
 
-function renderCatalogPager(pageCount) {
+function renderCatalogPager(pageCount, browsing) {
   byId("catalogPager").hidden = pageCount < 2;
   const select = byId("catalogPage");
   if (select.options.length !== pageCount) {
@@ -587,8 +632,12 @@ function renderCatalogPager(pageCount) {
       new Option(`${index + 1} из ${pageCount}`, index + 1)));
   }
   select.value = catalogPage;
-  byId("catalogPrev").disabled = catalogPage === 1;
-  byId("catalogNext").disabled = catalogPage === pageCount;
+  const prev = byId("catalogPrev");
+  const next = byId("catalogNext");
+  prev.hidden = prev.disabled = catalogPage === 1;
+  next.hidden = next.disabled = catalogPage === pageCount;
+  prev.textContent = browsing && !prev.hidden ? "← " + seriesRange(catalogPage - 1).label : "← Назад";
+  next.textContent = browsing && !next.hidden ? "Дальше · " + seriesRange(catalogPage + 1).label + " →" : "Дальше →";
 }
 
 function changeCatalogPage(page) {
@@ -761,6 +810,8 @@ byId("helpButton").onclick = () => {
   <label class="free-setting"><input id="freeMode" type="checkbox" ${state.freeMode ? "checked" : ""}> Свободный выбор этапов</label>
   <p>Начни со слов и перевода, затем прочитай историю. После четырёх тренировок разыграй диалог и напиши слова по памяти. Каждый пройденный этап открывает следующий. Для доступа ко всем шагам включи свободный выбор.</p>
   <p>Девять этапов вносят равный вклад в процент урока. Частичные ответы тоже учитываются. Галочки сохраняются при повторении. «Выучено» появится автоматически после всех девяти этапов урока.</p>
+  <p><b>Контрольная.</b> В каждой серии шесть уроков. Пройди все шесть, чтобы открыть новую ситуацию с заданием из каждого урока. Следующая серия доступна в любое время.</p>
+  <p><b>Повторение.</b> На следующий день после итогового испытания на главной появятся слова для повторения. Ошибки в контрольной вернутся в повторение не позднее следующего дня.</p>
   <p><b>По 5 или по 10 слов.</b> Выбери над карточками два раунда по пять слов или один раунд из десяти. После первой пятёрки автоматически появится вторая. При смене формата готовые пары сохранятся.</p>
   <p><b>Перевод.</b> Нажми на слово или выражение по-русски, затем выбери английский перевод. Можно и наоборот.</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
@@ -871,6 +922,9 @@ function openExam(restart = false) {
     const scores = stageScores(state.block);
     const percent = lessonPercent(scores);
     const unfinished = sequence.find(stage => scores[stage] < 1);
+    const page = Math.floor(state.block / lessonsPerPage) + 1;
+    const quiz = seriesCheckpoint(page);
+    const offerCheckpoint = quiz?.ready && !quiz.finished;
     showExam(!unfinished ? "Урок пройден!" : "Испытание пройдено!", `
       <img class="celebrate" src="${document.querySelector(".buddy").src}" alt="">
       <div class="stars" role="img" aria-label="${stars} из 3 звёзд">${"★".repeat(stars)}<span>${"★".repeat(3 - stars)}</span></div>
@@ -884,10 +938,21 @@ function openExam(restart = false) {
         <p>Повторение за урок</p>
         <p class="review-list" lang="en">${[...practice].map(id => rows[id][0]).join(" · ")}</p>
         <button class="secondary" id="reviewLesson">Разобрать ошибки (${practice.size})</button>` : ""}
-      <button class="primary" id="continueExam">${unfinished ? "Продолжить · " + stages[unfinished] : last ? "Мои уроки" : "Следующий урок"}</button>
+      <button class="primary" id="continueExam">${unfinished ? "Продолжить · " + stages[unfinished] : offerCheckpoint ? "Контрольная · " + quiz.label : last ? "Мои уроки" : "Следующий урок"}</button>
       <button class="secondary" id="retryExam">Пройти ещё раз</button>`);
     if (practice.size) byId("reviewLesson").onclick = () => reviewWords([...practice], result);
-    byId("continueExam").onclick = unfinished ? () => goToStage(unfinished) : last ? listBlocks : () => switchBlock(state.block + 1);
+    byId("continueExam").onclick = () => {
+      if (unfinished) return goToStage(unfinished);
+      if (offerCheckpoint) {
+        filter = "all";
+        search.value = "";
+        catalogPage = page;
+        catalogScroll = 0;
+        window.addEventListener("hashchange", openCheckpoint, {once: true});
+        listBlocks();
+      } else if (last) listBlocks();
+      else switchBlock(state.block + 1);
+    };
     byId("retryExam").onclick = () => openExam(true);
   }
 

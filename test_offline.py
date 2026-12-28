@@ -139,8 +139,7 @@ def verify_assembly(page, index):
 
 
 def verify_lesson(page, index):
-    if index and index % LESSONS_PER_PAGE == 0:
-        page.locator("#catalogNext").click()
+    expect(page.locator("#catalogPage")).to_have_value(str(index // LESSONS_PER_PAGE + 1))
     page.locator(f'[data-block="{index}"]').click()
     expect(page.locator("#wordList tbody th .sound")).to_have_count(10)
     expect(page.locator("#wordList thead th")).to_have_count(2)
@@ -292,6 +291,12 @@ def verify_lesson(page, index):
         page.locator("#reviewNext").click()
         expect(page.locator("#exam")).to_contain_text("9 из 10")
     expect(page.locator("#stepLabel")).to_have_text("Шаг 9 из 9 · 100%")
+    if (index + 1) % LESSONS_PER_PAGE == 0:
+        expect(page.locator("#continueExam")).to_contain_text("Контрольная")
+        page.locator("#continueExam").click()
+        expect(page.locator("#checkpointPrompt")).to_be_visible()
+        page.locator("#dismiss").click()
+        page.locator(f'[data-block="{index}"]').click()
     page.locator("#openSheet").click()
     expect(page.locator("#sheet .complete")).to_have_count(9)
     page.locator('#sheet [data-stage="pair"]').click()
@@ -485,6 +490,7 @@ def verify_daily_review(context, url, errors):
     page.clock.set_fixed_time("2026-03-07T12:00:00Z")
     page.goto(url)
     expect(page.locator("#dailyStatus")).to_contain_text("итогового испытания")
+    expect(page.locator("#dailyReview")).to_be_hidden()
     expect(page.locator("#startReview")).to_be_hidden()
     page.evaluate("""() => {
       // Save from the previous release, with two completed exams.
@@ -556,19 +562,25 @@ def verify_daily_review(context, url, errors):
     expect(page.locator(".tile")).to_have_count(2)
     expect(page.locator('[data-block="6"]')).to_be_visible()
     expect(page.locator("#catalogPager")).to_be_hidden()
+    expect(page.locator("#meetingCheckpoint")).to_be_hidden()
+    expect(page.locator("#seriesLine")).to_be_hidden()
     page.close()
 
 
 def verify_catalog_pages(page):
     expect(page.locator(".tile")).to_have_count(LESSONS_PER_PAGE)
     expect(page.locator("#meetingCheckpoint")).to_be_visible()
-    expect(page.locator("#checkpointStatus")).to_contain_text("пройдено 0 из 6")
+    expect(page.locator("#seriesCount")).to_have_text("0 из 6 пройдено")
+    expect(page.locator("#checkpointLabel")).to_have_text("Контрольная · Уроки 1–6")
     expect(page.locator("#startCheckpoint")).to_be_hidden()
     expect(page.locator("#catalogPrev")).to_be_disabled()
     page.locator("#catalogNext").click()
     expect(page.locator("#catalogPage")).to_have_value("2")
     expect(page.locator('[data-block="6"]')).to_be_visible()
-    expect(page.locator("#meetingCheckpoint")).to_be_hidden()
+    expect(page.locator("#meetingCheckpoint")).to_be_visible()
+    expect(page.locator("#checkpointLabel")).to_have_text("Контрольная · Уроки 7–12")
+    expect(page.locator("#checkpointTitle")).to_have_text("Концерт во дворе")
+    expect(page.locator("#startCheckpoint")).to_be_hidden()
     expect(page.locator('[data-block="0"]')).to_have_count(0)
     expect(page.locator("#catalogNext")).to_be_disabled()
     page.locator('[data-block="6"]').click()
@@ -581,6 +593,7 @@ def verify_catalog_pages(page):
     expect(page.locator('[data-block="0"]')).to_be_visible()
     expect(page.locator("#catalogPager")).to_be_hidden()
     expect(page.locator("#meetingCheckpoint")).to_be_hidden()
+    expect(page.locator("#seriesLine")).to_be_hidden()
     page.locator("input[type=search]").fill("APPLAUSE")
     expect(page.locator('[data-block="11"]')).to_be_visible()
     page.locator("#find").click()
@@ -591,66 +604,66 @@ def verify_catalog_pages(page):
     expect(page.locator('[data-block="0"]')).to_be_visible()
 
 
-def verify_checkpoint(page):
-    expect(page.locator("#meetingCheckpoint")).to_be_visible()
-    expect(page.locator("#checkpointStatus")).to_have_text("7 заданий · 5–7 минут")
-    assert page.evaluate("""() => checkpointTasks.every(({word}) =>
-      lessonWords.slice(0, 6).some(rows => rows.some(row => row[0] === word)))""")
+def verify_checkpoint(page, number):
+    first = number == 1
+    title = "Успеть на встречу" if first else "Концерт во дворе"
+    expect(page.locator("#checkpointTitle")).to_have_text(title)
+    expect(page.locator("#checkpointStatus")).to_contain_text("6 заданий")
+    expect(page.locator("#checkpointLock")).to_be_hidden()
+    expect(page.locator("#seriesProgress .filled")).to_have_count(6)
+    expect(page.locator("#resume")).to_contain_text(title)
+    assert page.evaluate("""() => seriesCheckpoint(catalogPage).tasks.every(({word}, i) =>
+      lessonWords[(catalogPage - 1) * lessonsPerPage + i].some(row => row[0] === word))""")
 
-    # A previous success in daily review can have moved the word far into the future.
     page.evaluate("""() => {
-      state.reviewSchedule.cancel = {due: reviewDay() + 30, step: 4};
-      state.reviewSchedule.platform = {due: reviewDay(), step: 3};
-      state.reviewSchedule.otherwise = {due: reviewDay() + 7, step: 2};
+      const tasks = seriesCheckpoint(catalogPage).tasks;
+      state.reviewSchedule[tasks[0].word] = {due: reviewDay() + 30, step: 4};
+      state.reviewSchedule[tasks[5].word] = {due: reviewDay(), step: 3};
       save();
     }""")
-    page.locator("#startCheckpoint").click()
-    expect(page.locator("#dialogTitle")).to_have_text("Успеть на встречу")
-    expect(page.locator(".checkpoint-context")).to_contain_text("8:10 train to York")
-    page.get_by_role("button", name="It will leave a little later.", exact=True).click()
+    page.locator("#resume").click()
+    expect(page.locator("#dialogTitle")).to_have_text(title)
+    expect(page.locator(".checkpoint-context")).to_contain_text("8:10 train to York" if first else "hurt my wrist")
+    wrong = "It arrives at platform 3 at 10:40." if first else "He has lost his voice."
+    page.get_by_role("button", name=wrong, exact=True).click()
     expect(page.locator("#dialogTitle")).to_have_text("Подходящий ответ")
 
     page.reload()
     expect(page.locator("#startCheckpoint")).to_have_text("Продолжить")
     page.locator("#startCheckpoint").click()
-    expect(page.locator("#details .story-step")).to_contain_text("1 из 7")
-    expect(page.locator(".checkpoint-context")).to_have_text("It won’t run.")
+    expect(page.locator("#details .story-step")).to_contain_text("1 из 6")
     page.locator("#checkpointNext").click()
-    page.get_by_role("button", name="It arrives at platform 3 at 10:40.", exact=True).click()
-    page.locator("#checkpointNext").click()
-    for answer in (
-        "Could I leave my luggage here until ten?",
-        "Could you confirm that I can pick up my bag here at reception?",
-    ):
+    for answer in page.evaluate("seriesCheckpoint(catalogPage).tasks.slice(1,3).map(t => t.choices[0])"):
         page.get_by_role("button", name=answer, exact=True).click()
         expect(page.locator("#dialogTitle")).to_have_text("Верно!")
         page.locator("#checkpointNext").click()
-    for answer in (" CALL   OFF ", "according to,"):
+    for answer in ((" IN   SPITE OF ", "refund,") if first else ("find", " VOLUNTEER ")):
         page.locator("#checkpointAnswer").fill(answer)
         page.locator("#checkpointAnswer").press("Enter")
         expect(page.locator("#dialogTitle")).to_have_text("Верно!")
         page.locator("#checkpointNext").click()
     page.locator("#checkpointSkip").click()
     page.locator("#checkpointNext").click()
-    expect(page.locator("#details")).to_contain_text("4 из 7")
-    expect(page.locator(".review-list")).to_have_text("cancel · platform · otherwise")
+    expect(page.locator("#details")).to_contain_text("4 из 6")
+    expect(page.locator(".review-list")).to_have_text("platform · otherwise" if first else "wrist · choir")
     assert page.evaluate("""() => {
-      const tomorrow = reviewDay() + 1;
-      return state.reviewSchedule.cancel.due === tomorrow
-        && state.reviewSchedule.platform.due === reviewDay()
-        && state.reviewSchedule.otherwise.due === tomorrow
-        && state.reviewSchedule.cancel.step === 0
-        && lessons.slice(0, 6).every((_, index) => isLearned(index));
+      const tasks = seriesCheckpoint(catalogPage).tasks;
+      const early = state.reviewSchedule[tasks[0].word];
+      return early.due === reviewDay() + 1 && early.step === 0 &&
+        state.reviewSchedule[tasks[5].word].due === reviewDay();
     }""")
 
     page.reload()
-    expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 4 из 7")
+    expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 4 из 6")
+    if not first:
+        page.locator("#catalogPrev").click()
+        expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
+        page.locator("#catalogNext").click()
     page.locator("#startCheckpoint").click()
     page.locator("#checkpointRetry").click()
-    expect(page.locator("#details .story-step")).to_contain_text("1 из 7")
-    # The retry can earn a new result without replaying any of the lessons.
+    expect(page.locator("#details .story-step")).to_contain_text("1 из 6")
     page.evaluate("""() => {
-      for (const task of checkpointTasks) {
+      for (const task of seriesCheckpoint(catalogPage).tasks) {
         if (task.choices) {
           [...document.querySelectorAll(".checkpoint-options button")]
             .find(option => option.textContent === task.choices[0]).click();
@@ -661,11 +674,34 @@ def verify_checkpoint(page):
         byId("checkpointNext").click();
       }
     }""")
-    expect(page.locator("#details")).to_contain_text("7 из 7")
+    expect(page.locator("#details")).to_contain_text("6 из 6")
     expect(page.locator(".review-list")).to_have_count(0)
+    expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
     page.locator("#checkpointDone").click()
-    expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 7 из 7")
-    expect(page.locator("#instruction")).to_have_text("Пройдено 6 из 12")
+    expect(page.locator("#seriesRange")).to_have_text("Уроки 7–12")
+    expect(page.locator("#instruction")).to_have_text(f"Пройдено {number * 6} из 12")
+    if first:
+        expect(page.locator("#startCheckpoint")).to_be_hidden()
+        expect(page.locator("#resume")).to_contain_text("Урок 7")
+
+
+def verify_legacy_checkpoint(page):
+    page.evaluate("""() => {
+      delete state.checkpoints.meeting;
+      state.meetingCheckpoint = {best: 5, attempt: {answers:[true,true,true,true,true,true,false], feedback:true}};
+      state.catalogPage = 1;
+      save();
+    }""")
+    page.reload()
+    page.locator("#resume").click()
+    expect(page.locator(".story-step")).to_contain_text("7 из 7")
+    page.locator("#checkpointNext").click()
+    expect(page.locator("#details")).to_contain_text("6 из 7")
+    page.locator("#checkpointRetry").click()
+    expect(page.locator(".story-step")).to_contain_text("1 из 6")
+    page.reload()
+    assert page.evaluate("state.meetingCheckpoint.best === 6 && state.checkpoints.concert.best === 6")
+    expect(page.locator("#checkpointStatus")).to_contain_text("6 заданий")
 
 
 def main():
@@ -701,11 +737,11 @@ def main():
         verify_catalog_pages(page)
         for index in range(LESSON_COUNT):
             verify_lesson(page, index)
-            if index == 4:
-                expect(page.locator("#checkpointStatus")).to_contain_text("пройдено 5 из 6")
+            if index in (4, 10):
+                expect(page.locator("#seriesCount")).to_have_text("5 из 6 пройдено")
                 expect(page.locator("#startCheckpoint")).to_be_hidden()
-            if index == 5:
-                verify_checkpoint(page)
+            if index in (5, 11):
+                verify_checkpoint(page, (index + 1) // LESSONS_PER_PAGE)
             assert not errors, errors
         page.locator("#find").click()
         page.locator("input[type=search]").fill("несмотря на")
@@ -713,6 +749,7 @@ def main():
         expect(page.locator(".openBlock")).to_have_attribute("data-block", "3")
         page.locator("#find").click()
         expect(page.locator(".tile")).to_have_count(LESSONS_PER_PAGE)
+        verify_legacy_checkpoint(page)
         page.locator("#helpButton").click()
         expect(page.locator("#freeMode")).to_be_visible()
         assert not errors, errors

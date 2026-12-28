@@ -60,6 +60,7 @@ function renderDailyReview() {
   const words = scheduledWords();
   const due = words.filter(({schedule}) => schedule.due <= reviewDay()).length;
   const start = byId("startReview");
+  byId("dailyReview").hidden = due === 0;
   start.hidden = due === 0;
   start.textContent = `Повторить ${wordCount(Math.min(due, reviewBatchSize))}`;
 
@@ -82,7 +83,7 @@ function openDailyReview() {
 
   if (!dialog.open) {
     dialog.addEventListener("close", () => {
-      if (!byId("catalog").hidden && byId("startReview").hidden) byId("dailyTitle").focus();
+      if (!byId("catalog").hidden && byId("startReview").hidden) byId("resume").focus({preventScroll: true});
     }, {once: true});
   }
   let position = 0;
@@ -136,6 +137,7 @@ function openDailyReview() {
     showDialog("Повторение завершено", `
       <p>Верных ответов · <b>${correctCount} из ${batch.length}</b></p>
       ${correctCount < batch.length ? "<p>Сложные слова снова появятся завтра.</p>" : ""}
+      <p>${byId("dailyStatus").textContent}</p>
       <button id="closeDaily" class="primary">К урокам</button>
       ${hasMore ? '<button id="dailyMore" class="secondary">Продолжить повторение</button>' : ""}`);
     byId("closeDaily").onclick = () => dialog.close();
