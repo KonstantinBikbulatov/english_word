@@ -491,8 +491,13 @@ function summary(index) {
 }
 
 function illustrate(element, index) {
-  element.style.setProperty("--x", (index % 4) * 100 / 3 + "%");
-  element.style.setProperty("--y", index >= 4 ? "100%" : "0%");
+  // The original sheet has four columns, including the mascot and logo.
+  const secondSheet = index >= 6;
+  const columns = secondSheet ? 3 : 4;
+  const cell = secondSheet ? index - 6 : index;
+  element.classList.toggle("situations", secondSheet);
+  element.style.setProperty("--x", (cell % columns) * 100 / (columns - 1) + "%");
+  element.style.setProperty("--y", cell >= columns ? "100%" : "0%");
 }
 
 function renderResume() {

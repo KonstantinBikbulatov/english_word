@@ -14,11 +14,17 @@ B1 = {
     "noun": """platform carriage misunderstanding announcement destination
         terminal queue flavour bakery discount forecast
         lightning shelter librarian sleeve proof cotton refund pattern decision
-        reservation vacancy reception luggage departure""",
+        reservation vacancy reception luggage departure
+        clinic wrist injury bandage application assistant deadline confidence impression
+        landlord pipe carpet damage parcel delivery signature postman confusion apology
+        neighbourhood gardening rubbish equipment crop farewell invitation choir curtain courage applause""",
     "verb": """hesitate interrupt protect reclaim recognise attach grab confirm
-        recommend charge promise slip fit exchange cancel request arrange""",
+        recommend charge promise slip fit exchange cancel request arrange
+        examine recover hire notice fix knock locate volunteer dig plant surprise""",
+    "preposition": "underneath",
     "adjective": """embarrassed alike concerned bitter mild damp narrow thankful
-        available plain""",
+        available plain swollen painful minor part-time previous reliable temporary urgent
+        nearby organic talented loud""",
     "adverb": "accidentally overnight",
 }
 
@@ -26,9 +32,12 @@ B1 = {
 EXPRESSIONS = {
     "according to": "preposition", "instead of": "preposition", "meanwhile": "adverb",
     "next door": "adverb", "despite": "preposition", "otherwise": "adverb",
+    "because of": "preposition", "whether": "conjunction", "unless": "conjunction",
+    "via": "preposition", "including": "preposition", "throughout": "preposition",
 }
 COMPOSITION = ["9 слов и 1 выражение", "9 слов и 1 выражение", "8 слов и 2 выражения",
-               "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"]
+               "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 6
+LESSON_COUNT = len(COMPOSITION)
 
 
 def verify_vocabulary(page):
@@ -42,7 +51,9 @@ def verify_vocabulary(page):
             assert levels[pair] == "B1", pair
     lessons = page.evaluate("lessonWords")
     taught = [row[0].casefold() for rows in lessons for row in rows]
-    assert len(taught) == len(set(taught)) == 60
+    assert len(taught) == len(set(taught)) == 10 * LESSON_COUNT
+    assert len(lessons) == LESSON_COUNT
+    assert set(page.evaluate("Object.keys(phraseTasks)")) == set(taught)
     assert set(taught) == {word for word, _ in targets}
     counts = set()
     for rows in lessons:
@@ -195,7 +206,9 @@ def verify_lesson(page, index):
                 expect(page.locator(".story-meaning")).to_contain_text(row[2])
                 expect(page.locator(".story-meaning")).to_contain_text(row[5]["sound"])
             if index >= 3:
-                earlier = page.evaluate("lessonWords[state.block-3]")
+                # Follow the actual source lesson when several earlier expressions occur.
+                source = [0, 1, 2, 3, 2, 5, 6, 7, 8][index - 3]
+                earlier = page.evaluate("lessonWords[" + str(source) + "]")
                 review = page.locator(".story-review").first
                 text = review.inner_text().lower()
                 assert text not in {row[0] for row in words}
@@ -203,7 +216,7 @@ def verify_lesson(page, index):
                 before = page.locator("#stepLabel").inner_text()
                 review.click()
                 expect(page.locator(".story-meaning")).to_contain_text(previous[2])
-                expect(page.locator(".story-meaning")).to_contain_text(f"Урок {index-2}")
+                expect(page.locator(".story-meaning")).to_contain_text(f"Урок {source+1}")
                 expect(page.locator("#stepLabel")).to_have_text(before)
             page.locator("#translateStory").click()
             expect(page.locator(".story-russian").first).to_be_visible()
@@ -450,10 +463,11 @@ def verify_completion(context, url, errors):
         page.goto(url + fragment)
         expect(page.locator("#catalog")).to_be_visible()
         expect(page.locator("#heading")).to_have_text("Мои уроки")
-        expect(page.locator(".tile")).to_have_count(6)
+        expect(page.locator(".tile")).to_have_count(LESSON_COUNT)
         expect(page.locator(".courses, #phrasesPage, #wordsPage")).to_have_count(0)
     search = page.locator("input[type=search]")
-    for index, text in enumerate(["according to", "instead of", "next door", "despite", "decision", "otherwise"]):
+    for index, text in enumerate(["according to", "instead of", "next door", "despite", "decision", "otherwise",
+                                  "wrist", "part-time", "landlord", "postman", "gardening", "applause"]):
         search.fill(text.upper().replace(" ", "   "))
         expect(page.locator(".tile")).to_have_count(1)
         expect(page.locator(".openBlock")).to_have_attribute("data-block", str(index))
@@ -486,8 +500,8 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
         verify_vocabulary(page)
-        expect(page.locator(".tile")).to_have_count(6)
-        for index in range(6):
+        expect(page.locator(".tile")).to_have_count(LESSON_COUNT)
+        for index in range(LESSON_COUNT):
             verify_lesson(page, index)
             assert not errors, errors
         page.locator("#find").click()
@@ -495,12 +509,12 @@ def main():
         expect(page.locator(".tile")).to_have_count(1)
         expect(page.locator(".openBlock")).to_have_attribute("data-block", "3")
         page.locator("#find").click()
-        expect(page.locator(".tile")).to_have_count(6)
+        expect(page.locator(".tile")).to_have_count(LESSON_COUNT)
         page.locator("#helpButton").click()
         expect(page.locator("#freeMode")).to_be_visible()
         assert not errors, errors
         browser.close()
-        print("All six lessons passed offline.")
+        print(f"All {LESSON_COUNT} lessons passed offline.")
 
 
 if __name__ == "__main__":

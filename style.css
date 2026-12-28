@@ -577,6 +577,7 @@ nav { width: min(1040px, 94%); }
   background: url("illustrations.webp") var(--x) var(--y) / 400% 200% no-repeat;
   mix-blend-mode: multiply;
 }
+.art.situations { background-image: url("situations.webp"); background-size: 300% 200%; }
 #resume {
   position: relative;
   display: grid;
