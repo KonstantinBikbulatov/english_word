@@ -565,55 +565,29 @@ dialog:has(table) { width: min(760px, 96%); }
 }
 @media (max-width: 550px) {
   dialog:has(table) { padding-inline: 14px; }
-  table, tbody { display: block; font-size: 14px; }
-  thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  tbody tr {
+  dialog table, dialog tbody { display: block; font-size: 14px; }
+  dialog thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  dialog tbody tr {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     padding: 9px 0;
     border-top: 1px solid var(--border);
   }
-  tbody td, tbody th { padding: 3px; border: 0; }
-  tbody th { grid-column: 1 / 3; grid-row: span 2; }
-  tbody td:nth-child(2), tbody td:nth-child(3) { grid-column: 3 / 6; }
-  tbody td:nth-child(3) { color: #686983; }
-  tbody td:nth-child(3)::before { content: "≈ "; }
-  tbody td:nth-last-child(-n+5) { text-align: center; background: #f6f5ff; font-size: 12px; }
-  tbody td:nth-child(4)::before { content: "П "; }
-  tbody td:nth-child(5)::before { content: "С "; }
-  tbody td:nth-child(6)::before { content: "Ф "; }
-  tbody td:nth-child(7)::before { content: "О "; }
-  tbody td:nth-child(8)::before { content: "К "; }
+  dialog tbody td, dialog tbody th { padding: 3px; border: 0; }
+  dialog tbody th { grid-column: 1 / 3; grid-row: span 2; }
+  dialog tbody td:nth-child(2), dialog tbody td:nth-child(3) { grid-column: 3 / 6; }
+  dialog tbody td:nth-child(3) { color: #686983; }
+  dialog tbody td:nth-child(3)::before { content: "≈ "; }
+  dialog tbody td:nth-last-child(-n+5) { text-align: center; background: #f6f5ff; font-size: 12px; }
+  dialog tbody td:nth-child(4)::before { content: "П "; }
+  dialog tbody td:nth-child(5)::before { content: "С "; }
+  dialog tbody td:nth-child(6)::before { content: "Ф "; }
+  dialog tbody td:nth-child(7)::before { content: "О "; }
+  dialog tbody td:nth-child(8)::before { content: "К "; }
 }
 
-body:has(#story[open]) { overflow: hidden; }
-#story {
-  width: min(640px, 96%);
-  padding: 0;
-  max-height: 94dvh;
-  overscroll-behavior: contain;
-  scroll-padding: 100px 0 82px;
-  --inset: clamp(16px, 4vw, 30px);
-}
-.story-body { padding: 0 var(--inset); }
-.story-title {
-  position: sticky;
-  top: 0;
-  background: white;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 14px;
-}
-.story-title div { margin-right: auto; color: #696880; font-size: 14px; }
-.story-title h2 { color: var(--ink); margin: 0; font-size: clamp(20px, 5vw, 28px); line-height: 1.2; }
-#closeStory { flex: none; border-radius: 50%; width: 36px; height: 36px; }
 #translateStory { padding: 8px 12px; background: #f1edff; color: #6339d6; font-size: 14px; }
 #translateStory[aria-pressed="true"] { color: white; background: var(--purple); }
-.story-tip { margin: 7px 0 14px; color: #6a6884; font-size: 14px; }
 #passage { font-size: 18px; line-height: 1.68; font-weight: 600; }
 #passage p { margin: 0 0 14px; white-space: pre-line; }
 .story-word {
@@ -637,19 +611,7 @@ body:has(#story[open]) { overflow: hidden; }
 }
 .story-russian { display: none; padding-left: 12px; color: #66637f; border-left: 3px solid #cec1ff; }
 #story:has(#translateStory[aria-pressed="true"]) .story-russian { display: block; }
-.story-actions {
-  display: flex;
-  position: sticky;
-  bottom: 0;
-  gap: 10px;
-  background: white;
-  border-top: 1px solid var(--border);
-  padding: 12px var(--inset);
-}
-.story-actions button { margin: 0; }
-#story [hidden] { display: none; }
 .story-step { color: var(--purple); font-size: 15px; font-weight: 850; margin: 6px 0 12px; }
-.passenger { font-size: 18px; margin: 0; padding: 14px 16px; border-radius: 15px 15px 15px 3px; background: #eaf5ff; }
 .story-prompt { margin: 16px 0 12px; font-weight: 800; }
 .responses { display: grid; gap: 9px; }
 .responses button {
@@ -662,30 +624,8 @@ body:has(#story[open]) { overflow: hidden; }
   box-shadow: 0 2px #e7e2fc;
 }
 .responses button:hover:enabled { background: #f5f1ff; }
-.responses .right-answer, .responses .miss { opacity: 1; box-shadow: none; }
-.responses .right-answer { background: #e6fbf3; color: #187258; border-color: #7fd9bc; }
-.responses .miss { background: #fff1f3; color: #aa314d; border-color: #ffc3ce; }
+.responses .miss { opacity: 1; box-shadow: none; background: #fff1f3; color: #aa314d; border-color: #ffc3ce; }
 .story-comment { color: #65647c; margin-block: 14px; }
-@media (max-width: 550px) {
-  #story { max-height: 96dvh; border-radius: 18px; }
-  .story-title { padding: 12px 0; margin-bottom: 10px; gap: 7px; }
-  .story-title div { font-size: 12px; }
-  #passage, .passenger { font-size: 17px; }
-  #translateStory { padding-inline: 9px; }
-  .story-actions button { font-size: 15px; }
-  #readAgain { width: 42%; }
-}
-@media (max-width: 365px) {
-  #story { --inset: 12px; }
-  .story-title { gap: 4px; }
-  .story-title div { font-size: 11px; }
-  #translateStory { font-size: 13px; padding-inline: 6px; }
-}
-@media (max-height: 520px) {
-  .story-title { position: static; }
-  #story { scroll-padding-top: 0; }
-}
-
 /* Lesson catalogue */
 :root {
   --ink: #191332;
@@ -700,7 +640,7 @@ nav { width: min(1040px, 94%); }
 .home .brand svg { width: 56px; height: 50px; }
 .home .tool svg { width: 29px; height: 29px; }
 .home #sound { border: 2px solid #d8c8fa; width: 48px; }
-#menu, #find, body:not(.home) .courses, .phrases #resume, .phrases #steps, .home:not(.phrases) .mascot { display: none; }
+#menu, #find, body:not(.home) .courses, .phrases #resume, .home:not(.phrases) .mascot { display: none; }
 nav .courses { gap: 4px; border: none; }
 nav .courses a { color: #342c52; border-radius: 13px; font-size: 20px; font-weight: 900; padding: 9px 21px; }
 nav .courses [aria-current="page"], .filters [aria-pressed="true"], .primary, .cta {
@@ -788,10 +728,6 @@ body:not(.phrases) .openBlock .icon { width: 1.25em; height: 1.25em; color: #932
 body:not(.phrases) .tile .mark { padding: 0; width: 38px; min-height: 36px; top: 3%; right: 1.5%; }
 body:not(.phrases) .tile .mark span { display: none; }
 body:not(.phrases) .tile .mark i { width: 1.55em; height: 1.55em; font-size: 15px; }
-#steps { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; }
-#steps button { background: #f4efff; color: #6721bf; padding: 9px 16px; }
-#steps button:hover { background: #ece2ff; }
-.story-title .art { width: 60px; }
 #recall label { font-size: 24px; font-weight: 950; color: var(--purple); }
 #recall input { width: 100%; padding: 12px; border: 2px solid #d7cbf9; font: inherit; color: var(--ink); border-radius: 12px; }
 #recall input:focus { outline-color: var(--purple); }
@@ -828,8 +764,6 @@ body:has(dialog[open]) { overflow: hidden; }
   .filters button { padding: 8px 15px; font-size: clamp(14px,4vw,17px); }
   body:not(.phrases) .openBlock { font-size: clamp(13px,3.85vw,18px); padding-block: 1.5%; gap: 2%; grid-template-columns: 29% 1fr auto; }
   .caption .tile-progress { width: 96%; }
-  .story-title .art { width: 42px; }
-  #steps button { flex: 1; padding: 9px 2px; font-size: 14px; }
   body:not(.phrases) #board.sentence { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
   body:not(.phrases) .sentence .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
   body:not(.phrases) .sentence .card { height: auto; padding-block: 9px; min-height: var(--height); }
@@ -837,10 +771,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .card span { overflow-wrap: anywhere; }
 }
 @media (max-width: 380px) {
-  .story-title .art, body:not(.home) .brand svg { display: none; }
   .home .brand { font-size: 23px; }
   .home nav { gap: 4px; }
-  #steps button { font-size: 12px; }
 }
 @media (max-width: 1000px) {
   body:not(.phrases) .triple { --height: 56px; }
@@ -891,3 +823,191 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
   .size-picker button { padding-inline: 7px; }
   #roundLabel { font-size: 12px; }
 }
+
+/* Lesson workspace */
+[hidden], body:not(.lesson) .lesson-only, .lesson #instruction,
+.lesson .toolbar, .lesson .study, .lesson .mascot, #mobileSteps { display: none !important; }
+.lesson nav, .lesson main { width: min(1190px, 96%); }
+.lesson .brand { margin-right: 10px; }
+.lesson #allBlocks { margin-right: auto; }
+.lesson #allBlocks svg { display: none; }
+.lesson #allBlocks::before { content: "←"; font-size: 22px; }
+.lesson main {
+  display: grid;
+  grid-template-columns: 263px minmax(0, 1fr);
+  gap: 0 24px;
+  padding-top: 22px;
+  align-items: start;
+}
+.lesson .intro {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  padding: 0 0 42px;
+}
+#lessonArt { width: 106px; }
+.lesson h1 { font-size: clamp(30px, 3.2vw, 42px); font-weight: 1000; }
+#quote { margin: 4px 0 0; font-size: 21px; font-weight: 800; }
+#lessonNav { margin-left: auto; }
+.lesson .game, #rail {
+  background: #fff;
+  border-radius: 22px;
+  border: 1px solid #ded5fa;
+  box-shadow: 0 5px 18px #5333970c, 0 2px 5px #46279508;
+}
+#rail { position: sticky; top: 12px; padding: 20px 14px; grid-row: 1 / span 2; max-height: calc(100dvh - 24px); }
+#stagePanel { overflow-y: auto; scrollbar-width: thin; max-height: calc(100dvh - 70px); }
+.progress-title { display: flex; justify-content: space-between; font-size: 17px; font-weight: 950; margin: 2px 8px 14px; }
+.progress-title b, #stepLabel { color: var(--purple); font-weight: 950; }
+#overall {
+  display: block;
+  appearance: none;
+  background: #ebe6fa;
+  height: 12px;
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#overall::-webkit-progress-bar { background: #ebe6fa; }
+#overall::-webkit-progress-value { background: var(--action); border-radius: 12px; transition: width .25s; }
+#overall::-moz-progress-bar { background: var(--action); border-radius: 12px; }
+#stageList section { border-top: 1px solid var(--border); margin-top: 19px; padding-top: 16px; }
+#stageList h3 { margin: 0 10px 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: #756990; font-weight: 900; }
+#stageList button { width: 100%; min-height: 47px; justify-content: start; padding: 7px 10px; font-size: 16px; gap: 12px; font-weight: 900; }
+#stageList button:hover { background-color: #f6f1ff; }
+#stageList i { display: grid; place-items: center; width: 27px; height: 27px; border: 1.5px solid #cfc3f4; color: #68578b; font-size: 14px; font-style: normal; font-weight: 950; border-radius: 50%; }
+#stageList [aria-current="step"] { color: white; background: var(--action); box-shadow: 0 3px 7px #6a29cd25; }
+#stageList [aria-current="step"] i { color: var(--purple); background: white; border-color: white; }
+#stageList .complete i { color: white; background: #0da876; border-color: #0da876; }
+#fold { position: absolute; right: -14px; top: 48px; width: 28px; height: 28px; border-radius: 50%; background: white; border: 1px solid #ddd1fa; color: var(--purple); box-shadow: 0 2px 6px #431c9320; }
+#fold svg { width: 16px; transform: rotate(180deg); }
+.lesson.folded main { grid-template-columns: 38px minmax(0, 1fr); }
+.folded #rail { padding: 0; background: none; box-shadow: none; border: none; }
+.folded #rail #stagePanel { display: none; }
+.folded #fold { width: 38px; height: 38px; right: 0; top: 30px; }
+.folded #fold svg { transform: none; }
+.lesson .game { padding: 26px clamp(18px, 2.5vw, 34px); min-width: 0; }
+.activity-head { position: relative; margin-bottom: 20px; }
+.buddy { position: absolute; bottom: calc(100% + 4px); width: 198px; right: -8px; pointer-events: none; }
+#activityTitle { margin: 0; font-size: clamp(28px, 3vw, 38px); letter-spacing: -.025em; font-weight: 1000; }
+#taskHint { color: var(--purple); font-weight: 850; font-size: 18px; margin: 2px 0; }
+.activity-head:has(.score:not([hidden])) { padding-right: 210px; }
+.activity-head .score { position: absolute; right: 0; top: 20px; font-size: 17px; }
+.activity-head .meter i { height: 10px; width: 12px; border-radius: 6px; }
+.lesson .round-tools { border-block: 1px solid #eee9fa; padding-block: 8px; }
+.lesson .round-tools #roundLabel { margin-left: auto; }
+.board-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border); margin-top: 22px; padding-top: 15px; }
+.board-actions #repeat { margin: 0 0 0 auto; padding: 9px 15px; border: 1px solid #dccdfa; color: #7044c6; }
+.board-actions #translations { margin: 0; }
+#nextStage { flex-basis: 100%; }
+.lesson .card { font-weight: 850; }
+.lesson #board.five:not(.sentence):not(.triple) { gap: 21%; }
+.lesson #board.five:not(.triple) .column:first-of-type .card { font-size: 20px; }
+.lesson #board.five:not(.triple):not(.sentence) .card { font-size: 20px; }
+.lesson #board.sentence { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
+.lesson .sentence .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
+.lesson .sentence .card { height: auto; min-height: var(--height); padding-block: 9px; }
+.lesson #board.triple { gap: 8%; --height: 55px; }
+.lesson .triple .card { font-size: 16px; }
+#wordList table { table-layout: fixed; font-size: 16px; }
+#wordList th, #wordList td { width: auto; color: var(--ink); padding: 9px; overflow-wrap: anywhere; }
+#wordList thead th { color: #6946ba; }
+#wordList th button { color: #6020be; font-size: 17px; font-weight: 950; text-align: left; }
+#wordList .sound { margin: 0; }
+#wordList .sample-row td { color: #63577d; background: #f7f4ff; }
+#wordList .format-intro { margin-top: 15px; }
+#translateStory { margin-bottom: 14px; }
+#passage { max-width: 68ch; margin: auto; }
+#exam { max-width: 490px; margin: 35px auto; text-align: center; }
+#exam h3 { font-size: 20px; }
+#exam input { background: white; }
+.chat { display: flex; flex-direction: column; gap: 12px; max-height: min(42vh, 400px); overflow-y: auto; padding-right: 6px; margin: 14px 0; }
+.chat p { width: fit-content; max-width: 82%; padding: 13px 18px; font-size: 17px; font-weight: 750; margin: 0; }
+.incoming { background: #edf5ff; border-radius: 18px 18px 18px 4px; }
+.outgoing { align-self: flex-end; color: white; background: #743ad6; border-radius: 18px 18px 4px 18px; }
+.chat small { display: block; font-size: 14px; margin-top: 6px; font-weight: 600; }
+.chat-actions { display: flex; gap: 12px; }
+.celebrate { width: 180px; display: block; margin: 16px auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate { animation: cheer .72s ease-out; }
+  @keyframes cheer {
+    0%, 100% { transform: none; }
+    22% { transform: translateY(-12px) rotate(-6deg); }
+    48% { transform: translateY(0) rotate(4deg); }
+    72% { transform: translateY(-5px) rotate(-3deg); }
+  }
+}
+@media (min-width: 901px) and (max-width: 1050px) {
+  .lesson main { grid-template-columns: 237px minmax(0, 1fr); gap: 0 18px; }
+  #stageList button { font-size: 15px; gap: 8px; }
+  #lessonArt { width: 82px; }
+  #quote { font-size: 17px; }
+  .lesson #board.triple .card { font-size: 14px; }
+  .lesson .intro { padding-bottom: 58px; }
+}
+@media (max-width: 900px) {
+  #rail { display: none; }
+  .lesson main, .lesson.folded main { display: block; width: min(94%, 730px); padding-top: 10px; }
+  .lesson .intro { gap: 10px; padding-bottom: 10px; }
+  .lesson .intro p { max-width: none; }
+  #lessonArt { width: clamp(64px, 16vw, 86px); }
+  #quote { font-size: clamp(15px, 3.8vw, 18px); margin: 1px 0; }
+  .lesson h1 { font-size: clamp(23px, 6vw, 32px); }
+  .lesson #mobileSteps { display: grid !important; grid-template-columns: 1fr auto; align-items: center; gap: 9px; margin-bottom: 16px; padding: 0 3px; }
+  #stepLabel { font-size: 15px; color: var(--ink); }
+  #openSheet { padding: 7px 12px; border: 1px solid #d7bdfd; color: var(--purple); background: white; font-size: 15px; }
+  #openSheet svg { width: 16px; }
+  #segments { grid-column: span 2; display: flex; gap: 4px; }
+  #segments i { flex: 1; height: 8px; background: #e0daef; border-radius: 12px; }
+  #segments .active { background: var(--action); }
+  #segments .complete { background: #18b384; }
+  .buddy { display: none; }
+  .lesson .game { padding: 18px; }
+  #sheet { padding: 24px 19px 16px; margin: auto auto 0; width: min(100%, 510px); max-width: 100%; max-height: 93dvh; border-radius: 26px 26px 0 0; }
+  #sheet::before { content: ""; position: absolute; width: 48px; height: 5px; top: 10px; left: calc(50% - 24px); background: #dcd7ed; border-radius: 5px; }
+  #closeSheet { position: absolute; top: 20px; right: 15px; }
+  #sheet h2 { margin-bottom: 12px; }
+  #sheet #stagePanel { max-height: none; }
+  #sheet #stageList section { margin-top: 10px; padding-top: 10px; }
+  #sheet #stageList h3 { margin-bottom: 5px; }
+  #sheet #stageList button { min-height: 43px; }
+  #sheet .progress-title, #sheet progress { display: none; }
+  #resumeStage { margin-top: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sheet[open] { animation: rise .2s ease-out; }
+  @keyframes rise { from { transform: translateY(100%); } }
+}
+@media (max-width: 650px) {
+  .lesson .brand { margin-right: auto; }
+  .lesson #allBlocks { margin-right: 0; }
+  .lesson #allBlocks::before { display: none; }
+  .lesson #lessonNav { max-width: 75px; }
+  .lesson #current { display: none; }
+  .lesson .game { padding: 15px 12px; border-radius: 18px; }
+  .lesson h1 { font-size: clamp(20px, 5.8vw, 28px); }
+  #activityTitle { font-size: clamp(21px, 5.7vw, 28px); line-height: 1.2; }
+  .activity-head:has(.score:not([hidden])) { padding-right: 60px; }
+  .activity-head .score { font-size: 14px; top: 4px; }
+  #taskHint { font-size: 15px; line-height: 1.3; margin-top: 6px; }
+  .activity-head { margin-bottom: 12px; }
+  .lesson #board.five:not(.triple) .column:first-of-type .card,
+  .lesson #board.five:not(.triple):not(.sentence) .card { font-size: 15px; }
+  .lesson #board.triple .card { font-size: clamp(11px, 3.25vw, 15px); padding: 0 4px; }
+  .board-actions #translations { flex-basis: auto; font-size: 13px; gap: 4px; }
+  .board-actions #repeat { font-size: 13px; padding: 7px 10px; }
+  #wordList table, #wordList th button { font-size: 13px; }
+  #wordList th, #wordList td { padding: 8px 3px; }
+  .chat p { font-size: 16px; }
+  #passage { font-size: 17px; }
+}
+@media (max-width: 390px) {
+  #lessonArt { width: 53px; }
+  .lesson .intro { gap: 6px; }
+  .lesson #lessonNav { max-width: 59px; }
+  .lesson .step { width: 26px; }
+  #wordList td, #wordList th, #wordList th button { font-size: 12px; }
+}
+#activityTitle:focus { outline: none; }

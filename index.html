@@ -10,6 +10,7 @@
   <script src="words.js" defer></script>
   <script src="story.js" defer></script>
   <script src="lessons.js" defer></script>
+  <script src="course.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -71,8 +72,8 @@
           <a href="#phrases" id="phrasesPage">Связки и фразы</a>
         </div>
 
-      <button id="learned" class="mark"></button>
       <button id="allBlocks"><svg class="icon"><use href="#grid"/></svg><span>Все уроки</span></button>
+      <button id="learned" class="mark"></button>
       <span class="separator"></span>
       <button class="tool" id="sound" aria-label="Звук" aria-pressed="true">
         <svg class="icon"><use href="#speaker"/><path d="M3 3l18 18" id="mute"/></svg>
@@ -81,11 +82,29 @@
     </nav>
   </header>
   <main>
+    <aside id="rail" class="lesson-only">
+      <button id="fold" aria-controls="stagePanel" aria-expanded="true" title="Свернуть панель" aria-label="Свернуть панель"><svg class="icon"><use href="#chevron"/></svg></button>
+      <div id="stagePanel">
+        <div class="progress-title">Прогресс урока <b id="percentage"></b></div>
+        <progress id="overall" max="100" aria-label="Прогресс урока"></progress>
+        <div id="stageList"></div>
+      </div>
+    </aside>
     <section class="intro">
-      <h1><b id="heading">Мои уроки</b> <span>B1</span></h1>
-      <p id="instruction"></p>
+      <span id="lessonArt" class="art lesson-only"></span>
+      <div>
+        <h1><b id="heading">Мои уроки</b> <span>B1</span></h1>
+        <p id="instruction"></p>
+        <p id="quote" class="lesson-only" lang="en"></p>
+      </div>
+      <div id="lessonNav" class="lesson-only"></div>
       <img alt="" class="mascot" src="mascot.webp">
     </section>
+    <div id="mobileSteps" class="lesson-only">
+      <b id="stepLabel"></b>
+      <button id="openSheet" aria-haspopup="dialog" aria-controls="sheet">Все этапы <svg class="icon" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+      <div id="segments" aria-hidden="true"></div>
+    </div>
     <section id="catalog" aria-label="Мои уроки">
       <button id="resume">
         <span class="art" style="--x:66.6667%;--y:100%"></span>
@@ -105,36 +124,49 @@
       <p id="empty" hidden></p>
     </section>
     <section class="game" aria-label="Тренировка" hidden>
-      <div id="steps">
-        <button id="read">История</button>
-        <button id="talk">Диалог</button>
-        <button id="test">Испытание</button>
+      <div class="activity-head lesson-only">
+        <img alt="" class="buddy" src="mascot.webp">
+        <h2 id="activityTitle" tabindex="-1"></h2>
+        <p id="taskHint"></p>
       </div>
-      <div class="toolbar">
-        <div class="modes" role="group" aria-label="Режим">
-          <button id="pairs"><svg class="icon"><use href="#translation"/></svg>Перевод</button>
-          <button id="triples"><svg class="icon"><use href="#links"/></svg>Синонимы</button>
-          <button id="sentences">Предложения</button>
-          <button id="descriptions">По описанию</button>
-          <button id="combinations">Словосочетания</button>
+      <div id="wordList" hidden></div>
+      <section id="story" hidden>
+        <button id="translateStory" aria-pressed="false">Показать перевод</button>
+        <div id="passage" lang="en"></div>
+        <button id="storyContinue" class="primary">Продолжить · Словосочетания</button>
+      </section>
+      <section id="conversation" hidden></section>
+      <section id="exam" hidden></section>
+      <div id="matching">
+        <div class="toolbar">
+          <div class="modes" role="group" aria-label="Режим">
+            <button id="pairs"><svg class="icon"><use href="#translation"/></svg>Перевод</button>
+            <button id="triples"><svg class="icon"><use href="#links"/></svg>Синонимы</button>
+            <button id="sentences">Предложения</button>
+            <button id="descriptions">По описанию</button>
+            <button id="combinations">Словосочетания</button>
+          </div>
+          <div class="blocks">
+            <button id="prev" class="step" aria-label="Предыдущий блок"><svg class="icon"><use href="#chevron"/></svg></button>
+            <button id="current" title="Выбрать блок"></button>
+            <button id="next" class="step" aria-label="Следующий блок"><svg class="icon"><use href="#chevron"/></svg></button>
+          </div>
         </div>
-        <div class="blocks">
-          <button id="prev" class="step" aria-label="Предыдущий блок"><svg class="icon"><use href="#chevron"/></svg></button>
-          <button id="current" title="Выбрать блок"></button>
-          <button id="next" class="step" aria-label="Следующий блок"><svg class="icon"><use href="#chevron"/></svg></button>
+        <div class="study"><button id="vocabulary">Таблица слов</button><div class="score" role="status"><div class="meter"></div><span id="count"></span></div><span id="mastery"></span></div>
+        <div class="round-tools">
+          <div id="roundSize"></div>
+          <span id="roundLabel" role="status"></span>
+        </div>
+        <div id="board">
+          <svg id="lines" aria-hidden="true"></svg>
+        </div>
+        <div id="feedback" role="status"></div>
+        <div class="board-actions">
+          <button id="translations" hidden><svg class="icon" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span></span></button>
+          <button id="repeat"><svg class="icon"><use href="#restart"/></svg>Заново</button>
+          <button class="primary" id="nextStage" hidden></button>
         </div>
       </div>
-      <div class="study"><button id="vocabulary">Таблица слов</button><div class="score" role="status"><div class="meter"></div><span id="count"></span></div><span id="mastery"></span></div>
-      <div class="round-tools">
-        <div id="roundSize"></div>
-        <span id="roundLabel" role="status"></span>
-        <button id="translations" hidden>Показать переводы</button>
-      </div>
-      <div id="board">
-        <svg id="lines" aria-hidden="true"></svg>
-      </div>
-      <div id="feedback" role="status"></div>
-      <button id="repeat"><svg class="icon"><use href="#restart"/></svg>Начать заново</button>
     </section>
   </main>
   <dialog aria-labelledby="dialogTitle">
@@ -142,25 +174,11 @@
     <h2 id="dialogTitle"></h2>
     <div id="details"></div>
   </dialog>
-  <dialog id="story" aria-labelledby="storyTitle">
-    <div class="story-body">
-      <div class="story-title">
-        <span class="art"></span>
-        <div><span id="storyNumber"></span><h2 id="storyTitle">Место 24</h2></div>
-        <button id="translateStory" aria-pressed="false">Перевод</button>
-        <button class="tool" id="closeStory" aria-label="Закрыть историю"><svg class="icon"><use href="#close"/></svg></button>
-      </div>
-      <section id="reading">
-        <p class="story-tip">Нажми на выделенное слово, чтобы узнать его значение.</p>
-        <div id="passage" lang="en"></div>
-      </section>
-      <section id="conversation" hidden aria-live="polite"></section>
-    </div>
-    <div class="story-actions">
-      <button id="startDialogue" class="primary">Разыграть диалог</button>
-      <button id="readAgain" class="secondary" hidden>К тексту</button>
-      <button id="storyNext" class="primary" hidden>Дальше</button>
-    </div>
+  <dialog id="sheet" aria-labelledby="sheetTitle">
+    <button id="closeSheet" class="tool" aria-label="Закрыть"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="sheetTitle">Все этапы</h2>
+    <div id="sheetBody"></div>
+    <button id="resumeStage" class="primary">Продолжить →</button>
   </dialog>
 </body>
 </html>

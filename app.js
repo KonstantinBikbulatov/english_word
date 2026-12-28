@@ -24,7 +24,6 @@ const modes = {
   pair: "Перевод", chain: "Синонимы", sentence: "Предложения",
   description: "По описанию", combination: "Словосочетания",
 };
-const stages = {...modes, story: "История", dialogue: "Диалог", exam: "Испытание"};
 const search = document.querySelector(".search input");
 state.lessons ??= {};
 // Only the train lesson still has the original vocabulary and word IDs.
@@ -33,6 +32,8 @@ if (state.lastLesson == null && state.block === 0 && state.games[state.mode + "-
   state.lastLesson = 0;
   state.lessons[0] = {stage: state.mode, mode: state.mode};
 }
+// Earlier releases opened the vocabulary automatically before the first exercise.
+for (const record of Object.values(state.lessons)) record.studied ??= true;
 let blocks = lessonWords;
 let phrases = false;
 let blockOrder = blocks.map((_, index) => index);
@@ -78,7 +79,7 @@ function mastered(index) {
   return blocks[index].filter((_, id) => coreModes.every(mode => passed(index, mode, id))).length;
 }
 
-function vocabulary(index, intro = false) {
+function vocabulary(index) {
   const scores = Object.entries(modes).map(([mode, name]) => {
     const count = state.games[gameKey(index, mode)]?.done.length ?? 0;
     return `<li>${name}<b>${count}/10</b></li>`;
@@ -99,20 +100,9 @@ function vocabulary(index, intro = false) {
     <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
     <th>П</th><th>С</th><th>Ф</th><th>О</th><th>К</th></tr></thead><tbody>${rows.join("")}</tbody></table>
     <p>П — перевод · С — синонимы · Ф — предложения · О — по описанию · К — словосочетания</p>
-    <p>Повторение сохраняет галочки. ${phrases ? "Отметку «Выучено» можно поставить и снять вручную." : "После пяти упражнений прочитай историю, разыграй диалог и пройди испытание по памяти."}</p>
-    ${intro && !state.formatSeen ? `
-      <div class="format-intro">
-        <b>Сколько слов показывать за раз?</b>
-        <div id="introSize"></div>
-        <small>В уроке 10 слов. Их можно пройти за два раунда или за один.</small>
-      </div>` : ""}
-    <button class="primary" id="backToGame">${intro ? "Начать · Перевод" : "Закрыть"}</button>`);
-  if (byId("introSize")) {
-    sizePicker(byId("introSize"));
-    state.formatSeen = true;
-    save();
-  }
-  byId("backToGame").onclick = () => dialog.close();
+    <p>Повторение сохраняет галочки.</p>
+    <button class="primary" id="closeTable">Закрыть</button>`);
+  byId("closeTable").onclick = () => dialog.close();
 }
 
 function newGame(old) {
@@ -186,7 +176,7 @@ function sizePicker(container) {
       document.querySelectorAll(".size-picker button").forEach(option => {
         option.setAttribute("aria-pressed", Number(option.dataset.size) === size);
       });
-      renderRound();
+      if (!byId("matching").hidden) renderRound();
     };
     container.append(button);
   }
@@ -252,31 +242,52 @@ function createColumn(field, index) {
   return cards;
 }
 
-function openGame(restart = false) {
-  dialog.close();
+function enterBlock() {
   document.body.classList.remove("home");
+  document.body.classList.toggle("lesson", !phrases);
   byId("catalog").hidden = true;
   document.querySelector(".game").hidden = false;
   byId("heading").textContent = phrases ? categoryName(state.block) : lessons[state.block].title;
   updateMark(byId("learned"), state.block);
-  byId("allBlocks").querySelector("span").textContent = phrases ? "Все блоки" : "Все уроки";
+  byId("allBlocks").querySelector("span").textContent = phrases ? "Все блоки" : "Мои уроки";
   byId("current").title = phrases ? "Выбрать блок" : "Выбрать урок";
   byId("prev").setAttribute("aria-label", phrases ? "Предыдущий блок" : "Предыдущий урок");
   byId("next").setAttribute("aria-label", phrases ? "Следующий блок" : "Следующий урок");
-  if (phrases) state.phraseMode = state.mode;
-  else {
+  byId("current").innerHTML = `${phrases ? "Блок" : "Урок"} ${blockNumber(state.block)} <span>из ${blocks.length}</span>`;
+  byId("prev").disabled = state.block === 0;
+  byId("next").disabled = state.block === blockOrder.at(-1);
+  const toolbar = document.querySelector(".toolbar");
+  const blocksNav = document.querySelector(".blocks");
+  const score = document.querySelector(".score");
+  if (phrases) {
+    score.hidden = false;
+    byId("nextStage").hidden = true;
+    toolbar.append(blocksNav);
+    byId("vocabulary").after(score);
+    byId("matching").hidden = false;
+    for (const id of ["wordList", "story", "conversation", "exam"]) byId(id).hidden = true;
+    state.mode = state.phraseMode ?? "pair";
+    openGame();
+  } else {
     state.lastLesson = state.block;
-    progress().mode = state.mode;
-    progress().stage = state.mode;
-    refreshSteps();
+    byId("lessonNav").append(blocksNav);
+    document.querySelector(".activity-head").append(score);
+    illustrate(byId("lessonArt"), state.block);
+    byId("quote").textContent = lessons[state.block].quote;
+    goToStage(progress().stage ?? "words");
   }
+}
+
+function openGame(restart = false) {
+  dialog.close();
+  if (phrases) state.phraseMode = state.mode;
   const key = gameKey(state.block);
   if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
   game = state.games[key];
   save();
   byId("translations").hidden = !["sentence", "description", "combination"].includes(state.mode);
-  byId("translations").textContent = state.mode === "combination" ? "Показать перевод" : "Показать переводы";
-  byId("instruction").textContent = state.mode === "combination"
+  byId("translations").querySelector("span").textContent = state.mode === "combination" ? "Показать перевод" : "Показать переводы";
+  if (phrases) byId("instruction").textContent = state.mode === "combination"
     ? "Соедини слово с подходящим словосочетанием."
     : state.mode === "description"
     ? "Подбери к каждому описанию слово или выражение."
@@ -293,10 +304,13 @@ function openGame(restart = false) {
   board.classList.toggle("description", state.mode === "description" || state.mode === "combination");
   board.classList.toggle("sentence", ["sentence", "description", "combination"].includes(state.mode));
   byId("triples").setAttribute("aria-pressed", state.mode === "chain");
-  byId("current").innerHTML = `${phrases ? "Блок" : "Урок"} ${blockNumber(state.block)} <span>из ${blocks.length}</span>`;
-  byId("prev").disabled = state.block === 0;
-  byId("next").disabled = state.block === blockOrder.at(-1);
   board.classList.toggle("triple", state.mode === "chain");
+  if (!phrases) {
+    const next = nextStage(state.mode);
+    byId("nextStage").textContent = "Продолжить · " + stages[next];
+    byId("nextStage").onclick = () => goToStage(next);
+    byId("nextStage").hidden = game.done.length < 10;
+  }
   sizePicker(byId("roundSize"));
   renderRound();
 }
@@ -398,10 +412,6 @@ function highlight(card) {
 }
 
 function match(target) {
-  if (!phrases) {
-    progress().stage = state.mode;
-    progress().mode = state.mode;
-  }
   const id = Number(selected.dataset.id);
   if (Number(target.dataset.id) !== id) {
     game.mistakes++;
@@ -421,11 +431,12 @@ function match(target) {
     selected = null;
   }
   save();
+  if (!phrases) refreshSteps();
   if (!partial && state.roundSize === 5 && game.done.length === 5) {
     const keyboard = target.matches(":focus-visible");
     renderRound();
     if (keyboard) board.querySelector(".card").focus({preventScroll: true});
-    document.querySelector(".study").scrollIntoView({block: "nearest"});
+    document.querySelector(".round-tools").scrollIntoView({block: "nearest"});
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       board.animate([{opacity: 0.2, transform: "translateY(6px)"}, {opacity: 1, transform: "none"}], 220);
     }
@@ -507,7 +518,7 @@ function endDrag(event) {
 window.addEventListener("pointerup", endDrag);
 window.addEventListener("pointercancel", endDrag);
 window.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !document.querySelector("dialog[open]") && byId("catalog").hidden) {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]") && byId("catalog").hidden && !byId("matching").hidden) {
     selected = null;
     drag = null;
     clearFeedback();
@@ -547,27 +558,18 @@ function updateMark(button, index) {
 }
 
 function progress() {
-  return state.lessons[state.block] ??= {};
-}
-
-function refreshSteps() {
-  const current = progress();
-  byId("read").textContent = "История" + (current.read ? " ✓" : "");
-  byId("talk").textContent = "Диалог" + (current.dialogueDone ? " ✓" : "");
-  byId("test").textContent = "Испытание" + (current.examPassed ? " ✓" : "");
+  return state.lessons[state.block] ??= {studied: false};
 }
 
 function summary(index) {
   const record = state.lessons[index] ?? {};
-  const stage = record.stage ?? "pair";
+  const stage = record.stage ?? "words";
   const total = stage === "dialogue" ? lessons[index].dialogue.length : 10;
   let count = state.games[gameKey(index, stage)]?.done.length ?? 0;
   if (stage === "dialogue") count = record.turn ?? 0;
   if (stage === "exam") count = record.exam?.done.length ?? 0;
-  const label = stages[stage] + (stage === "story" ? "" : ` · ${count} из ${total}`);
-  // Reading and conversation have no individual word score.
-  if (stage === "story" || stage === "dialogue") count = mastered(index);
-  return {label, count: learnedIds.includes(index) ? 10 : count};
+  const label = stages[stage] + (["words", "story"].includes(stage) ? "" : ` · ${count} из ${total}`);
+  return {label, percent: lessonPercent(stageScores(index))};
 }
 
 function illustrate(element, index) {
@@ -588,15 +590,15 @@ function renderResume() {
 
 function lessonTile(index, tile) {
   const {quote, title} = lessons[index];
-  const {count} = summary(index);
+  const {percent} = summary(index);
   tile.innerHTML = `
     <button class="openBlock" data-block="${index}">
       <span class="art"></span>
       <span class="caption">
         <strong lang="en">${quote}</strong>
         <span>${String(index + 1).padStart(2, "0")} · ${title}</span>
-        <span class="tile-progress" title="Слова на текущем этапе">
-          <span class="track"><span style="width:${count * 10}%"></span></span>${count}/10
+        <span class="tile-progress" title="Прогресс урока">
+          <span class="track"><span style="width:${percent}%"></span></span>${percent}%
         </span>
       </span>
       <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
@@ -693,7 +695,7 @@ document.addEventListener("keydown", event => {
 
 function showPage() {
   dialog.close();
-  byId("story").close();
+  closeSheet();
   const nextPhrases = /^#phrases(-[0-9]+)?$/.test(location.hash);
   if (nextPhrases !== phrases) {
     search.value = "";
@@ -711,17 +713,10 @@ function showPage() {
   const index = match ? Number(match[1]) - 1 : -1;
   if (blocks[index]) {
     state.block = index;
-    const record = state.lessons[index];
-    const resume = record?.stage;
-    state.mode = phrases ? state.phraseMode ?? "pair" : record?.mode ?? "pair";
-    openGame();
-    if (!phrases) {
-      if (resume === "story" || resume === "dialogue") openStory(resume === "dialogue");
-      else if (resume === "exam") openExam();
-      else if (!record && !game.done.length) vocabulary(index, true);
-    }
+    enterBlock();
     window.scrollTo(0, 0);
   } else {
+    document.body.classList.remove("lesson");
     document.body.classList.add("home");
     byId("heading").textContent = phrases ? "Связки и фразы" : "Мои уроки";
     byId("catalog").setAttribute("aria-label", byId("heading").textContent);
@@ -741,26 +736,22 @@ document.querySelectorAll("[data-filter]").forEach(button => {
 
 function retry() {
   openGame(true);
+  if (!phrases) refreshSteps();
   window.scrollTo(0, 0);
 }
 
 function finish() {
   if (!phrases) {
-    const order = Object.keys(stages);
-    const next = order[order.indexOf(state.mode) + 1];
-    progress().stage = next;
-    if (next in modes) progress().mode = next;
-    save();
+    byId("nextStage").hidden = false;
     showDialog("Упражнение пройдено!", `
+      <img class="celebrate" src="${document.querySelector(".buddy").src}" alt="">
       <p>${modes[state.mode]} · 10 из 10. Ошибок — ${game.mistakes}.</p>
-      <button class="primary" id="advance">Дальше · ${stages[next]}</button>
+      <button class="primary" id="advance">${byId("nextStage").textContent}</button>
       <button class="secondary" id="retry">Повторить упражнение</button>`);
     byId("retry").onclick = retry;
     byId("advance").onclick = () => {
       dialog.close();
-      if (next === "story") openStory();
-      else changeMode(next);
-      window.scrollTo(0, 0);
+      byId("nextStage").click();
     };
     return;
   }
@@ -777,10 +768,9 @@ function finish() {
 }
 
 function changeMode(mode) {
-  if (state.mode === mode && (phrases || (game.done.length < 10 && progress().stage === mode))) return;
+  if (state.mode === mode) return;
   state.mode = mode;
   openGame();
-  if (!phrases && game.done.length === 10) finish();
 }
 
 byId("translations").onclick = showTranslations;
@@ -810,35 +800,37 @@ byId("sound").onclick = () => {
 };
 byId("dismiss").onclick = () => dialog.close();
 byId("helpButton").onclick = () => showDialog("Как играть", `
-  <p>Открой урок, изучи таблицу и пройди пять упражнений. Затем прочитай историю, разыграй диалог и напиши слова по памяти. Переключаться между этапами можно в любой момент.</p>
-  <p>Полоса урока показывает результат текущего упражнения, а во время истории и диалога — число закреплённых слов. Кружок на карточке меняет отметку «Выучено». Испытание ставит её автоматически, когда ты напишешь все 10 слов.</p>
+  <p>Начни со слов и перевода, затем прочитай историю. После четырёх тренировок разыграй диалог и напиши слова по памяти. В меню этапов можно выбрать любой шаг.</p>
+  <p>Девять этапов вносят равный вклад в процент урока. Частичные ответы тоже учитываются. Галочки сохраняются при повторении. «Выучено» — отдельная отметка. Её можно поставить вручную или получить за испытание.</p>
   <p><b>По 5 или по 10 слов.</b> Выбери над карточками два раунда по пять слов или один раунд из десяти. После первой пятёрки автоматически появится вторая. При смене формата готовые пары и начатые цепочки сохранятся.</p>
   <p><b>Перевод.</b> Нажми на русское слово и на его английский перевод. Можно и наоборот.</p>
   <p><b>Синонимы.</b> Выбирай слева направо. Найди синоним английского слова, затем выбери русский перевод. Чтобы вернуться к начатой цепочке, нажми на её синоним.</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
-  <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для связок определи, в какой ситуации используют выражение. Это дополнительный режим.</p>
+  <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для связок определи, в какой ситуации используют выражение.</p>
   <p><b>Словосочетания.</b> Подбери пропущенное слово. Кнопка «Показать перевод» откроет сочетания текущего раунда с переводами.</p>
   <p><b>Закрепление.</b> Ответь верно в переводе, синонимах и предложениях для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
   <p>В каждом уроке 10 слов. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>`);
 
+setupCourse();
 showSound();
 history.scrollRestoration = "manual";
 window.addEventListener("hashchange", showPage);
 showPage();
 new ResizeObserver(() => {
-  if (byId("catalog").hidden) drawLines();
+  if (byId("catalog").hidden && !byId("matching").hidden) drawLines();
 }).observe(board);
-
-byId("read").onclick = () => openStory();
-byId("talk").onclick = () => openStory(true);
-byId("test").onclick = () => openExam();
 
 function openExam(restart = false) {
   const record = progress();
   const rows = blocks[state.block];
-  record.stage = "exam";
+  const panel = byId("exam");
+  panel.hidden = false;
+  function showExam(title, content) {
+    panel.innerHTML = `<h3>${title}</h3>${content}`;
+    refreshSteps();
+  }
   if (restart || !record.exam) {
     record.exam = { queue: shuffle(rows.map((_, id) => id)), done: [], missed: [] };
   }
@@ -848,8 +840,7 @@ function openExam(restart = false) {
     save();
     const id = queue[0];
     const [word, , translation, sentence] = rows[id];
-    showDialog("Итоговое испытание", `
-      <p class="story-step">Вспомни слово · ${done.length} из 10</p>
+    showExam(`Слово ${done.length + 1} из 10`, `
       <form id="recall" autocomplete="off">
         <label for="answer">${translation}</label>
         <p lang="en">${sentence}</p>
@@ -877,7 +868,7 @@ function openExam(restart = false) {
         return result();
       }
       save();
-      showDialog(correct ? "Верно!" : "Попробуем ещё раз", `
+      showExam(correct ? "Верно!" : "Попробуем ещё раз", `
         <p><b lang="en">${word}</b> — ${translation}</p>
         <p lang="en">${sentence.replace("___", word)}</p>
         <p>${correct ? `Готово · ${done.length} из 10` : "Это слово встретится ещё раз."}</p>
@@ -894,13 +885,14 @@ function openExam(restart = false) {
 
   function result() {
     const last = state.block === lessons.length - 1;
-    showDialog("Испытание пройдено!", `
+    showExam("Испытание пройдено!", `
+      <img class="celebrate" src="${document.querySelector(".buddy").src}" alt="">
       <p>Все 10 слов написаны верно. С первой попытки — ${10 - missed.length} из 10.</p>
       ${missed.length ? `<p>Стоит повторить · ${missed.map(id => rows[id][0]).join(", ")}</p>` : ""}
       <button class="primary" id="continueExam">${last ? "Мои уроки" : "Следующий урок"}</button>
-      <button class="secondary" id="retry">Пройти ещё раз</button>`);
+      <button class="secondary" id="retryExam">Пройти ещё раз</button>`);
     byId("continueExam").onclick = last ? listBlocks : () => switchBlock(state.block + 1);
-    byId("retry").onclick = () => openExam(true);
+    byId("retryExam").onclick = () => openExam(true);
   }
 
   if (queue.length) question();

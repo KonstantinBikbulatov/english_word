@@ -110,45 +110,85 @@ function makePassage(lesson) {
   }
 }
 
-function openStory(talk = false) {
-  const lesson = lessons[state.block];
-  const record = progress();
-  byId("storyTitle").textContent = lesson.title;
-  byId("storyNumber").textContent = "Урок " + (state.block + 1);
-  illustrate(document.querySelector("#story .art"), state.block);
-  const story = byId("story");
-  const reading = byId("reading");
-  const practice = byId("conversation");
+function openStory() {
+  byId("story").hidden = false;
+  byId("passage").replaceChildren();
+  makePassage(lessons[state.block]);
   const translate = byId("translateStory");
-  const start = byId("startDialogue");
-  const next = byId("storyNext");
-  const back = byId("readAgain");
-  let step = record.turn ?? 0;
-  const missed = record.missed ??= [];
-  let readingPosition = 0;
-  let dialoguePosition = 0;
+  translate.setAttribute("aria-pressed", "false");
+  translate.textContent = "Показать перевод";
+  translate.onclick = () => {
+    const visible = translate.getAttribute("aria-pressed") !== "true";
+    translate.setAttribute("aria-pressed", visible);
+    translate.textContent = visible ? "Скрыть перевод" : "Показать перевод";
+  };
+  byId("storyContinue").onclick = () => {
+    progress().read = true;
+    goToStage(nextStage("story"));
+  };
+}
 
-  function showReading(isReading) {
-    record.stage = isReading ? "story" : "dialogue";
-    save();
-    practice.hidden = back.hidden = next.hidden = isReading;
-    reading.hidden = translate.hidden = start.hidden = !isReading;
-    story.scrollTop = isReading ? readingPosition : dialoguePosition;
+function openDialogue() {
+  const lesson = lessons[state.block];
+  const turns = lesson.dialogue;
+  const record = progress();
+  record.turn ??= 0;
+  record.missed ??= [];
+  const panel = byId("conversation");
+  panel.hidden = false;
+  panel.innerHTML = `
+    <div class="chat" role="log" aria-label="Переписка"></div>
+    <div id="reply"></div>
+    <div class="chat-actions">
+      <button class="secondary" id="readAgain">К истории</button>
+      <button class="primary" id="storyNext">Дальше</button>
+    </div>`;
+  const chat = panel.querySelector(".chat");
+  const next = byId("storyNext");
+  const reply = byId("reply");
+  byId("readAgain").onclick = () => goToStage("story");
+
+  function bubble(text, mine = false, translation = "") {
+    const message = document.createElement("p");
+    message.className = mine ? "outgoing" : "incoming";
+    message.lang = "en";
+    message.textContent = text;
+    if (translation) {
+      const meaning = document.createElement("small");
+      meaning.lang = "ru";
+      meaning.textContent = translation;
+      message.append(meaning);
+    }
+    chat.append(message);
+    chat.scrollTop = chat.scrollHeight;
   }
 
   function ask() {
-    const turn = lesson.dialogue[step];
+    if (record.turn === turns.length) {
+      record.dialogueDone = true;
+      refreshSteps();
+      save();
+      bubble(lesson.goodbye[0], false, lesson.goodbye[1]);
+      reply.innerHTML = `<p class="story-step">Диалог завершён · С первой попытки — ${turns.length - record.missed.length} из ${turns.length}</p>`;
+      byId("readAgain").textContent = "Повторить диалог";
+      byId("readAgain").onclick = () => {
+        record.turn = 0;
+        record.missed = [];
+        goToStage("dialogue");
+      };
+      next.disabled = false;
+      next.textContent = "Испытание →";
+      next.onclick = () => goToStage("exam");
+      return;
+    }
+    const turn = turns[record.turn];
+    bubble(turn.question);
     next.disabled = true;
-    next.textContent = step === lesson.dialogue.length - 1 ? "Результат" : "Дальше";
-    practice.innerHTML = `
-      <p class="story-step">Диалог · ${step + 1} из ${lesson.dialogue.length}</p>
-      <p class="passenger" lang="en">${turn.question}</p>
-      <p class="story-prompt">${turn.prompt}</p>
-      <div class="responses"></div>
+    next.textContent = record.turn === turns.length - 1 ? "Результат" : "Дальше";
+    reply.innerHTML = `<p class="story-step">Реплика ${record.turn + 1} из ${turns.length}</p>
+      <p class="story-prompt">${turn.prompt}</p><div class="responses"></div>
       <p class="story-comment" role="status"></p>`;
-    const options = practice.querySelector(".responses");
-    const comment = practice.querySelector(".story-comment");
-
+    const options = reply.querySelector(".responses");
     for (const text of shuffle([turn.answer, ...turn.alternatives])) {
       const option = document.createElement("button");
       option.lang = "en";
@@ -157,88 +197,33 @@ function openStory(talk = false) {
         const correct = text === turn.answer;
         playTone(correct);
         if (!correct) {
-          if (!missed.includes(step)) missed.push(step);
+          if (!record.missed.includes(record.turn)) record.missed.push(record.turn);
           save();
           option.disabled = true;
           option.classList.add("miss");
-          comment.textContent = "Эта реплика не подходит к задаче. Попробуй ещё раз.";
+          reply.querySelector(".story-comment").textContent = "Попробуй другую реплику.";
           return;
         }
-        record.turn = step + 1;
+        record.turn++;
         save();
-        option.classList.add("right-answer");
-        for (const item of options.children) item.disabled = true;
-        comment.textContent = turn.translation;
+        refreshSteps();
+        reply.replaceChildren();
+        bubble(text, true, turn.translation);
         next.disabled = false;
         next.focus({preventScroll: true});
-        comment.scrollIntoView({block: "nearest"});
+        next.scrollIntoView({block: "nearest"});
       };
       options.append(option);
     }
     next.onclick = () => {
-      step = record.turn;
-      if (step < lesson.dialogue.length) ask();
-      else finishStory();
-    };
-    story.scrollTop = 0;
-    options.firstElementChild.focus({preventScroll: true});
-  }
-
-  function finishStory() {
-    practice.innerHTML = `
-      <p class="story-step">Диалог завершён</p>
-      <p class="passenger" lang="en">${lesson.goodbye[0]}</p>
-      <p>${lesson.goodbye[1]}</p>
-      <p class="story-prompt">С первой попытки — ${lesson.dialogue.length - missed.length} из ${lesson.dialogue.length}.</p>`;
-    record.dialogueDone = true;
-    record.stage = "exam";
-    refreshSteps();
-    save();
-    next.textContent = "Испытание";
-    next.onclick = () => {
-      story.close();
-      openExam();
-    };
-    const again = document.createElement("button");
-    again.className = "secondary";
-    again.textContent = "Повторить диалог";
-    again.onclick = () => {
-      step = record.turn = 0;
-      missed.length = 0;
-      record.stage = "dialogue";
-      save();
       ask();
+      chat.scrollIntoView({block: "nearest"});
     };
-    practice.append(again);
-    story.scrollTop = 0;
   }
 
-  byId("passage").replaceChildren();
-  makePassage(lesson);
-  translate.setAttribute("aria-pressed", "false");
-  translate.onclick = () => {
-    translate.setAttribute("aria-pressed", translate.getAttribute("aria-pressed") !== "true");
-  };
-  byId("closeStory").onclick = () => story.close();
-  practice.replaceChildren();
-  start.textContent = "Разыграть диалог";
-  start.onclick = () => {
-    readingPosition = story.scrollTop;
-    showReading(false);
-    if (!talk) record.read = true;
-    refreshSteps();
-    save();
-    if (step === lesson.dialogue.length) finishStory();
-    else if (!practice.childElementCount) ask();
-  };
-  back.onclick = () => {
-    talk = false;
-    dialoguePosition = story.scrollTop;
-    start.textContent = "К диалогу";
-    showReading(true);
-  };
-  showReading(true);
-  story.showModal();
-  if (talk) start.click();
-  story.scrollTop = 0;
+  for (const turn of turns.slice(0, record.turn)) {
+    bubble(turn.question);
+    bubble(turn.answer, true, turn.translation);
+  }
+  ask();
 }

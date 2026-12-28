@@ -7,7 +7,13 @@ from playwright.sync_api import expect, sync_playwright
 
 def verify_lesson(page, index):
     page.locator(f'[data-block="{index}"]').click()
-    expect(page.locator("dialog[open] tbody .sound")).to_have_count(10)
+    expect(page.locator("#wordList tbody .sound")).to_have_count(10)
+    expect(page.locator("#stepLabel")).to_have_text("Шаг 1 из 9 · 0%")
+    if index == 0:
+        page.reload()
+        expect(page.locator("#stepLabel")).to_have_text("Шаг 1 из 9 · 0%")
+    page.locator("#wordList th button").first.click()
+    expect(page.locator(".sample-row")).to_be_visible()
     page.locator("#backToGame").click()
     words = page.evaluate("lessons[state.block].words")
     assert len({row[0] for row in words}) == 10
@@ -16,7 +22,7 @@ def verify_lesson(page, index):
     if index == 3:
         page.locator('#roundSize [data-size="10"]').click()
     expect(page.locator('#roundSize [aria-pressed="true"]')).to_have_text(f"По {size} слов")
-    for mode in ["pair", "chain", "sentence", "description", "combination"]:
+    for mode in ["pair", "combination", "sentence", "description", "chain"]:
         assert page.evaluate("state.mode") == mode
         seen = set()
         for n in range(10 // size):
@@ -44,17 +50,32 @@ def verify_lesson(page, index):
         expect(page.locator("#lines path")).to_have_count(size * (2 if mode == "chain" else 1))
         page.locator("#advance").click()
 
-    highlighted = page.locator(".story-word").all_text_contents()
-    assert {word.lower() for word in highlighted} == {row[0] for row in words}
-    page.locator(".story-word").first.click()
-    expect(page.locator(".story-meaning")).to_be_visible()
-    page.locator("#translateStory").click()
-    expect(page.locator(".story-russian").first).to_be_visible()
-    page.locator("#startDialogue").click()
-    for turn in page.evaluate("lessons[state.block].dialogue"):
+        if mode == "pair":
+            expect(page.locator("#activityTitle")).to_have_text("История")
+            highlighted = page.locator(".story-word").all_text_contents()
+            assert {word.lower() for word in highlighted} == {row[0] for row in words}
+            page.locator(".story-word").first.click()
+            expect(page.locator(".story-meaning")).to_be_visible()
+            page.locator("#translateStory").click()
+            expect(page.locator(".story-russian").first).to_be_visible()
+            page.locator("#storyContinue").click()
+            expect(page.locator("#stepLabel")).to_have_text("Шаг 4 из 9 · 33%")
+
+    expect(page.locator("#activityTitle")).to_have_text("Диалог")
+    for i, turn in enumerate(page.evaluate("lessons[state.block].dialogue")):
+        if i == 1:
+            page.reload()
+            expect(page.locator(".outgoing")).to_have_count(1)
+        expect(page.locator(".incoming").last).to_have_text(turn["question"])
+        if i == 0:
+            page.get_by_text(turn["alternatives"][0], exact=True).click()
+            expect(page.locator("#storyNext")).to_be_disabled()
+            expect(page.locator(".outgoing")).to_have_count(0)
         page.get_by_text(turn["answer"], exact=True).click()
         page.locator("#storyNext").click()
     expect(page.locator("#conversation")).to_contain_text("Диалог завершён")
+    expect(page.locator(".outgoing")).to_have_count(i + 1)
+    expect(page.locator("#conversation")).to_contain_text(f"С первой попытки — {i} из {i + 1}")
     page.locator("#storyNext").click()
 
     # A missed word must reappear, even after reloading the document.
@@ -67,10 +88,15 @@ def verify_lesson(page, index):
         page.locator("#answer").press("Enter")
         if answers:
             page.locator("#continueExam").click()
-    expect(page.locator("#details")).to_contain_text("9 из 10")
-    page.locator("#dismiss").click()
+    expect(page.locator("#exam")).to_contain_text("9 из 10")
+    expect(page.locator("#stepLabel")).to_have_text("Шаг 9 из 9 · 100%")
+    page.locator("#openSheet").click()
+    expect(page.locator("#sheet .complete")).to_have_count(9)
+    page.locator('#sheet [data-stage="pair"]').click()
+    expect(page.locator("#stepLabel")).to_have_text("Шаг 2 из 9 · 100%")
     page.locator("#allBlocks").click()
     expect(page.locator('.tile .mark[aria-pressed="true"]')).to_have_count(index + 1)
+    expect(page.locator(f'[data-block="{index}"] .tile-progress')).to_have_text("100%")
 
 
 def verify_switching(context, url, errors):
@@ -82,7 +108,12 @@ def verify_switching(context, url, errors):
     page.locator('#introSize [data-size="5"]').click()
     page.locator("#backToGame").click()
     expect(page.locator(".card")).to_have_count(10)
-    page.locator("#triples").click()
+    page.locator("#fold").click()
+    expect(page.locator("#stagePanel")).to_be_hidden()
+    page.reload()
+    expect(page.locator("#stagePanel")).to_be_hidden()
+    page.locator("#fold").click()
+    page.locator('[data-stage="chain"]').click()
     page.locator('#roundSize [data-size="10"]').click()
     for column in [0, 1]:
         page.locator(f'.card[data-column="{column}"][data-id="9"]').click()
@@ -115,6 +146,10 @@ def verify_switching(context, url, errors):
     connect(8, 0, 1, 2)
     expect(page.locator("#count")).to_have_text("10 / 10")
     expect(page.locator("#advance")).to_be_visible()
+    page.locator("#dismiss").click()
+    expect(page.locator('[data-stage="chain"]')).to_have_class("complete")
+    page.locator("#repeat").click()
+    expect(page.locator('[data-stage="chain"]')).to_have_class("complete")
     page.close()
 
 
@@ -150,6 +185,8 @@ def main():
         page.locator("#phrasesPage").click()
         expect(page.locator(".tile")).to_have_count(12)
         page.locator(".openBlock").first.click()
+        expect(page.locator("#count")).to_be_visible()
+        expect(page.locator("#nextStage")).to_be_hidden()
         expect(page.locator(".card")).to_have_count(20)
         page.locator('#roundSize [data-size="5"]').click()
         expect(page.locator(".card")).to_have_count(10)
