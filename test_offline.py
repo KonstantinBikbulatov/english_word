@@ -11,20 +11,27 @@ from playwright.sync_api import expect, sync_playwright
 # Studies (© Tono Laboratory). Pass the CSV path to recheck this offline snapshot.
 # https://github.com/openlanguageprofiles/olp-en-cefrj
 B1 = {
-    "noun": """platform carriage misunderstanding announcement apology destination
-        identity terminal queue flavour ingredient option bakery discount forecast
-        lightning shelter librarian sleeve proof cotton refund pattern decision
+    "noun": """platform carriage misunderstanding announcement destination
+        terminal queue flavour option bakery discount forecast
+        lightning shelter librarian sleeve proof cotton refund pattern
         reservation vacancy reception luggage departure""",
     "verb": """hesitate interrupt protect reclaim recognise attach grab confirm
-        recommend charge fold promise slip fit exchange cancel request arrange""",
+        recommend charge promise slip fit exchange cancel request arrange""",
     "adjective": """embarrassed alike concerned bitter mild damp narrow thankful
-        available plain reasonable""",
+        available plain""",
     "adverb": "accidentally overnight",
+}
+
+
+LINKERS = {
+    "according to": "preposition", "instead of": "preposition", "meanwhile": "adverb",
+    "despite": "preposition", "because of": "preposition", "otherwise": "adverb",
 }
 
 
 def verify_vocabulary(page):
     targets = [(word, pos) for pos, words in B1.items() for word in words.split()]
+    targets.extend(LINKERS.items())
     if len(sys.argv) > 1:
         with open(sys.argv[1], encoding="utf-8-sig") as source:
             levels = {(word, row["pos"]): row["CEFR"] for row in csv.DictReader(source)
@@ -35,7 +42,11 @@ def verify_vocabulary(page):
     taught = [row[0].casefold() for rows in lessons for row in rows]
     assert len(taught) == len(set(taught)) == 60
     assert set(taught) == {word for word, _ in targets}
-    for rows in lessons + page.evaluate("phraseBlocks"):
+    for rows, expected in zip(lessons, LINKERS, strict=True):
+        assert [row[0] for row in rows if row[5].get("linker")] == [expected]
+    library = page.evaluate("phraseBlocks")
+    assert sum(map(len, library)) == 120
+    for rows in lessons + library:
         assert len(rows) == 10
         for word, synonym, ru, sentence, description, info in rows:
             assert all([word, synonym, ru, description, info["sound"], info["synonymSound"]])
@@ -54,7 +65,13 @@ def verify_lesson(page, index):
     if index == 0:
         page.reload()
         expect(page.locator("#stepLabel")).to_have_text("Шаг 1 из 9 · 0%")
-    page.locator("#wordList th button").first.click()
+    linker = list(LINKERS)[index]
+    badge = page.locator("#wordList .linker-badge")
+    expect(badge).to_have_count(1)
+    target = page.locator("#wordList th:has(.linker-badge) button")
+    expect(target).to_have_text(linker)
+    target.click()
+    expect(page.locator(".sample-row")).to_contain_text(linker, ignore_case=True)
     expect(page.locator(".sample-row")).to_be_visible()
     page.locator("#backToGame").click()
     words = page.evaluate("lessons[state.block].words")
@@ -100,7 +117,10 @@ def verify_lesson(page, index):
             expect(page.locator("#activityTitle")).to_have_text("История")
             highlighted = page.locator(".story-word").all_text_contents()
             assert {word.lower() for word in highlighted} == {row[0] for row in words}
-            page.locator(".story-word").first.click()
+            link = next(row for row in words if row[0] == linker)
+            page.locator(".story-word").nth([w.lower() for w in highlighted].index(linker)).click()
+            expect(page.locator(".story-meaning")).to_contain_text(link[2])
+            expect(page.locator(".story-meaning")).to_contain_text(link[5]["sound"])
             expect(page.locator(".story-meaning")).to_be_visible()
             page.locator("#translateStory").click()
             expect(page.locator(".story-russian").first).to_be_visible()
@@ -121,7 +141,9 @@ def verify_lesson(page, index):
             expect(page.locator("#stepLabel")).to_have_text("Шаг 4 из 9 · 33%")
 
     expect(page.locator("#activityTitle")).to_have_text("Диалог")
-    for i, turn in enumerate(page.evaluate("lessons[state.block].dialogue")):
+    turns = page.evaluate("lessons[state.block].dialogue")
+    assert any(linker in turn["answer"].lower() for turn in turns)
+    for i, turn in enumerate(turns):
         if i == 1:
             page.reload()
             expect(page.locator(".outgoing")).to_have_count(1)
@@ -149,7 +171,10 @@ def verify_lesson(page, index):
         word = (gaps if label.get_attribute("lang") == "en" else answers).pop(prompt)
         assert word not in seen
         seen.add(word)
-        page.locator("#answer").fill({"flavour": "flavor", "recognise": "recognize"}.get(word, word))
+        typed = {"flavour": "flavor", "recognise": "recognize"}.get(word, word)
+        if word == linker:
+            typed = word.upper().replace(" ", "  ")
+        page.locator("#answer").fill(typed)
         page.locator("#answer").press("Enter")
         if len(seen) < 10:
             page.locator("#continueExam").click()
@@ -310,27 +335,31 @@ def verify_completion(context, url, errors):
         assert page.evaluate('progress().exam.done') == [7]
         assert sorted(page.evaluate('progress().exam.queue')) == [0,1,2,3,4,5,6,8,9]
         assert not page.evaluate("progress().examPassed")
-    page.goto(url + "#phrases")
-    expect(page.locator(".tile.learned")).to_have_count(0)
-    page.locator(".openBlock").first.click()
-    for n in range(5):
-        expect(page.locator("#learned")).to_be_hidden()
-        page.evaluate("""() => {
-          for (let id=0;id<10;id++) {
-            for (const col of columns) col[id].click();
-          }
-        }""")
-        if n<4:
-            page.locator("#advance").click()
-    page.locator("#dismiss").click()
-    expect(page.locator("#learned")).to_be_visible()
-    page.locator("#repeat").click()
+    # A saved 9 + 1 update should keep nine answers and the archived phrase results.
+    page.evaluate("""() => {
+      const all = Array.from({length:10}, (_, i) => i);
+      state.wordLists[0][9] = 'apology';
+      state.games['pair-0'] = {...newGame(), done:all};
+      state.games['phrase-pair-0'] = {...newGame(), done:[0,3,8]};
+      progress().exam = {queue:[], done:all, missed:[], gapIds:all.slice(5)};
+      progress().examPassed = true;
+      save();
+    }""")
     page.reload()
-    expect(page.locator("#learned")).to_be_visible()
-    page.locator("#allBlocks").click()
-    page.locator('[data-filter="learned"]').click()
-    expect(page.locator(".tile")).to_have_count(1)
-    expect(page.locator(".tile-progress")).to_contain_text("5/5")
+    assert page.evaluate('state.games["pair-0"].done') == list(range(9))
+    assert page.evaluate('progress().exam.queue') == [9]
+    assert page.evaluate('state.games["phrase-pair-0"].done') == [0, 3, 8]
+    for fragment in ("#phrases", "#phrases-3"):
+        page.goto(url + fragment)
+        expect(page.locator("#catalog")).to_be_visible()
+        expect(page.locator("#heading")).to_have_text("Мои уроки")
+        expect(page.locator(".tile")).to_have_count(6)
+        expect(page.locator(".courses, #phrasesPage, #wordsPage")).to_have_count(0)
+    search = page.locator("input[type=search]")
+    for index, text in enumerate(LINKERS):
+        search.fill(text.upper().replace(" ", "   "))
+        expect(page.locator(".tile")).to_have_count(1)
+        expect(page.locator(".openBlock")).to_have_attribute("data-block", str(index))
     page.close()
 
 
@@ -364,19 +393,14 @@ def main():
         for index in range(6):
             verify_lesson(page, index)
             assert not errors, errors
-        page.locator("#menu").click()
-        page.locator("#phrasesPage").click()
-        expect(page.locator(".tile")).to_have_count(12)
-        page.locator(".openBlock").first.click()
-        expect(page.locator("#count")).to_be_visible()
-        expect(page.locator("#nextStage")).to_be_hidden()
-        expect(page.locator(".card")).to_have_count(20)
-        page.locator('#roundSize [data-size="5"]').click()
-        expect(page.locator(".card")).to_have_count(10)
-        page.locator("#synonyms").click()
-        expect(page.locator("#board .column")).to_have_count(2)
-        page.locator("#translations").click()
-        expect(page.locator(".examples li")).to_have_count(5)
+        page.locator("#find").click()
+        page.locator("input[type=search]").fill("несмотря на")
+        expect(page.locator(".tile")).to_have_count(1)
+        expect(page.locator(".openBlock")).to_have_attribute("data-block", "3")
+        page.locator("#find").click()
+        expect(page.locator(".tile")).to_have_count(6)
+        page.locator("#helpButton").click()
+        expect(page.locator("#freeMode")).to_be_visible()
         assert not errors, errors
         browser.close()
         print("All six lessons passed offline.")

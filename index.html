@@ -66,13 +66,7 @@
         WordLink
       </a>
       <button class="tool" id="find" aria-label="Поиск" aria-expanded="false"><svg class="icon"><use href="#lens"/></svg></button>
-      <button class="tool" id="menu" aria-label="Меню" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button>
-        <div class="courses">
-          <a href="#" id="wordsPage">Слова</a>
-          <a href="#phrases" id="phrasesPage">Связки и фразы</a>
-        </div>
-
-      <button id="allBlocks"><svg class="icon"><use href="#grid"/></svg><span>Все уроки</span></button>
+      <button id="allBlocks"><svg class="icon"><use href="#grid"/></svg><span>Мои уроки</span></button>
       <span id="learned" class="mark" role="status" aria-label="Выучено" hidden><i aria-hidden="true">✓</i><span>Выучено</span></span>
       <span class="separator"></span>
       <button class="tool" id="sound" aria-label="Звук" aria-pressed="true">
@@ -98,8 +92,13 @@
         <p id="instruction"></p>
         <p id="quote" class="lesson-only" lang="en"></p>
       </div>
-      <div id="lessonNav" class="lesson-only"></div>
-      <img alt="" class="mascot" src="mascot.webp">
+      <div id="lessonNav" class="lesson-only">
+        <div class="blocks">
+          <button id="prev" class="step" aria-label="Предыдущий урок"><svg class="icon"><use href="#chevron"/></svg></button>
+          <button id="current" title="Выбрать урок"></button>
+          <button id="next" class="step" aria-label="Следующий урок"><svg class="icon"><use href="#chevron"/></svg></button>
+        </div>
+      </div>
     </section>
     <div id="mobileSteps" class="lesson-only">
       <b id="stepLabel"></b>
@@ -119,7 +118,7 @@
           <button data-filter="learning">Учу</button>
           <button data-filter="learned">Выучено</button>
         </div>
-        <label class="search"><svg class="icon"><use href="#lens"/></svg><input type="search" placeholder="Найти слово" aria-label="Найти слово"></label>
+        <label class="search"><svg class="icon"><use href="#lens"/></svg><input type="search" placeholder="Слово или фраза" aria-label="Слово или фраза"></label>
       </div>
       <div id="tiles"></div>
       <p id="empty" hidden></p>
@@ -129,6 +128,7 @@
         <img alt="" class="buddy" src="mascot.webp">
         <h2 id="activityTitle" tabindex="-1"></h2>
         <p id="taskHint"></p>
+        <div class="score" role="status" hidden><div class="meter"></div><span id="count"></span></div>
       </div>
       <div id="wordList" hidden></div>
       <section id="story" hidden>
@@ -140,21 +140,6 @@
       <section id="conversation" hidden></section>
       <section id="exam" hidden></section>
       <div id="matching">
-        <div class="toolbar">
-          <div class="modes" role="group" aria-label="Режим">
-            <button id="pairs"><svg class="icon"><use href="#translation"/></svg>Перевод</button>
-            <button id="synonyms"><svg class="icon"><use href="#links"/></svg>Синонимы</button>
-            <button id="sentences">Предложения</button>
-            <button id="descriptions">По описанию</button>
-            <button id="combinations">Словосочетания</button>
-          </div>
-          <div class="blocks">
-            <button id="prev" class="step" aria-label="Предыдущий блок"><svg class="icon"><use href="#chevron"/></svg></button>
-            <button id="current" title="Выбрать блок"></button>
-            <button id="next" class="step" aria-label="Следующий блок"><svg class="icon"><use href="#chevron"/></svg></button>
-          </div>
-        </div>
-        <div class="study"><button id="vocabulary">Таблица слов</button><div class="score" role="status"><div class="meter"></div><span id="count"></span></div><span id="mastery"></span></div>
         <div class="round-tools">
           <div id="roundSize"></div>
           <span id="roundLabel" role="status"></span>

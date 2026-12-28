@@ -2,7 +2,7 @@ const trainStory = [
   ["I was on platform six with a cake for my sister’s birthday when I heard an announcement. The train to York was leaving from platform nine. In two minutes!", "Я стояла на шестой платформе с тортом на день рождения сестры, когда услышала объявление. Поезд до Йорка отправлялся с девятой платформы. Через две минуты!"],
   ["I ran, holding the box with both hands to protect the cake. I jumped on just in time. But a man was sitting in seat 24, talking on the phone.", "Я побежала, обеими руками прижимая к себе коробку, чтобы не помять торт. Едва успела вскочить в поезд. Но на месте 24 сидел мужчина и говорил по телефону."],
   ["I didn’t want to interrupt him. He saw me hesitate and put his phone down. “Oh, am I in your seat?”", "Мне не хотелось его перебивать. Он заметил, что я колеблюсь, и отложил телефон. «Ой, я на вашем месте?»"],
-  ["“I think there’s been a misunderstanding.” I put my ticket on the table. His said 24 too. Then he pointed to the letter B on mine. “This is carriage C. You want the next one.”", "«Думаю, произошло недоразумение». Я положила билет на столик. У него тоже было указано место 24. Тогда он показал на букву B в моём билете. «Это вагон C. Вам в следующий»."],
+  ["“I think there’s been a misunderstanding. According to my ticket, this is my seat.” I put my ticket on the table. His said 24 too. Then he pointed to the letter B on mine. “This is carriage C. You want the next one.”", "«Думаю, произошло недоразумение. Судя по билету, это моё место». Я положила билет на столик. У него тоже было указано место 24. Тогда он показал на букву B в моём билете. «Это вагон C. Вам в следующий»."],
   ["I felt embarrassed. In my hurry, I’d accidentally got into the wrong part of the train. He waved away my apology with a smile. “Don’t worry. Just don’t forget your ticket!”", "Мне стало неловко. В спешке я случайно села не в ту часть поезда. Он с улыбкой отмахнулся от моих извинений. «Ничего страшного. Только билет не забудьте!»"],
 ];
 
@@ -24,9 +24,9 @@ const trainDialogue = [
   {
     prompt: "У тебя билет в вагон B. Уточни, в каком вагоне ты сейчас.",
     question: "We’re both going to York. Which carriage are you in?",
-    answer: "Carriage B. Is this the right one?",
+    answer: "According to my ticket, I’m in carriage B. Is this the right one?",
     alternatives: ["Coach B. How long is the journey to York?", "Coach C. Am I in the right seat?"],
-    translation: "Вагон B. Я в нужном вагоне?",
+    translation: "Судя по билету, мне в вагон B. Я в нужном вагоне?",
   },
   {
     prompt: "Попроси придержать дверь. Обе руки заняты коробкой с тортом.",
@@ -50,6 +50,10 @@ function makePassage(lesson) {
   const words = new Map(lesson.words.map(([word, , translation, , , info]) => [
     word, {translation: context[word] ?? translation, sound: info.sound},
   ]));
+  // Match a whole expression, including its spaces, as one tappable target.
+  const targets = [...words.keys()].sort((a, b) => b.length - a.length)
+    .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp("\\b(" + targets.join("|") + ")\\b", "i");
   let active;
   const meaning = document.createElement("span");
   meaning.className = "story-meaning";
@@ -58,7 +62,7 @@ function makePassage(lesson) {
 
   for (const [text, translation] of lesson.story) {
     const paragraph = document.createElement("p");
-    for (const part of text.split(/([a-z]+)/i)) {
+    for (const part of text.split(pattern)) {
       const entry = words.get(part.toLowerCase());
       if (!entry) {
         paragraph.append(part);

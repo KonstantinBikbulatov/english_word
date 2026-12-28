@@ -11,15 +11,15 @@ const stages = {
   dialogue: "Диалог", exam: "Испытание",
 };
 const hints = {
-  words: "Познакомься с 10 словами. Нажми на слово, чтобы увидеть пример.",
-  pair: "Соедини слово с переводом.",
-  story: "Нажимай на выделенные слова, чтобы узнать перевод. Затем ответь на три вопроса.",
+  words: "9 слов и 1 связка. Нажми на слово или связку, чтобы увидеть пример.",
+  pair: "Соедини слова и связку с их переводами.",
+  story: "Нажимай на выделенные слова и связки, чтобы узнать перевод. Затем ответь на три вопроса.",
   combination: "Соедини слово с подходящим пропуском.",
   sentence: "Найди предложение для каждого слова.",
   description: "Подбери слово к каждому описанию.",
   chain: "Подбери к слову синоним или близкое по смыслу выражение.",
   dialogue: "Выбери подходящую реплику в ответ.",
-  exam: "Переведи пять слов и заполни пять пропусков по памяти.",
+  exam: "Переведи пять примеров и заполни пять пропусков. Связку вводи целиком.",
 };
 
 function nextStage(stage) {
@@ -254,12 +254,12 @@ function goToStage(stage) {
 function showWords() {
   const panel = byId("wordList");
   panel.hidden = false;
-  const rows = blocks[state.block];
+  const rows = lessonWords[state.block];
   panel.innerHTML = `<table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th></tr></thead>
     <tbody>${rows.map(([word, synonym, ru, , , info]) => `<tr>
-      <th scope="row"><button lang="en" aria-expanded="false">${wordLabel(word)}</button>${soundLabel(info.sound)}</th>
+      <th scope="row"><button lang="en" aria-expanded="false">${wordLabel(word)}</button>${soundLabel(info.sound)}${linkerBadge(info)}</th>
       <td>${wordLabel(ru)}</td><td lang="en">${wordLabel(synonym)}${soundLabel(info.synonymSound)}</td></tr>`).join("")}</tbody></table>
-    ${!state.formatSeen ? '<div class="format-intro"><b>Сколько слов показывать за раз?</b><div id="introSize"></div><small>Все десять слов за один или два раунда</small></div>' : ""}
+    ${!state.formatSeen ? '<div class="format-intro"><b>Сколько слов показывать за раз?</b><div id="introSize"></div><small>Все десять пар за один или два раунда</small></div>' : ""}
     <button class="secondary" id="wordScores">Прогресс по словам</button>
     <button class="primary" id="backToGame">Продолжить · Перевод</button>`;
   byId("wordScores").onclick = () => vocabulary(state.block);
@@ -271,8 +271,7 @@ function showWords() {
       button.setAttribute("aria-expanded", !open);
       if (open) return row.nextElementSibling.remove();
       const [word, , , sentence, , info] = rows[id];
-      let example = sentence.replace("___", word);
-      example = example[0].toUpperCase() + example.slice(1);
+      const example = sentence.replace("___", sentenceAnswer(sentence, word));
       row.insertAdjacentHTML("afterend", `<tr class="sample-row"><td colspan="3"><b lang="en">${example}</b><br>${info.sentenceRu}</td></tr>`);
     };
   });
