@@ -1,13 +1,13 @@
 // One sequence drives the sidebar, phone menu, progress and next actions.
 const stageGroups = [
   ["Знакомство", ["words", "pair", "story"]],
-  ["Тренировка", ["combination", "sentence", "chain", "description"]],
+  ["Тренировка", ["combination", "description", "sentence", "assemble"]],
   ["Практика", ["dialogue", "exam"]],
 ];
 const sequence = stageGroups.flatMap(([, keys]) => keys);
 const stages = {
   words: "Слова", pair: "Перевод", story: "История", combination: "Словосочетания",
-  sentence: "Предложения", description: "По описанию", chain: "Синонимы",
+  sentence: "Предложения", description: "По описанию", assemble: "Собери фразу",
   dialogue: "Диалог", exam: "Испытание",
 };
 function lessonComposition(index) {
@@ -24,7 +24,7 @@ const hints = {
   combination: "Соедини слово с подходящим пропуском.",
   sentence: "Найди предложение для каждого слова.",
   description: "Подбери слово к каждому описанию.",
-  chain: "Подбери к слову синоним или близкое по смыслу выражение.",
+  assemble: "Составь фразу на английском. Нажми на выбранную часть, чтобы вернуть её.",
   dialogue: "Выбери подходящую реплику в ответ.",
   exam: "Переведи пять примеров и заполни пять пропусков по памяти.",
 };
@@ -42,7 +42,7 @@ function stageScores(index) {
     dialogue: record.dialogueDone ? 1 : (record.turn ?? 0) / turns,
     exam: record.examPassed ? 1 : (record.exam?.done.length ?? 0) / 10,
   };
-  for (const mode of matchingModes) {
+  for (const mode of practiceModes) {
     scores[mode] = lessonWords[index].filter((_, id) => passed(index, mode, id)).length / 10;
   }
   return scores;
@@ -72,9 +72,10 @@ function migrateVocabulary() {
   state.wordLists.forEach((words, index) => {
     const same = id => oldLists[index]?.[id] === words[id];
     if (words.every((_, id) => same(id))) return;
-    for (const mode of matchingModes) {
+    for (const mode of practiceModes) {
       const attempt = state.games[gameKey(index, mode)];
       if (!attempt) continue;
+      if (mode === "assemble") delete attempt.draft;
       attempt.done = attempt.done.filter(same);
       attempt.previous = attempt.previous?.filter(same);
       if (attempt.missed.some(id => !same(id))) attempt.unknownMisses = true;
@@ -92,18 +93,21 @@ function migrateVocabulary() {
   });
 }
 
-// The original chain stored a correct synonym as partial until the Russian
-// translation was matched. It now qualifies as a full answer.
 function migrateCourse() {
+  if (state.mode === "chain") state.mode = "assemble";
   for (const game of Object.values(state.games)) {
-    if (game.partial?.length) game.done = [...new Set([...game.done, ...game.partial])];
-    delete game.partial;
     // Older attempts only tracked the total number of mistakes.
     if (!game.missed && game.mistakes) game.unknownMisses = true;
     game.missed ??= [];
   }
   migrateVocabulary();
   for (const [key, record] of Object.entries(state.lessons)) {
+    // Keep access to the furthest stage reached before the training reorder.
+    if (record.stage === "chain") record.stage = "assemble";
+    if (record.mode === "chain") record.mode = "assemble";
+    if (!state.assemblyIntroduced && record.unlocked != null) {
+      record.unlocked = [0, 1, 2, 3, 5, 6, 6, 7, 8][record.unlocked];
+    }
     // Very old saves allowed leaving the story without answering questions.
     if (record.quizStep == null) record.read = false;
     if (record.unlocked != null) continue;
@@ -115,6 +119,7 @@ function migrateCourse() {
     record.unlocked = Math.max(sequence.indexOf(record.stage), ...reached);
     unlockCompleted(record, scores);
   }
+  state.assemblyIntroduced = true;
   save();
 }
 
@@ -232,20 +237,21 @@ function goToStage(stage) {
   byId("taskHint").hidden = false;
   const intro = stage === "words" ? lessonComposition(state.block) + ". " : "";
   byId("taskHint").textContent = intro + hints[stage];
-  const matching = stage in modes;
-  document.querySelector(".score").hidden = !matching;
+  const matching = practiceModes.includes(stage) && stage !== "assemble";
+  document.querySelector(".score").hidden = !practiceModes.includes(stage);
   byId("matching").hidden = !matching;
   byId("nextStage").hidden = true;
-  for (const id of ["wordList", "story", "conversation", "exam"]) {
+  for (const id of ["wordList", "story", "assemble", "conversation", "exam"]) {
     byId(id).hidden = true;
     if (id !== "story") byId(id).replaceChildren();
   }
   clearFeedback();
   drag = null;
   selected = null;
-  if (matching) {
+  if (practiceModes.includes(stage)) {
     state.mode = record.mode = stage;
-    openGame();
+    if (matching) openGame();
+    else openAssembly();
   } else {
     byId("passage").replaceChildren();
     if (stage === "words") showWords();
@@ -263,10 +269,10 @@ function showWords() {
   const panel = byId("wordList");
   panel.hidden = false;
   const rows = lessonWords[state.block];
-  panel.innerHTML = `<table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th></tr></thead>
-    <tbody>${rows.map(([word, synonym, ru, , , info]) => `<tr>
+  panel.innerHTML = `<table><thead><tr><th>Слово</th><th>Перевод</th></tr></thead>
+    <tbody>${rows.map(([word, , ru, , , info]) => `<tr>
       <th scope="row"><button lang="en" aria-expanded="false">${wordLabel(word)}</button>${soundLabel(info.sound)}${expressionBadge(info)}</th>
-      <td>${wordLabel(ru)}</td><td lang="en">${wordLabel(synonym)}${soundLabel(info.synonymSound)}</td></tr>`).join("")}</tbody></table>
+      <td>${wordLabel(ru)}</td></tr>`).join("")}</tbody></table>
     ${!state.formatSeen ? '<div class="format-intro"><b>Сколько слов показывать за раз?</b><div id="introSize"></div><small>Все десять пар за один или два раунда</small></div>' : ""}
     <button class="secondary" id="wordScores">Прогресс по словам</button>
     <button class="primary" id="backToGame">Продолжить · Перевод</button>`;
@@ -278,9 +284,11 @@ function showWords() {
       const open = button.getAttribute("aria-expanded") === "true";
       button.setAttribute("aria-expanded", !open);
       if (open) return row.nextElementSibling.remove();
-      const [word, , , sentence, , info] = rows[id];
+      const [word, synonym, , sentence, , info] = rows[id];
       const example = sentence.replace("___", sentenceAnswer(sentence, word));
-      row.insertAdjacentHTML("afterend", `<tr class="sample-row"><td colspan="3"><b lang="en">${example}</b><br>${info.sentenceRu}</td></tr>`);
+      row.insertAdjacentHTML("afterend", `<tr class="sample-row"><td colspan="2">
+        <b lang="en">${example}</b><br>${info.sentenceRu}
+        <div class="related">По смыслу близко · <b lang="en">${wordLabel(synonym)}</b> ${soundLabel(info.synonymSound)}</div></td></tr>`);
     };
   });
   byId("backToGame").onclick = () => {

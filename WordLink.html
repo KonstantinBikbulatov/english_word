@@ -493,16 +493,14 @@ dialog:has(table) { width: min(760px, 96%); }
     border-top: 1px solid var(--border);
   }
   dialog tbody td, dialog tbody th { padding: 3px; border: 0; }
-  dialog tbody th { grid-column: 1 / 3; grid-row: span 2; }
-  dialog tbody td:nth-child(2), dialog tbody td:nth-child(3) { grid-column: 3 / 6; }
-  dialog tbody td:nth-child(3) { color: #686983; }
-  dialog tbody td:nth-child(3)::before { content: "≈ "; }
+  dialog tbody th { grid-column: 1 / 3; }
+  dialog tbody td:nth-child(2) { grid-column: 3 / 6; }
   dialog tbody td:nth-last-child(-n+5) { text-align: center; background: #f6f5ff; font-size: 12px; }
-  dialog tbody td:nth-child(4)::before { content: "П "; }
-  dialog tbody td:nth-child(5)::before { content: "С "; }
-  dialog tbody td:nth-child(6)::before { content: "Ф "; }
-  dialog tbody td:nth-child(7)::before { content: "О "; }
-  dialog tbody td:nth-child(8)::before { content: "К "; }
+  dialog tbody td:nth-child(3)::before { content: "П "; }
+  dialog tbody td:nth-child(4)::before { content: "К "; }
+  dialog tbody td:nth-child(5)::before { content: "О "; }
+  dialog tbody td:nth-child(6)::before { content: "Пр "; }
+  dialog tbody td:nth-child(7)::before { content: "Ф "; }
 }
 
 #translateStory { padding: 8px 12px; background: #f1edff; color: #6339d6; font-size: 14px; }
@@ -828,15 +826,13 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
 .lesson #board.sentence { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
 .lesson .sentence .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
 .lesson .sentence .card { height: auto; min-height: var(--height); padding-block: 9px; }
-#board.synonyms { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
-#board.synonyms .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
-#board.synonyms .card { height: auto; min-height: var(--height); padding-block: 6px; }
-#board.synonyms .sound { font-size: clamp(12px, .8em, 14px); line-height: 1.1; margin-top: 3px; }
 #wordList table { table-layout: fixed; font-size: 16px; }
 #wordList th, #wordList td { width: auto; color: var(--ink); padding: 9px; overflow-wrap: anywhere; }
 #wordList thead th { color: #6946ba; }
 #wordList th button { color: #6020be; font-size: 17px; font-weight: 950; text-align: left; }
 #wordList .sound { margin: 0; }
+#wordList .related { margin-top: 8px; font-size: .94em; }
+#wordList .related .sound { display: inline; }
 .expression-badge {
   display: inline-block;
   margin-top: 4px;
@@ -984,6 +980,37 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
 .review-list { background: #f2eeff; color: #553196; border-radius: 12px; padding: 10px; font-weight: 850; overflow-wrap: anywhere; }
 #practiceMissed { margin: 0; }
 
+/* Sentence builder */
+#assemble { border-top: 1px solid var(--border); }
+#phrasePrompt { text-align: center; font-size: clamp(20px, 2.1vw, 26px); margin: 26px 0; outline: none; }
+.phrase-label { display: flex; align-items: center; justify-content: space-between; color: #655482; font-size: 15px; font-weight: 850; }
+#phraseClear { color: #7430cb; padding: 8px; }
+.tiles { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-content: center; }
+.tiles button { min-height: 46px; max-width: 100%; overflow-wrap: anywhere; padding: 8px 14px; border: 1.5px solid #d4bef7; font-size: 18px; background: white; box-shadow: 0 3px #e6d9fa; }
+#phraseAnswer { background: #f9f7ff; border: 2px dashed #d6c6f8; border-radius: 18px; min-height: 124px; padding: 12px; color: #6e6182; }
+#phraseAnswer button { color: #5821b3; background: #eee5ff; }
+#phraseAnswer .misplaced { color: #ae2545; background: #ffedf1; border-color: #ec9bb4; box-shadow: 0 3px #ffd3df; }
+#phraseAnswer.correct, #phraseAnswer .suggested { background: #e5fbf3; color: #007252; border: 2px solid #8cdcc2; box-shadow: none; }
+#phraseAnswer strong { font-size: 21px; text-align: center; }
+#phraseNote { text-align: center; font-weight: 800; color: #6737bd; min-height: 48px; padding: 12px 0; }
+#phraseNote.negative { color: #ac2850; }
+#phraseNote.positive { color: #007252; }
+#phraseBank button:disabled { color: transparent; background: #efecf7; border-color: transparent; box-shadow: none; opacity: 1; }
+@media (hover: hover) {
+  #assemble .tiles button:enabled:hover { border-color: var(--purple); }
+}
+.phrase-actions { margin: 26px auto 0; display: flex; max-width: 540px; gap: 12px; }
+.phrase-actions button { margin: 0; min-height: 50px; }
+#phraseHint { color: #6932c2; background: #f2edff; }
+@media (max-width: 650px) {
+  #phrasePrompt { margin: 18px 0 8px; }
+  #phraseAnswer { min-height: 120px; padding: 8px; }
+  .tiles { gap: 8px; }
+  .tiles button { min-height: 43px; padding: 7px 10px; font-size: 16px; }
+  .phrase-actions { gap: 8px; margin-top: 20px; }
+  .phrase-actions button { min-width: 0; font-size: 15px; }
+}
+
 </style>
 </head>
 <body>
@@ -1110,6 +1137,7 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
         <section id="storyQuiz" aria-label="Вопросы по истории"></section>
         <button id="storyContinue" class="primary">Продолжить · Словосочетания</button>
       </section>
+      <section id="assemble" hidden></section>
       <section id="conversation" hidden></section>
       <section id="exam" hidden></section>
       <div id="matching">
@@ -2363,13 +2391,13 @@ const storyQuestions = [
 // One sequence drives the sidebar, phone menu, progress and next actions.
 const stageGroups = [
   ["Знакомство", ["words", "pair", "story"]],
-  ["Тренировка", ["combination", "sentence", "chain", "description"]],
+  ["Тренировка", ["combination", "description", "sentence", "assemble"]],
   ["Практика", ["dialogue", "exam"]],
 ];
 const sequence = stageGroups.flatMap(([, keys]) => keys);
 const stages = {
   words: "Слова", pair: "Перевод", story: "История", combination: "Словосочетания",
-  sentence: "Предложения", description: "По описанию", chain: "Синонимы",
+  sentence: "Предложения", description: "По описанию", assemble: "Собери фразу",
   dialogue: "Диалог", exam: "Испытание",
 };
 function lessonComposition(index) {
@@ -2386,7 +2414,7 @@ const hints = {
   combination: "Соедини слово с подходящим пропуском.",
   sentence: "Найди предложение для каждого слова.",
   description: "Подбери слово к каждому описанию.",
-  chain: "Подбери к слову синоним или близкое по смыслу выражение.",
+  assemble: "Составь фразу на английском. Нажми на выбранную часть, чтобы вернуть её.",
   dialogue: "Выбери подходящую реплику в ответ.",
   exam: "Переведи пять примеров и заполни пять пропусков по памяти.",
 };
@@ -2404,7 +2432,7 @@ function stageScores(index) {
     dialogue: record.dialogueDone ? 1 : (record.turn ?? 0) / turns,
     exam: record.examPassed ? 1 : (record.exam?.done.length ?? 0) / 10,
   };
-  for (const mode of matchingModes) {
+  for (const mode of practiceModes) {
     scores[mode] = lessonWords[index].filter((_, id) => passed(index, mode, id)).length / 10;
   }
   return scores;
@@ -2434,9 +2462,10 @@ function migrateVocabulary() {
   state.wordLists.forEach((words, index) => {
     const same = id => oldLists[index]?.[id] === words[id];
     if (words.every((_, id) => same(id))) return;
-    for (const mode of matchingModes) {
+    for (const mode of practiceModes) {
       const attempt = state.games[gameKey(index, mode)];
       if (!attempt) continue;
+      if (mode === "assemble") delete attempt.draft;
       attempt.done = attempt.done.filter(same);
       attempt.previous = attempt.previous?.filter(same);
       if (attempt.missed.some(id => !same(id))) attempt.unknownMisses = true;
@@ -2454,18 +2483,21 @@ function migrateVocabulary() {
   });
 }
 
-// The original chain stored a correct synonym as partial until the Russian
-// translation was matched. It now qualifies as a full answer.
 function migrateCourse() {
+  if (state.mode === "chain") state.mode = "assemble";
   for (const game of Object.values(state.games)) {
-    if (game.partial?.length) game.done = [...new Set([...game.done, ...game.partial])];
-    delete game.partial;
     // Older attempts only tracked the total number of mistakes.
     if (!game.missed && game.mistakes) game.unknownMisses = true;
     game.missed ??= [];
   }
   migrateVocabulary();
   for (const [key, record] of Object.entries(state.lessons)) {
+    // Keep access to the furthest stage reached before the training reorder.
+    if (record.stage === "chain") record.stage = "assemble";
+    if (record.mode === "chain") record.mode = "assemble";
+    if (!state.assemblyIntroduced && record.unlocked != null) {
+      record.unlocked = [0, 1, 2, 3, 5, 6, 6, 7, 8][record.unlocked];
+    }
     // Very old saves allowed leaving the story without answering questions.
     if (record.quizStep == null) record.read = false;
     if (record.unlocked != null) continue;
@@ -2477,6 +2509,7 @@ function migrateCourse() {
     record.unlocked = Math.max(sequence.indexOf(record.stage), ...reached);
     unlockCompleted(record, scores);
   }
+  state.assemblyIntroduced = true;
   save();
 }
 
@@ -2594,20 +2627,21 @@ function goToStage(stage) {
   byId("taskHint").hidden = false;
   const intro = stage === "words" ? lessonComposition(state.block) + ". " : "";
   byId("taskHint").textContent = intro + hints[stage];
-  const matching = stage in modes;
-  document.querySelector(".score").hidden = !matching;
+  const matching = practiceModes.includes(stage) && stage !== "assemble";
+  document.querySelector(".score").hidden = !practiceModes.includes(stage);
   byId("matching").hidden = !matching;
   byId("nextStage").hidden = true;
-  for (const id of ["wordList", "story", "conversation", "exam"]) {
+  for (const id of ["wordList", "story", "assemble", "conversation", "exam"]) {
     byId(id).hidden = true;
     if (id !== "story") byId(id).replaceChildren();
   }
   clearFeedback();
   drag = null;
   selected = null;
-  if (matching) {
+  if (practiceModes.includes(stage)) {
     state.mode = record.mode = stage;
-    openGame();
+    if (matching) openGame();
+    else openAssembly();
   } else {
     byId("passage").replaceChildren();
     if (stage === "words") showWords();
@@ -2625,10 +2659,10 @@ function showWords() {
   const panel = byId("wordList");
   panel.hidden = false;
   const rows = lessonWords[state.block];
-  panel.innerHTML = `<table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th></tr></thead>
-    <tbody>${rows.map(([word, synonym, ru, , , info]) => `<tr>
+  panel.innerHTML = `<table><thead><tr><th>Слово</th><th>Перевод</th></tr></thead>
+    <tbody>${rows.map(([word, , ru, , , info]) => `<tr>
       <th scope="row"><button lang="en" aria-expanded="false">${wordLabel(word)}</button>${soundLabel(info.sound)}${expressionBadge(info)}</th>
-      <td>${wordLabel(ru)}</td><td lang="en">${wordLabel(synonym)}${soundLabel(info.synonymSound)}</td></tr>`).join("")}</tbody></table>
+      <td>${wordLabel(ru)}</td></tr>`).join("")}</tbody></table>
     ${!state.formatSeen ? '<div class="format-intro"><b>Сколько слов показывать за раз?</b><div id="introSize"></div><small>Все десять пар за один или два раунда</small></div>' : ""}
     <button class="secondary" id="wordScores">Прогресс по словам</button>
     <button class="primary" id="backToGame">Продолжить · Перевод</button>`;
@@ -2640,9 +2674,11 @@ function showWords() {
       const open = button.getAttribute("aria-expanded") === "true";
       button.setAttribute("aria-expanded", !open);
       if (open) return row.nextElementSibling.remove();
-      const [word, , , sentence, , info] = rows[id];
+      const [word, synonym, , sentence, , info] = rows[id];
       const example = sentence.replace("___", sentenceAnswer(sentence, word));
-      row.insertAdjacentHTML("afterend", `<tr class="sample-row"><td colspan="3"><b lang="en">${example}</b><br>${info.sentenceRu}</td></tr>`);
+      row.insertAdjacentHTML("afterend", `<tr class="sample-row"><td colspan="2">
+        <b lang="en">${example}</b><br>${info.sentenceRu}
+        <div class="related">По смыслу близко · <b lang="en">${wordLabel(synonym)}</b> ${soundLabel(info.synonymSound)}</div></td></tr>`);
     };
   });
   byId("backToGame").onclick = () => {
@@ -2650,6 +2686,222 @@ function showWords() {
     state.formatSeen = true;
     goToStage("pair");
   };
+}
+
+// Each entry uses the lesson headword as its key. Alternative answers must use
+// the same tiles, including repetitions. Only the finished phrase shows punctuation.
+const phraseTasks = {
+  platform: ["С какой платформы отправляется наш поезд?", "Which|platform|does|our train|leave from?"],
+  carriage: ["Как мне найти шестой вагон?", "How|can|I|find|carriage|six?"],
+  embarrassed: ["Мне было неловко из-за своей ошибки.", "I|felt|embarrassed|about|my mistake."],
+  hesitate: ["Не стесняйтесь попросить о помощи.", "Don’t|hesitate|to ask|for|help."],
+  misunderstanding: ["Думаю, произошло недоразумение.", "I|think|there’s|been|a misunderstanding."],
+  interrupt: ["Простите, что перебиваю ваш разговор.", "I’m|sorry|to|interrupt|your conversation."],
+  announcement: ["Вы слышали объявление о нашем поезде?", "Did|you|hear|the announcement|about|our train?"],
+  protect: ["Этот чехол защитит мой ноутбук от царапин.", "This case|will|protect|my laptop|from|scratches."],
+  accidentally: ["Я случайно сел не на то место.", "I|accidentally|sat|in|the wrong seat.", "I|sat|in|the wrong seat|accidentally.", "Accidentally,|I|sat|in|the wrong seat."],
+  "according to": ["Согласно моему билету, я в вагоне B.", "According to|my ticket,|I’m|in|carriage B.", "I’m|in|carriage B|according to|my ticket."],
+
+  reclaim: ["Где я могу получить свой багаж?", "Where|can|I|reclaim|my luggage?"],
+  alike: ["Эти два чемодана выглядят очень похоже.", "These|two|suitcases|look|very|much|alike."],
+  recognise: ["Я узнаю свою сумку по красной ленте.", "I|recognise|my bag|by|the red ribbon."],
+  attach: ["Можете прикрепить эту бирку к моей сумке?", "Could|you|attach|this tag|to|my bag?"],
+  destination: ["Какой у вас конечный пункт назначения?", "What|is|your|final|destination?"],
+  "instead of": ["Я взял вашу сумку вместо своей.", "I|took|your bag|instead of|mine.", "Instead of|mine,|I|took|your bag."],
+  concerned: ["Я начинаю беспокоиться о своём чемодане.", "I’m|getting|concerned|about|my suitcase."],
+  terminal: ["Из какого терминала вы вылетели?", "Which|terminal|did|you|fly from?"],
+  grab: ["Поможешь мне схватить эту сумку?", "Can|you|help me|grab|that bag?"],
+  confirm: ["Можете подтвердить номер вашего рейса?", "Could|you|confirm|your flight|number?"],
+
+  queue: ["Это конец очереди?", "Is|this|the end|of|the queue?"],
+  flavour: ["Какой вкус тебе больше всего нравится?", "Which|flavour|do|you|like|best?"],
+  bitter: ["Этот кофе для меня слишком горький.", "This coffee|is|too|bitter|for me.", "For me,|this coffee|is|too|bitter."],
+  recommend: ["Можете посоветовать что-нибудь без сахара?", "Can|you|recommend|something|without|sugar?"],
+  mild: ["Мне нравится мягкий вкус этого кофе.", "I|like|the mild|taste|of|this coffee."],
+  meanwhile: ["Тем временем я найду нам столик.", "Meanwhile,|I’ll|find|us|a table.", "I’ll|find|us|a table|meanwhile."],
+  charge: ["Вы берёте дополнительную плату за овсяное молоко?", "Do|you|charge|extra|for|oat milk?"],
+  "next door": ["Мой друг работает в магазине по соседству.", "My friend|works|in|the shop|next door.", "My friend|works|next door|in|the shop."],
+  bakery: ["Из какой пекарни эти булочки?", "Which|bakery|are|these rolls|from?"],
+  discount: ["У вас есть скидка для студентов?", "Do|you|offer|a discount|for|students?"],
+
+  forecast: ["Что в прогнозе погоды на сегодня?", "What|does|the weather|forecast|say|for today?"],
+  lightning: ["Ты видел ту вспышку молнии?", "Did|you|see|that flash|of|lightning?"],
+  shelter: ["Давай найдём укрытие от дождя.", "Let’s|find|shelter|from|the rain."],
+  damp: ["Рукава моей куртки всё ещё влажные.", "The sleeves|of|my jacket|are|still|damp."],
+  despite: ["Несмотря на дождь, мы пошли домой пешком.", "Despite|the rain,|we|walked|home.", "We|walked|home|despite|the rain."],
+  promise: ["Обещаю вернуть ваш зонт.", "I|promise|to return|your|umbrella."],
+  librarian: ["Библиотекарь одолжила мне свой зонт.", "The librarian|lent|me|her|umbrella."],
+  narrow: ["Эта дорожка слишком узкая для нас двоих.", "This path|is|too|narrow|for both|of us."],
+  slip: ["На мокрых ступеньках легко поскользнуться.", "It’s|easy|to|slip|on|wet steps.", "On|wet steps,|it’s|easy|to|slip."],
+  thankful: ["Я так благодарен за вашу помощь.", "I’m|so|thankful|for|your help."],
+
+  sleeve: ["Левый рукав немного длиннее.", "The left|sleeve|is|a little|longer."],
+  proof: ["Вам нужно подтверждение покупки?", "Do|you|need|proof|of|purchase?"],
+  cotton: ["Эта рубашка из чистого хлопка?", "Is|this shirt|made|of|pure|cotton?"],
+  fit: ["Эта рубашка мне не по размеру.", "This|shirt|doesn’t|fit|me."],
+  exchange: ["Можно обменять её на размер поменьше?", "Can|I|exchange|it|for|a smaller size?"],
+  refund: ["Я хотел бы получить полный возврат денег.", "I’d|like|to get|a full|refund."],
+  available: ["Эта куртка есть в синем цвете?", "Is|this|jacket|available|in blue?"],
+  plain: ["Мне больше нравятся однотонные рубашки, чем полосатые.", "I|prefer|plain|shirts|to|striped ones."],
+  pattern: ["Мне нравится узор на этой рубашке.", "I|like|the pattern|on|this shirt."],
+  decision: ["Мне нужно время, чтобы принять решение.", "I|need|time|to make|a decision."],
+
+  cancel: ["Почему вы отменили мой рейс?", "Why|did|you|cancel|my flight?"],
+  reservation: ["У меня бронь на имя Браун.", "I|have|a reservation|under|the name|Brown."],
+  vacancy: ["У вас есть свободный номер на сегодня?", "Do|you|have|a vacancy|for tonight?"],
+  otherwise: ["Поторопимся, иначе мы опоздаем на поезд.", "Let’s|hurry.|Otherwise,|we’ll|miss|the train."],
+  overnight: ["Можно оставить здесь сумки на ночь?", "Can|we|leave|our bags|here|overnight?", "Can|we|leave|our bags|overnight|here?"],
+  request: ["Можно попросить номер потише?", "Can|I|request|a quieter|room?"],
+  reception: ["Я оставил ключ на стойке регистрации.", "I|left|my key|at|reception.", "At|reception,|I|left|my key."],
+  luggage: ["Вам помочь с багажом?", "Can|I|help you|with|your luggage?"],
+  departure: ["В какое время мы отправляемся?", "What|is|our|departure|time?"],
+  arrange: ["Можете организовать для нас такси?", "Could|you|arrange|a taxi|for us?"],
+};
+
+function phraseTile(part) {
+  const text = part.replace(/[,.!?]+$/, "");
+  return /^(I([’']|$)|Brown$)/.test(text) ? text : text[0].toLowerCase() + text.slice(1);
+}
+
+function openAssembly(restart = false) {
+  dialog.close();
+  const key = gameKey(state.block, "assemble");
+  if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
+  game = state.games[key];
+  byId("assemble").hidden = false;
+  showPhrase();
+}
+
+function showPhrase() {
+  const panel = byId("assemble");
+  const id = game.draft?.id ?? game.order[0].find(i => !game.done.includes(i));
+  const word = lessonWords[state.block][id][0];
+  const [prompt, ...answers] = phraseTasks[word];
+  const variants = answers.map(answer => answer.split("|").map(phraseTile));
+  const tiles = variants[0];
+  // Store indices rather than words so an identical tile can occur twice.
+  if (!game.draft) {
+    const bank = shuffle(tiles.map((_, index) => index));
+    while (variants.some(parts => parts.every((part, i) => part === tiles[bank[i]]))) {
+      bank.push(bank.shift());
+    }
+    game.draft = {id, bank, chosen: []};
+  }
+  const {bank, chosen} = game.draft;
+  panel.innerHTML = `
+    <h3 id="phrasePrompt" tabindex="-1"></h3>
+    <div class="phrase-label">Твой ответ <button id="phraseClear">Очистить</button></div>
+    <div id="phraseAnswer" class="tiles" role="group" aria-label="Твой ответ"></div>
+    <div id="phraseNote" role="status"></div>
+    <div id="phraseBank" class="tiles" role="group" aria-label="Части фразы"></div>
+    <div class="phrase-actions">
+      <button id="phraseHint" class="secondary">Подсказка</button>
+      <button id="phraseCheck" class="primary">Проверить</button>
+    </div>`;
+  byId("phrasePrompt").textContent = prompt;
+  const answer = byId("phraseAnswer");
+  const pool = byId("phraseBank");
+  const note = byId("phraseNote");
+  const check = byId("phraseCheck");
+  const hint = byId("phraseHint");
+  const clear = byId("phraseClear");
+
+  function tile(index, remove) {
+    const button = document.createElement("button");
+    button.textContent = tiles[index];
+    button.lang = "en";
+    button.dataset.tile = index;
+    button.title = remove ? "Вернуть в набор" : "Добавить в ответ";
+    button.onclick = event => {
+      if (remove) chosen.splice(chosen.indexOf(index), 1);
+      else chosen.push(index);
+      render();
+      if (!event.detail) (pool.querySelector(":enabled") ?? check).focus();
+    };
+    return button;
+  }
+  for (const index of bank) pool.append(tile(index, false));
+
+  // Follow the longest valid beginning, including alternative word orders.
+  function bestMatch() {
+    let best = {length: -1};
+    variants.forEach((parts, index) => {
+      let length = 0;
+      while (length < chosen.length && tiles[chosen[length]] === parts[length]) length++;
+      if (length > best.length) best = {length, parts, index};
+    });
+    return best;
+  }
+
+  function render(message = "") {
+    save();
+    updateMeter();
+    const done = game.done.includes(id);
+    answer.classList.toggle("correct", done);
+    note.className = "";
+    note.textContent = message;
+    pool.hidden = hint.hidden = clear.hidden = done;
+    if (done) {
+      answer.innerHTML = `<strong lang="en">${answers[bestMatch().index].replaceAll("|", " ")}</strong>`;
+      note.className = "positive";
+      note.textContent = "Верно!";
+      check.disabled = false;
+      check.textContent = game.done.length === 10 ? "Итоги" : "Следующая фраза";
+      check.onclick = () => {
+        if (game.done.length === 10) return finish();
+        delete game.draft;
+        showPhrase();
+        byId("phrasePrompt").focus({preventScroll: true});
+        byId("activityTitle").scrollIntoView({block: "nearest"});
+      };
+      return;
+    }
+    answer.replaceChildren(...chosen.map(index => tile(index, true)));
+    if (!chosen.length) answer.textContent = "Выбери части фразы внизу";
+    for (const button of pool.children) button.disabled = chosen.includes(Number(button.dataset.tile));
+    clear.disabled = !chosen.length;
+    check.disabled = chosen.length !== tiles.length;
+  }
+
+  function markForReview() {
+    if (!game.missed.includes(id)) game.missed.push(id);
+  }
+
+  clear.onclick = () => {
+    chosen.length = 0;
+    render();
+    pool.firstElementChild.focus();
+  };
+  hint.onclick = () => {
+    const {length, parts} = bestMatch();
+    if (length === tiles.length) {
+      note.textContent = "Нажми «Проверить».";
+      return;
+    }
+    markForReview();
+    const index = bank.find(i => tiles[i] === parts[length] && !chosen.slice(0, length).includes(i));
+    if (chosen.includes(index)) chosen.splice(chosen.indexOf(index), 1);
+    chosen.splice(length, 0, index);
+    render(`Часть № ${length + 1} на месте.`);
+    answer.children[length].classList.add("suggested");
+  };
+  check.onclick = () => {
+    const {length} = bestMatch();
+    if (length < tiles.length) {
+      game.mistakes++;
+      markForReview();
+      playTone(false);
+      render(`Проверь порядок, начиная с части № ${length + 1}.`);
+      note.className = "negative";
+      answer.children[length].classList.add("misplaced");
+      return;
+    }
+    game.done.push(id);
+    playTone(true);
+    render();
+    refreshSteps();
+  };
+  render();
 }
 
 const byId = id => document.getElementById(id);
@@ -2676,10 +2928,6 @@ delete state.learned;
 delete state.learnedPhrases;
 delete state.learnedLessons;
 const lessonWords = lessons.map(lesson => lesson.words);
-const modes = {
-  pair: "Перевод", chain: "Синонимы", sentence: "Предложения",
-  description: "По описанию", combination: "Словосочетания",
-};
 const search = document.querySelector(".search input");
 state.lessons ??= {};
 // The train lesson inherited the storage keys of the first word block.
@@ -2689,7 +2937,7 @@ if (state.lastLesson == null && state.block === 0 && state.games[state.mode + "-
 }
 // Earlier releases opened the vocabulary automatically before the first exercise.
 for (const record of Object.values(state.lessons)) record.studied ??= true;
-const matchingModes = Object.keys(modes);
+const practiceModes = ["pair", "combination", "description", "sentence", "assemble"];
 let filter = "all";
 let catalogScroll = 0;
 function save() {
@@ -2719,7 +2967,7 @@ function passed(index, mode, id) {
 }
 
 function mastered(index) {
-  return lessonWords[index].filter((_, id) => matchingModes.every(mode => passed(index, mode, id))).length;
+  return lessonWords[index].filter((_, id) => practiceModes.every(mode => passed(index, mode, id))).length;
 }
 
 // Only insert a break opportunity in vocabulary from the bundled course.
@@ -2737,16 +2985,16 @@ function expressionBadge(info) {
 }
 
 function vocabulary(index) {
-  const scores = Object.entries(modes).map(([mode, name]) => {
+  const scores = practiceModes.map(mode => {
     const count = state.games[gameKey(index, mode)]?.done.length ?? 0;
-    return `<li>${name}<b>${count}/10</b></li>`;
+    return `<li>${stages[mode]}<b>${count}/10</b></li>`;
   }).join("");
-  const rows = lessonWords[index].map(([word, synonym, translation, , , info], id) => {
-    const marks = matchingModes.map(mode => passed(index, mode, id)
+  const rows = lessonWords[index].map(([word, , translation, , , info], id) => {
+    const marks = practiceModes.map(mode => passed(index, mode, id)
       ? '<td class="passed" aria-label="Пройдено">✓</td>'
       : '<td aria-label="Осталось пройти">—</td>');
     return `<tr><th scope="row" lang="en">${word}${soundLabel(info.sound)}${expressionBadge(info)}</th><td>${translation}</td>
-      <td lang="en">${synonym}${soundLabel(info.synonymSound)}</td>${marks.join("")}</tr>`;
+      ${marks.join("")}</tr>`;
   });
   showDialog(`Урок ${index + 1} · ${lessons[index].title}`, `
     <p>Закреплено ${mastered(index)} из 10. Для закрепления слова собери все пять галочек. Под словом дано примерное произношение кириллицей.</p>
@@ -2754,9 +3002,9 @@ function vocabulary(index) {
       <summary>Прогресс по режимам</summary>
       <ul>${scores}</ul>
     </details>
-    <table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th>
-    <th>П</th><th>С</th><th>Ф</th><th>О</th><th>К</th></tr></thead><tbody>${rows.join("")}</tbody></table>
-    <p>П — перевод · С — синонимы · Ф — предложения · О — по описанию · К — словосочетания</p>
+    <table><thead><tr><th>Слово</th><th>Перевод</th>
+    <th>П</th><th>К</th><th>О</th><th>Пр</th><th>Ф</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <p>П — перевод · К — словосочетания · О — по описанию · Пр — предложения · Ф — собери фразу</p>
     <p>Повторение сохраняет галочки.</p>
     <button class="primary" id="closeTable">Закрыть</button>`);
   byId("closeTable").onclick = () => dialog.close();
@@ -2844,8 +3092,7 @@ function sentenceAnswer(sentence, word) {
 function showTranslations() {
   const sentenceMode = state.mode === "sentence";
   const rows = game.order[1].filter(id => visibleIds.includes(id)).map(id => {
-    const [word, synonym, ru, sentence, description, info] = lessonWords[state.block][id];
-    if (state.mode === "chain") return `<li><b lang="en">${word} · ${synonym}</b>${soundLabel(info.sound + " · " + info.synonymSound)}${ru}</li>`;
+    const [word, , ru, sentence, description, info] = lessonWords[state.block][id];
     if (state.mode === "combination") {
       const combination = info.combination.replace("___", word);
       return `<li><b lang="en">${combination}</b><br>${info.meaning}</li>`;
@@ -2865,7 +3112,6 @@ function createColumn(field, index) {
   const title = state.mode === "combination" ? (field === 5 ? "Сочетание" : "Слово")
     : state.mode === "description" ? (field === 4 ? "Описание" : "Слово")
     : state.mode === "sentence" ? (field === 3 ? "Предложение" : "Слово")
-    : state.mode === "chain" ? ["Word", "Synonym"][field]
     : lang === "ru" ? "Русский" : "Английский";
   column.innerHTML = `<h2><svg class="flag" aria-hidden="true"><use href="#${lang}"/></svg>${title}</h2>`;
   const cards = [];
@@ -2885,9 +3131,6 @@ function createColumn(field, index) {
       const blank = document.createElement("strong");
       blank.textContent = "___";
       label.replaceChildren(before, blank, after);
-    }
-    if (state.mode === "chain") {
-      label.insertAdjacentHTML("beforeend", soundLabel(field === 0 ? row[5].sound : row[5].synonymSound));
     }
     card.append(label);
     card.classList.toggle("long", word.length > 10);
@@ -2922,11 +3165,10 @@ function openGame(restart = false) {
   game = state.games[key];
   save();
   byId("translations").hidden = state.mode === "pair";
-  byId("translations").querySelector("span").textContent = ["combination", "chain"].includes(state.mode) ? "Показать перевод" : "Показать переводы";
+  byId("translations").querySelector("span").textContent = state.mode === "combination" ? "Показать перевод" : "Показать переводы";
   board.classList.toggle("combination", state.mode === "combination");
   board.classList.toggle("description", state.mode === "description" || state.mode === "combination");
   board.classList.toggle("sentence", ["sentence", "description", "combination"].includes(state.mode));
-  board.classList.toggle("synonyms", state.mode === "chain");
   const next = nextStage(state.mode);
   byId("nextStage").textContent = "Продолжить · " + stages[next];
   byId("nextStage").onclick = () => goToStage(next);
@@ -2947,7 +3189,7 @@ function renderRound() {
     ? `Раунд ${game.done.length < 5 ? 1 : 2} из 2`
     : "Один раунд";
   board.replaceChildren(lines);
-  const fields = {pair: [2, 0], chain: [0, 1], sentence: [0, 3], description: [0, 4], combination: [0, 5]};
+  const fields = {pair: [2, 0], sentence: [0, 3], description: [0, 4], combination: [0, 5]};
   columns = fields[state.mode].map(createColumn);
   update();
 }
@@ -2977,6 +3219,12 @@ function drawLines() {
   }
 }
 
+function updateMeter() {
+  const count = game.done.length;
+  byId("count").innerHTML = `${count} <span>/ 10</span>`;
+  [...meter.children].forEach((bar, i) => bar.classList.toggle("filled", i < count));
+}
+
 function update() {
   if (state.mode === "combination" || state.mode === "sentence") {
     for (const id of visibleIds) {
@@ -2986,9 +3234,7 @@ function update() {
         ? sentenceAnswer(sentence, word) : word;
     }
   }
-  const count = game.done.length;
-  byId("count").innerHTML = `${count} <span>/ 10</span>`;
-  [...meter.children].forEach((bar, i) => bar.classList.toggle("filled", i < count));
+  updateMeter();
   columns.forEach(cards => {
     cards.forEach((card, id) => {
       card.classList.toggle("done", game.done.includes(id));
@@ -3267,31 +3513,35 @@ document.querySelectorAll("[data-filter]").forEach(button => {
 });
 
 function retry() {
-  openGame(true);
+  if (state.mode === "assemble") openAssembly(true);
+  else openGame(true);
   refreshSteps();
   window.scrollTo(0, 0);
 }
 
 function finish() {
   const missed = game.missed ?? [];
-  const next = byId("nextStage").textContent;
-  byId("nextStage").hidden = false;
-  byId("practiceMissed").hidden = !missed.length;
+  const building = state.mode === "assemble";
+  const next = nextStage(state.mode);
+  if (!building) {
+    byId("nextStage").hidden = false;
+    byId("practiceMissed").hidden = !missed.length;
+  }
   const rows = lessonWords[state.block];
   showDialog("Упражнение пройдено!", `
     <img class="celebrate" src="${document.querySelector(".buddy").src}" alt="">
-    <p class="result-mode">${modes[state.mode]} · 10 из 10</p>
-    <p>${game.unknownMisses ? "" : `С первой попытки — <b>${10 - missed.length} из 10</b>. `}Ошибок — ${game.mistakes}.</p>
+    <p class="result-mode">${stages[state.mode]} · 10 из 10</p>
+    <p>${game.unknownMisses ? "" : `${building ? "Без ошибок и подсказок" : "С первой попытки"} — <b>${10 - missed.length} из 10</b>. `}Ошибок — ${game.mistakes}.</p>
     ${missed.length ? `
       <p class="review-list" lang="en">${missed.map(id => rows[id][0]).join(" · ")}</p>
-      <button class="secondary" id="reviewErrors">Разобрать ошибки (${missed.length})</button>` : ""}
-    <button class="primary" id="advance">${next}</button>
+      <button class="secondary" id="reviewErrors">${building ? "Повторить слова" : "Разобрать ошибки"} (${missed.length})</button>` : ""}
+    <button class="primary" id="advance">Продолжить · ${stages[next]}</button>
     <button class="secondary" id="retry">Повторить упражнение</button>`);
   if (missed.length) byId("reviewErrors").onclick = () => reviewWords(missed, finish);
   byId("retry").onclick = retry;
   byId("advance").onclick = () => {
     dialog.close();
-    byId("nextStage").click();
+    goToStage(next);
   };
 }
 
@@ -3369,11 +3619,11 @@ byId("helpButton").onclick = () => {
   <p>Девять этапов вносят равный вклад в процент урока. Частичные ответы тоже учитываются. Галочки сохраняются при повторении. «Выучено» появится автоматически после всех девяти этапов урока.</p>
   <p><b>По 5 или по 10 слов.</b> Выбери над карточками два раунда по пять слов или один раунд из десяти. После первой пятёрки автоматически появится вторая. При смене формата готовые пары сохранятся.</p>
   <p><b>Перевод.</b> Нажми на слово или выражение по-русски, затем выбери английский перевод. Можно и наоборот.</p>
-  <p><b>Синонимы.</b> Найди синоним или короткое объяснение на английском. Под словами дано примерное произношение кириллицей. Если трудно, нажми «Показать перевод».</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
   <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для выражения определи, в какой ситуации его используют.</p>
   <p><b>Словосочетания.</b> Подбери пропущенное слово. Кнопка «Показать перевод» откроет сочетания текущего раунда с переводами.</p>
-  <p><b>Закрепление.</b> Найди верные пары для каждого слова во всех пяти упражнениях. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
+  <p><b>Собери фразу.</b> Выбирай части по порядку. Нажми на часть ответа, чтобы убрать её. Подсказка ставит на место одну часть. Слова из заданий с подсказками или ошибками можно повторить в конце.</p>
+  <p><b>Закрепление.</b> Пройди все пять упражнений для каждого слова. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
   <p>В каждом уроке 10 слов, 9 слов и одно выражение или 8 слов и два выражения. В испытании вводи выражения целиком. В истории пунктиром подчёркнуты выражения из прошлых уроков. Нажми, чтобы вспомнить перевод. На результат текущего урока они не влияют. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>
@@ -3467,7 +3717,7 @@ function openExam(restart = false) {
     const firstTry = 10 - missed.length;
     const stars = firstTry >= 9 ? 3 : firstTry >= 6 ? 2 : 1;
     const practice = new Set(missed);
-    for (const mode of Object.keys(modes)) {
+    for (const mode of practiceModes) {
       const attempt = state.games[gameKey(state.block, mode)];
       for (const id of attempt?.missed ?? []) practice.add(id);
     }

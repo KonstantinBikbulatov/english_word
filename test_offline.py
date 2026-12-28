@@ -63,10 +63,73 @@ def verify_vocabulary(page):
             assert len({row[column] for row in rows}) == 10
 
 
+def verify_assembly(page, index):
+    expect(page.locator("#activityTitle")).to_have_text("Собери фразу")
+    expect(page.locator("#stepLabel")).to_contain_text("Шаг 7 из 9")
+    expect(page.locator("#matching")).to_be_hidden()
+    expect(page.locator('[data-stage="dialogue"]')).to_have_attribute("aria-disabled", "true")
+    for i in range(10):
+        if i == 0 and index == 0:
+            page.locator("#phraseBank button").first.click()
+            draft = page.evaluate("game.draft")
+            page.reload()
+            assert page.evaluate("game.draft") == draft
+            expect(page.locator("#phraseCheck")).to_be_disabled()
+            page.locator("#phraseAnswer button").click()
+            expect(page.locator("#phraseBank :disabled")).to_have_count(0)
+            page.evaluate("""() => {
+              for (const button of byId('phraseBank').children) button.click();
+            }""")
+            page.locator("#phraseCheck").click()
+            expect(page.locator("#phraseAnswer .misplaced")).to_have_count(1)
+            expect(page.locator("#count")).to_have_text("0 / 10")
+            page.locator("#phraseClear").click()
+            page.locator("#phraseHint").click()
+            expect(page.locator("#phraseAnswer .suggested")).to_have_count(1)
+            assert page.evaluate("game.draft.chosen") == [0]
+            page.locator("#phraseClear").click()
+        expected = page.evaluate("""() => {
+          const word = lessonWords[state.block][game.draft.id][0];
+          const [prompt, ...answers] = phraseTasks[word];
+          const tiles = answers[0].split('|').map(phraseTile);
+          if (tiles.length < 5 || tiles.length > 7 || !answers[0].toLowerCase().replaceAll('|',' ').includes(word)
+              || byId('phrasePrompt').textContent !== prompt) throw Error(word);
+          const bank = [...byId('phraseBank').children];
+          for (const answer of answers) {
+            const parts = answer.split('|').map(phraseTile);
+            if (bank.every((b,i) => b.textContent === parts[i]) ||
+                [...parts].sort().join('|') !== [...tiles].sort().join('|')) throw Error(answer);
+          }
+          const answer = answers.at(-1);
+          for (const part of answer.split('|').map(phraseTile)) {
+            bank.find(b => !b.disabled && b.textContent === part).click();
+          }
+          byId('phraseCheck').click();
+          return answer.replaceAll('|',' ');
+        }""")
+        if i == 0 and index == 0:
+            page.reload()
+        expect(page.locator("#phraseAnswer strong")).to_have_text(expected)
+        expect(page.locator("#count")).to_have_text(f"{i + 1} / 10")
+        page.locator("#phraseCheck").click()
+    assert sorted(page.evaluate("game.done")) == list(range(10))
+    expect(page.locator('[data-stage="dialogue"]')).to_have_attribute("aria-disabled", "false")
+    expect(page.locator("#details")).to_contain_text("9 из 10" if index == 0 else "10 из 10")
+    if index == 0:
+        expect(page.locator("#reviewErrors")).to_contain_text("(1)")
+        page.locator("#retry").click()
+        expect(page.locator("#count")).to_have_text("0 / 10")
+        assert page.evaluate("mastered(state.block)") == 10
+        page.locator("#openSheet").click()
+        page.locator('[data-stage="dialogue"]').click()
+    else:
+        page.locator("#advance").click()
+
+
 def verify_lesson(page, index):
     page.locator(f'[data-block="{index}"]').click()
     expect(page.locator("#wordList tbody th .sound")).to_have_count(10)
-    expect(page.locator("#wordList tbody td .sound")).to_have_count(10)
+    expect(page.locator("#wordList thead th")).to_have_count(2)
     expect(page.locator("#learned")).to_be_hidden()
     expect(page.locator("#stepLabel")).to_have_text("Шаг 1 из 9 · 0%")
     if index == 0:
@@ -82,6 +145,8 @@ def verify_lesson(page, index):
             expect(target.locator("..").locator(".expression-badge")).to_have_text(row[5]["expressionType"])
         target.click()
         expect(page.locator(".sample-row")).to_contain_text(row[0], ignore_case=True)
+        expect(page.locator(".sample-row .related")).to_contain_text(row[1])
+        expect(page.locator(".sample-row .sound")).to_have_text(row[5]["synonymSound"])
         target.click()
     page.locator("#wordScores").click()
     expect(page.locator("#details .expression-badge")).to_have_count(len(expressions))
@@ -93,7 +158,7 @@ def verify_lesson(page, index):
     if index == 3:
         page.locator('#roundSize [data-size="10"]').click()
     expect(page.locator('#roundSize [aria-pressed="true"]')).to_have_text(f"По {size} слов")
-    for mode in ["pair", "combination", "sentence", "chain", "description"]:
+    for mode in ["pair", "combination", "description", "sentence"]:
         assert page.evaluate("state.mode") == mode
         seen = set()
         for n in range(10 // size):
@@ -105,11 +170,7 @@ def verify_lesson(page, index):
             )
             assert len(ids) == size and seen.isdisjoint(ids)
             seen.update(ids)
-            if mode == "chain":
-                expect(page.locator("#board .column")).to_have_count(2)
-                expect(page.locator("#board .card[lang=ru]")).to_have_count(0)
-                expect(page.locator("#board .card .sound")).to_have_count(2 * size)
-            if mode in ("sentence", "description", "combination", "chain"):
+            if mode != "pair":
                 page.locator("#translations").click()
                 expect(page.locator(".examples li")).to_have_count(size)
                 page.locator("#dismiss").click()
@@ -162,6 +223,7 @@ def verify_lesson(page, index):
             page.locator("#storyContinue").click()
             expect(page.locator("#stepLabel")).to_have_text("Шаг 4 из 9 · 33%")
 
+    verify_assembly(page, index)
     expect(page.locator("#activityTitle")).to_have_text("Диалог")
     turns = page.evaluate("lessons[state.block].dialogue")
     for row in expressions:
@@ -238,7 +300,7 @@ def verify_switching(context, url, errors):
     page.reload()
     expect(page.locator("#stagePanel")).to_be_hidden()
     page.locator("#fold").click()
-    locked = page.locator('[data-stage="chain"]')
+    locked = page.locator('[data-stage="assemble"]')
     expect(locked).to_have_attribute("aria-disabled", "true")
     locked.dispatch_event("click")
     expect(page.locator("#lockHint")).to_contain_text("Предложения")
@@ -284,33 +346,28 @@ def verify_switching(context, url, errors):
     page.locator("#freeMode").check()
     page.locator("#dismiss").click()
     locked.click()
-    expect(page.locator("#activityTitle")).to_have_text("Синонимы")
-    expect(page.locator("#board .column")).to_have_count(2)
+    expect(page.locator("#activityTitle")).to_have_text("Собери фразу")
+    expect(page.locator("#phraseBank")).to_be_visible()
     page.locator("#helpButton").click()
     page.locator("#freeMode").uncheck()
     expect(page.locator("#activityTitle")).to_have_text("История")
 
-    # Earlier versions recorded just the English part of a chain as partial.
+    # Old synonym scores do not count as sentence building. Keep access and other scores.
     page.evaluate("""() => {
-      const attempt = state.games["chain-0"];
-      attempt.done = [0];
-      attempt.partial = [1];
-      attempt.mistakes = 2;
-      delete attempt.missed;
-      delete state.lessons[0].unlocked;
-      state.lessons[0].stage = "chain";
+      delete state.assemblyIntroduced;
+      delete state.games["assemble-0"];
+      state.games["chain-0"] = {...newGame(), done:[0,1,2,3,4,5,6,7,8,9]};
+      Object.assign(progress(), {stage:"chain", mode:"chain", unlocked:5});
+      state.mode = "chain";
       save();
     }""")
     for _ in range(2):
         page.reload()
-        expect(page.locator("#activityTitle")).to_have_text("Синонимы")
-        expect(page.locator("#count")).to_have_text("2 / 10")
-        expect(page.locator("#lines path")).to_have_count(2)
-    for word in range(2, 10):
-        card(word, 0).click()
-        card(word, 1).click()
-    expect(page.locator("#details")).to_contain_text("Ошибок — 2")
-    expect(page.locator("#details")).not_to_contain_text("С первой попытки")
+        expect(page.locator("#activityTitle")).to_have_text("Собери фразу")
+        expect(page.locator("#count")).to_have_text("0 / 10")
+        assert page.evaluate("stageScores(0).pair") == 1
+        assert page.evaluate("progress().unlocked") == 6
+        assert not page.evaluate("isLearned(0)")
     page.close()
 
 
@@ -377,7 +434,7 @@ def verify_completion(context, url, errors):
       for (const [index, word, id] of [[2, 'option', 7], [4, 'because of', 9]]) {
         state.wordLists[index][id] = word;
         const done = Array.from({length:10}, (_, i) => i);
-        state.games[gameKey(index, 'chain')] = {...newGame(), done};
+        state.games[gameKey(index, 'sentence')] = {...newGame(), done};
         state.lessons[index] = {examPassed:true, unlocked:8, exam:{queue:[], done, missed:[id]}};
       }
       save();
@@ -387,7 +444,7 @@ def verify_completion(context, url, errors):
         for index, slot in [(2, 7), (4, 9)]:
             assert page.evaluate("i => state.lessons[i].exam.queue", index) == [slot]
             assert page.evaluate("i => state.lessons[i].exam.missed", index) == []
-            assert page.evaluate("i => state.games[gameKey(i, 'chain')].done", index) == [
+            assert page.evaluate("i => state.games[gameKey(i, 'sentence')].done", index) == [
                 n for n in range(10) if n != slot]
     for fragment in ("#phrases", "#phrases-3"):
         page.goto(url + fragment)

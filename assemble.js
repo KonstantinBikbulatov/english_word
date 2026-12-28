@@ -1,0 +1,215 @@
+// Each entry uses the lesson headword as its key. Alternative answers must use
+// the same tiles, including repetitions. Only the finished phrase shows punctuation.
+const phraseTasks = {
+  platform: ["С какой платформы отправляется наш поезд?", "Which|platform|does|our train|leave from?"],
+  carriage: ["Как мне найти шестой вагон?", "How|can|I|find|carriage|six?"],
+  embarrassed: ["Мне было неловко из-за своей ошибки.", "I|felt|embarrassed|about|my mistake."],
+  hesitate: ["Не стесняйтесь попросить о помощи.", "Don’t|hesitate|to ask|for|help."],
+  misunderstanding: ["Думаю, произошло недоразумение.", "I|think|there’s|been|a misunderstanding."],
+  interrupt: ["Простите, что перебиваю ваш разговор.", "I’m|sorry|to|interrupt|your conversation."],
+  announcement: ["Вы слышали объявление о нашем поезде?", "Did|you|hear|the announcement|about|our train?"],
+  protect: ["Этот чехол защитит мой ноутбук от царапин.", "This case|will|protect|my laptop|from|scratches."],
+  accidentally: ["Я случайно сел не на то место.", "I|accidentally|sat|in|the wrong seat.", "I|sat|in|the wrong seat|accidentally.", "Accidentally,|I|sat|in|the wrong seat."],
+  "according to": ["Согласно моему билету, я в вагоне B.", "According to|my ticket,|I’m|in|carriage B.", "I’m|in|carriage B|according to|my ticket."],
+
+  reclaim: ["Где я могу получить свой багаж?", "Where|can|I|reclaim|my luggage?"],
+  alike: ["Эти два чемодана выглядят очень похоже.", "These|two|suitcases|look|very|much|alike."],
+  recognise: ["Я узнаю свою сумку по красной ленте.", "I|recognise|my bag|by|the red ribbon."],
+  attach: ["Можете прикрепить эту бирку к моей сумке?", "Could|you|attach|this tag|to|my bag?"],
+  destination: ["Какой у вас конечный пункт назначения?", "What|is|your|final|destination?"],
+  "instead of": ["Я взял вашу сумку вместо своей.", "I|took|your bag|instead of|mine.", "Instead of|mine,|I|took|your bag."],
+  concerned: ["Я начинаю беспокоиться о своём чемодане.", "I’m|getting|concerned|about|my suitcase."],
+  terminal: ["Из какого терминала вы вылетели?", "Which|terminal|did|you|fly from?"],
+  grab: ["Поможешь мне схватить эту сумку?", "Can|you|help me|grab|that bag?"],
+  confirm: ["Можете подтвердить номер вашего рейса?", "Could|you|confirm|your flight|number?"],
+
+  queue: ["Это конец очереди?", "Is|this|the end|of|the queue?"],
+  flavour: ["Какой вкус тебе больше всего нравится?", "Which|flavour|do|you|like|best?"],
+  bitter: ["Этот кофе для меня слишком горький.", "This coffee|is|too|bitter|for me.", "For me,|this coffee|is|too|bitter."],
+  recommend: ["Можете посоветовать что-нибудь без сахара?", "Can|you|recommend|something|without|sugar?"],
+  mild: ["Мне нравится мягкий вкус этого кофе.", "I|like|the mild|taste|of|this coffee."],
+  meanwhile: ["Тем временем я найду нам столик.", "Meanwhile,|I’ll|find|us|a table.", "I’ll|find|us|a table|meanwhile."],
+  charge: ["Вы берёте дополнительную плату за овсяное молоко?", "Do|you|charge|extra|for|oat milk?"],
+  "next door": ["Мой друг работает в магазине по соседству.", "My friend|works|in|the shop|next door.", "My friend|works|next door|in|the shop."],
+  bakery: ["Из какой пекарни эти булочки?", "Which|bakery|are|these rolls|from?"],
+  discount: ["У вас есть скидка для студентов?", "Do|you|offer|a discount|for|students?"],
+
+  forecast: ["Что в прогнозе погоды на сегодня?", "What|does|the weather|forecast|say|for today?"],
+  lightning: ["Ты видел ту вспышку молнии?", "Did|you|see|that flash|of|lightning?"],
+  shelter: ["Давай найдём укрытие от дождя.", "Let’s|find|shelter|from|the rain."],
+  damp: ["Рукава моей куртки всё ещё влажные.", "The sleeves|of|my jacket|are|still|damp."],
+  despite: ["Несмотря на дождь, мы пошли домой пешком.", "Despite|the rain,|we|walked|home.", "We|walked|home|despite|the rain."],
+  promise: ["Обещаю вернуть ваш зонт.", "I|promise|to return|your|umbrella."],
+  librarian: ["Библиотекарь одолжила мне свой зонт.", "The librarian|lent|me|her|umbrella."],
+  narrow: ["Эта дорожка слишком узкая для нас двоих.", "This path|is|too|narrow|for both|of us."],
+  slip: ["На мокрых ступеньках легко поскользнуться.", "It’s|easy|to|slip|on|wet steps.", "On|wet steps,|it’s|easy|to|slip."],
+  thankful: ["Я так благодарен за вашу помощь.", "I’m|so|thankful|for|your help."],
+
+  sleeve: ["Левый рукав немного длиннее.", "The left|sleeve|is|a little|longer."],
+  proof: ["Вам нужно подтверждение покупки?", "Do|you|need|proof|of|purchase?"],
+  cotton: ["Эта рубашка из чистого хлопка?", "Is|this shirt|made|of|pure|cotton?"],
+  fit: ["Эта рубашка мне не по размеру.", "This|shirt|doesn’t|fit|me."],
+  exchange: ["Можно обменять её на размер поменьше?", "Can|I|exchange|it|for|a smaller size?"],
+  refund: ["Я хотел бы получить полный возврат денег.", "I’d|like|to get|a full|refund."],
+  available: ["Эта куртка есть в синем цвете?", "Is|this|jacket|available|in blue?"],
+  plain: ["Мне больше нравятся однотонные рубашки, чем полосатые.", "I|prefer|plain|shirts|to|striped ones."],
+  pattern: ["Мне нравится узор на этой рубашке.", "I|like|the pattern|on|this shirt."],
+  decision: ["Мне нужно время, чтобы принять решение.", "I|need|time|to make|a decision."],
+
+  cancel: ["Почему вы отменили мой рейс?", "Why|did|you|cancel|my flight?"],
+  reservation: ["У меня бронь на имя Браун.", "I|have|a reservation|under|the name|Brown."],
+  vacancy: ["У вас есть свободный номер на сегодня?", "Do|you|have|a vacancy|for tonight?"],
+  otherwise: ["Поторопимся, иначе мы опоздаем на поезд.", "Let’s|hurry.|Otherwise,|we’ll|miss|the train."],
+  overnight: ["Можно оставить здесь сумки на ночь?", "Can|we|leave|our bags|here|overnight?", "Can|we|leave|our bags|overnight|here?"],
+  request: ["Можно попросить номер потише?", "Can|I|request|a quieter|room?"],
+  reception: ["Я оставил ключ на стойке регистрации.", "I|left|my key|at|reception.", "At|reception,|I|left|my key."],
+  luggage: ["Вам помочь с багажом?", "Can|I|help you|with|your luggage?"],
+  departure: ["В какое время мы отправляемся?", "What|is|our|departure|time?"],
+  arrange: ["Можете организовать для нас такси?", "Could|you|arrange|a taxi|for us?"],
+};
+
+function phraseTile(part) {
+  const text = part.replace(/[,.!?]+$/, "");
+  return /^(I([’']|$)|Brown$)/.test(text) ? text : text[0].toLowerCase() + text.slice(1);
+}
+
+function openAssembly(restart = false) {
+  dialog.close();
+  const key = gameKey(state.block, "assemble");
+  if (restart || !state.games[key]) state.games[key] = newGame(state.games[key]);
+  game = state.games[key];
+  byId("assemble").hidden = false;
+  showPhrase();
+}
+
+function showPhrase() {
+  const panel = byId("assemble");
+  const id = game.draft?.id ?? game.order[0].find(i => !game.done.includes(i));
+  const word = lessonWords[state.block][id][0];
+  const [prompt, ...answers] = phraseTasks[word];
+  const variants = answers.map(answer => answer.split("|").map(phraseTile));
+  const tiles = variants[0];
+  // Store indices rather than words so an identical tile can occur twice.
+  if (!game.draft) {
+    const bank = shuffle(tiles.map((_, index) => index));
+    while (variants.some(parts => parts.every((part, i) => part === tiles[bank[i]]))) {
+      bank.push(bank.shift());
+    }
+    game.draft = {id, bank, chosen: []};
+  }
+  const {bank, chosen} = game.draft;
+  panel.innerHTML = `
+    <h3 id="phrasePrompt" tabindex="-1"></h3>
+    <div class="phrase-label">Твой ответ <button id="phraseClear">Очистить</button></div>
+    <div id="phraseAnswer" class="tiles" role="group" aria-label="Твой ответ"></div>
+    <div id="phraseNote" role="status"></div>
+    <div id="phraseBank" class="tiles" role="group" aria-label="Части фразы"></div>
+    <div class="phrase-actions">
+      <button id="phraseHint" class="secondary">Подсказка</button>
+      <button id="phraseCheck" class="primary">Проверить</button>
+    </div>`;
+  byId("phrasePrompt").textContent = prompt;
+  const answer = byId("phraseAnswer");
+  const pool = byId("phraseBank");
+  const note = byId("phraseNote");
+  const check = byId("phraseCheck");
+  const hint = byId("phraseHint");
+  const clear = byId("phraseClear");
+
+  function tile(index, remove) {
+    const button = document.createElement("button");
+    button.textContent = tiles[index];
+    button.lang = "en";
+    button.dataset.tile = index;
+    button.title = remove ? "Вернуть в набор" : "Добавить в ответ";
+    button.onclick = event => {
+      if (remove) chosen.splice(chosen.indexOf(index), 1);
+      else chosen.push(index);
+      render();
+      if (!event.detail) (pool.querySelector(":enabled") ?? check).focus();
+    };
+    return button;
+  }
+  for (const index of bank) pool.append(tile(index, false));
+
+  // Follow the longest valid beginning, including alternative word orders.
+  function bestMatch() {
+    let best = {length: -1};
+    variants.forEach((parts, index) => {
+      let length = 0;
+      while (length < chosen.length && tiles[chosen[length]] === parts[length]) length++;
+      if (length > best.length) best = {length, parts, index};
+    });
+    return best;
+  }
+
+  function render(message = "") {
+    save();
+    updateMeter();
+    const done = game.done.includes(id);
+    answer.classList.toggle("correct", done);
+    note.className = "";
+    note.textContent = message;
+    pool.hidden = hint.hidden = clear.hidden = done;
+    if (done) {
+      answer.innerHTML = `<strong lang="en">${answers[bestMatch().index].replaceAll("|", " ")}</strong>`;
+      note.className = "positive";
+      note.textContent = "Верно!";
+      check.disabled = false;
+      check.textContent = game.done.length === 10 ? "Итоги" : "Следующая фраза";
+      check.onclick = () => {
+        if (game.done.length === 10) return finish();
+        delete game.draft;
+        showPhrase();
+        byId("phrasePrompt").focus({preventScroll: true});
+        byId("activityTitle").scrollIntoView({block: "nearest"});
+      };
+      return;
+    }
+    answer.replaceChildren(...chosen.map(index => tile(index, true)));
+    if (!chosen.length) answer.textContent = "Выбери части фразы внизу";
+    for (const button of pool.children) button.disabled = chosen.includes(Number(button.dataset.tile));
+    clear.disabled = !chosen.length;
+    check.disabled = chosen.length !== tiles.length;
+  }
+
+  function markForReview() {
+    if (!game.missed.includes(id)) game.missed.push(id);
+  }
+
+  clear.onclick = () => {
+    chosen.length = 0;
+    render();
+    pool.firstElementChild.focus();
+  };
+  hint.onclick = () => {
+    const {length, parts} = bestMatch();
+    if (length === tiles.length) {
+      note.textContent = "Нажми «Проверить».";
+      return;
+    }
+    markForReview();
+    const index = bank.find(i => tiles[i] === parts[length] && !chosen.slice(0, length).includes(i));
+    if (chosen.includes(index)) chosen.splice(chosen.indexOf(index), 1);
+    chosen.splice(length, 0, index);
+    render(`Часть № ${length + 1} на месте.`);
+    answer.children[length].classList.add("suggested");
+  };
+  check.onclick = () => {
+    const {length} = bestMatch();
+    if (length < tiles.length) {
+      game.mistakes++;
+      markForReview();
+      playTone(false);
+      render(`Проверь порядок, начиная с части № ${length + 1}.`);
+      note.className = "negative";
+      answer.children[length].classList.add("misplaced");
+      return;
+    }
+    game.done.push(id);
+    playTone(true);
+    render();
+    refreshSteps();
+  };
+  render();
+}

@@ -484,16 +484,14 @@ dialog:has(table) { width: min(760px, 96%); }
     border-top: 1px solid var(--border);
   }
   dialog tbody td, dialog tbody th { padding: 3px; border: 0; }
-  dialog tbody th { grid-column: 1 / 3; grid-row: span 2; }
-  dialog tbody td:nth-child(2), dialog tbody td:nth-child(3) { grid-column: 3 / 6; }
-  dialog tbody td:nth-child(3) { color: #686983; }
-  dialog tbody td:nth-child(3)::before { content: "≈ "; }
+  dialog tbody th { grid-column: 1 / 3; }
+  dialog tbody td:nth-child(2) { grid-column: 3 / 6; }
   dialog tbody td:nth-last-child(-n+5) { text-align: center; background: #f6f5ff; font-size: 12px; }
-  dialog tbody td:nth-child(4)::before { content: "П "; }
-  dialog tbody td:nth-child(5)::before { content: "С "; }
-  dialog tbody td:nth-child(6)::before { content: "Ф "; }
-  dialog tbody td:nth-child(7)::before { content: "О "; }
-  dialog tbody td:nth-child(8)::before { content: "К "; }
+  dialog tbody td:nth-child(3)::before { content: "П "; }
+  dialog tbody td:nth-child(4)::before { content: "К "; }
+  dialog tbody td:nth-child(5)::before { content: "О "; }
+  dialog tbody td:nth-child(6)::before { content: "Пр "; }
+  dialog tbody td:nth-child(7)::before { content: "Ф "; }
 }
 
 #translateStory { padding: 8px 12px; background: #f1edff; color: #6339d6; font-size: 14px; }
@@ -819,15 +817,13 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
 .lesson #board.sentence { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
 .lesson .sentence .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
 .lesson .sentence .card { height: auto; min-height: var(--height); padding-block: 9px; }
-#board.synonyms { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
-#board.synonyms .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
-#board.synonyms .card { height: auto; min-height: var(--height); padding-block: 6px; }
-#board.synonyms .sound { font-size: clamp(12px, .8em, 14px); line-height: 1.1; margin-top: 3px; }
 #wordList table { table-layout: fixed; font-size: 16px; }
 #wordList th, #wordList td { width: auto; color: var(--ink); padding: 9px; overflow-wrap: anywhere; }
 #wordList thead th { color: #6946ba; }
 #wordList th button { color: #6020be; font-size: 17px; font-weight: 950; text-align: left; }
 #wordList .sound { margin: 0; }
+#wordList .related { margin-top: 8px; font-size: .94em; }
+#wordList .related .sound { display: inline; }
 .expression-badge {
   display: inline-block;
   margin-top: 4px;
@@ -974,3 +970,34 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
 .stars span { color: #ded9f1; }
 .review-list { background: #f2eeff; color: #553196; border-radius: 12px; padding: 10px; font-weight: 850; overflow-wrap: anywhere; }
 #practiceMissed { margin: 0; }
+
+/* Sentence builder */
+#assemble { border-top: 1px solid var(--border); }
+#phrasePrompt { text-align: center; font-size: clamp(20px, 2.1vw, 26px); margin: 26px 0; outline: none; }
+.phrase-label { display: flex; align-items: center; justify-content: space-between; color: #655482; font-size: 15px; font-weight: 850; }
+#phraseClear { color: #7430cb; padding: 8px; }
+.tiles { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-content: center; }
+.tiles button { min-height: 46px; max-width: 100%; overflow-wrap: anywhere; padding: 8px 14px; border: 1.5px solid #d4bef7; font-size: 18px; background: white; box-shadow: 0 3px #e6d9fa; }
+#phraseAnswer { background: #f9f7ff; border: 2px dashed #d6c6f8; border-radius: 18px; min-height: 124px; padding: 12px; color: #6e6182; }
+#phraseAnswer button { color: #5821b3; background: #eee5ff; }
+#phraseAnswer .misplaced { color: #ae2545; background: #ffedf1; border-color: #ec9bb4; box-shadow: 0 3px #ffd3df; }
+#phraseAnswer.correct, #phraseAnswer .suggested { background: #e5fbf3; color: #007252; border: 2px solid #8cdcc2; box-shadow: none; }
+#phraseAnswer strong { font-size: 21px; text-align: center; }
+#phraseNote { text-align: center; font-weight: 800; color: #6737bd; min-height: 48px; padding: 12px 0; }
+#phraseNote.negative { color: #ac2850; }
+#phraseNote.positive { color: #007252; }
+#phraseBank button:disabled { color: transparent; background: #efecf7; border-color: transparent; box-shadow: none; opacity: 1; }
+@media (hover: hover) {
+  #assemble .tiles button:enabled:hover { border-color: var(--purple); }
+}
+.phrase-actions { margin: 26px auto 0; display: flex; max-width: 540px; gap: 12px; }
+.phrase-actions button { margin: 0; min-height: 50px; }
+#phraseHint { color: #6932c2; background: #f2edff; }
+@media (max-width: 650px) {
+  #phrasePrompt { margin: 18px 0 8px; }
+  #phraseAnswer { min-height: 120px; padding: 8px; }
+  .tiles { gap: 8px; }
+  .tiles button { min-height: 43px; padding: 7px 10px; font-size: 16px; }
+  .phrase-actions { gap: 8px; margin-top: 20px; }
+  .phrase-actions button { min-width: 0; font-size: 15px; }
+}
