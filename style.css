@@ -1033,3 +1033,32 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
   .daily-icon { width: 36px; height: 36px; }
   #startReview { grid-column: 1 / -1; width: 100%; }
 }
+
+/* Checkpoint at the end of the first catalog page */
+#meetingCheckpoint {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 14px clamp(12px, 2vw, 22px);
+  border: 1.5px solid #d8cbfc;
+  border-radius: 18px;
+  background: #f0e9ff;
+}
+.checkpoint-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: white; color: #7527c8; }
+.checkpoint-label { margin: 0; color: #6523b0; font-size: 13px; font-weight: 900; }
+#checkpointTitle { margin: 2px 0; font-size: clamp(18px, 2vw, 24px); font-weight: 950; }
+#checkpointStatus { margin: 3px 0 0; color: #645978; font-size: 15px; }
+#startCheckpoint { width: auto; margin: 0; padding-inline: 16px; }
+.checkpoint-context { padding: 12px 14px; border-radius: 12px; background: #f1eafd; color: var(--ink); }
+#checkpointPrompt { font-weight: 850; color: var(--ink); }
+.checkpoint-options button { justify-content: flex-start; text-align: left; padding-inline: 14px; }
+#checkpointRecall label { display: block; margin-bottom: 12px; font-weight: 900; color: #6523b0; }
+#checkpointRecall input { width: 100%; padding: 12px; border: 2px solid #d7cbf9; border-radius: 12px; color: var(--ink); font: inherit; }
+#checkpointRecall input:focus { outline-color: var(--purple); }
+@media (max-width: 650px) {
+  #meetingCheckpoint { grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+  .checkpoint-icon { width: 36px; height: 36px; }
+  #startCheckpoint { grid-column: 1 / -1; width: 100%; }
+}

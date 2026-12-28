@@ -13,6 +13,7 @@
   <script src="course.js" defer></script>
   <script src="assemble.js" defer></script>
   <script src="review.js" defer></script>
+  <script src="checkpoint.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -132,6 +133,15 @@
       </div>
       <div id="tiles"></div>
       <p id="empty" hidden></p>
+      <section id="meetingCheckpoint" aria-labelledby="checkpointTitle" hidden>
+        <span class="checkpoint-icon" aria-hidden="true"><svg class="icon"><use href="#book"/></svg></span>
+        <div>
+          <p class="checkpoint-label">Контрольная ситуация</p>
+          <h2 id="checkpointTitle">Успеть на встречу</h2>
+          <p id="checkpointStatus" role="status"></p>
+        </div>
+        <button id="startCheckpoint" class="primary" aria-haspopup="dialog" hidden>Начать</button>
+      </section>
       <div id="catalogPager" role="navigation" aria-label="Страницы каталога" hidden>
         <button id="catalogPrev" aria-label="Предыдущая страница"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
         <label for="catalogPage">Страница</label>

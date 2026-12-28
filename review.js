@@ -15,6 +15,12 @@ function scheduleLessonReview(index, due) {
   }
 }
 
+function moveReviewEarlier(word) {
+  const tomorrow = reviewDay() + 1;
+  const previous = state.reviewSchedule[word];
+  state.reviewSchedule[word] = {due: Math.min(previous?.due ?? tomorrow, tomorrow), step: 0};
+}
+
 function setupDailyReview() {
   if (!state.reviewSchedule) {
     state.reviewSchedule = {};

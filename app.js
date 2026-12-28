@@ -555,6 +555,7 @@ function renderCatalog() {
     save();
   }
   renderCatalogPager(pageCount);
+  renderCheckpoint(filter === "all" && !query && catalogPage === 1, completed);
   const tiles = byId("tiles");
   tiles.replaceChildren();
   const offset = (catalogPage - 1) * lessonsPerPage;
@@ -785,6 +786,7 @@ byId("helpButton").onclick = () => {
 
 setupCourse();
 setupDailyReview();
+byId("startCheckpoint").onclick = openCheckpoint;
 showSound();
 history.scrollRestoration = "manual";
 window.addEventListener("hashchange", showPage);
