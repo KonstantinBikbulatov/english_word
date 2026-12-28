@@ -1,13 +1,55 @@
 """Run with python3 test_offline.py after build.py. Requires Playwright and Chromium."""
+import csv
+import sys
 from pathlib import Path
 from shutil import which
 
 from playwright.sync_api import expect, sync_playwright
 
 
+# Verified against CEFR-J Wordlist 1.5, Yukio Tono, Tokyo University of Foreign
+# Studies (© Tono Laboratory). Pass the CSV path to recheck this offline snapshot.
+# https://github.com/openlanguageprofiles/olp-en-cefrj
+B1 = {
+    "noun": """platform carriage misunderstanding announcement apology destination
+        identity terminal queue flavour ingredient option bakery discount forecast
+        lightning shelter librarian sleeve proof cotton refund pattern decision
+        reservation vacancy reception luggage departure""",
+    "verb": """hesitate interrupt protect reclaim recognise attach grab confirm
+        recommend charge fold promise slip fit exchange cancel request arrange""",
+    "adjective": """embarrassed alike concerned bitter mild damp narrow thankful
+        available plain reasonable""",
+    "adverb": "accidentally overnight",
+}
+
+
+def verify_vocabulary(page):
+    targets = [(word, pos) for pos, words in B1.items() for word in words.split()]
+    if len(sys.argv) > 1:
+        with open(sys.argv[1], encoding="utf-8-sig") as source:
+            levels = {(word, row["pos"]): row["CEFR"] for row in csv.DictReader(source)
+                      for word in row["headword"].split("/")}
+        for pair in targets:
+            assert levels[pair] == "B1", pair
+    lessons = page.evaluate("lessonWords")
+    taught = [row[0].casefold() for rows in lessons for row in rows]
+    assert len(taught) == len(set(taught)) == 60
+    assert set(taught) == {word for word, _ in targets}
+    for rows in lessons + page.evaluate("phraseBlocks"):
+        assert len(rows) == 10
+        for word, synonym, ru, sentence, description, info in rows:
+            assert all([word, synonym, ru, description, info["sound"], info["synonymSound"]])
+            assert sentence.count("___") == info["combination"].count("___") == 1
+    for rows in lessons:
+        for column in (1, 2, 3, 4):
+            assert len({row[column] for row in rows}) == 10
+
+
 def verify_lesson(page, index):
     page.locator(f'[data-block="{index}"]').click()
-    expect(page.locator("#wordList tbody .sound")).to_have_count(10)
+    expect(page.locator("#wordList tbody th .sound")).to_have_count(10)
+    expect(page.locator("#wordList tbody td .sound")).to_have_count(10)
+    expect(page.locator("#learned")).to_be_hidden()
     expect(page.locator("#stepLabel")).to_have_text("Шаг 1 из 9 · 0%")
     if index == 0:
         page.reload()
@@ -36,7 +78,8 @@ def verify_lesson(page, index):
             seen.update(ids)
             if mode == "chain":
                 expect(page.locator("#board .column")).to_have_count(2)
-                expect(page.locator("#board [lang=ru]")).to_have_count(0)
+                expect(page.locator("#board .card[lang=ru]")).to_have_count(0)
+                expect(page.locator("#board .card .sound")).to_have_count(2 * size)
             if mode in ("sentence", "description", "combination", "chain"):
                 page.locator("#translations").click()
                 expect(page.locator(".examples li")).to_have_count(size)
@@ -106,7 +149,7 @@ def verify_lesson(page, index):
         word = (gaps if label.get_attribute("lang") == "en" else answers).pop(prompt)
         assert word not in seen
         seen.add(word)
-        page.locator("#answer").fill(word)
+        page.locator("#answer").fill({"flavour": "flavor", "recognise": "recognize"}.get(word, word))
         page.locator("#answer").press("Enter")
         if len(seen) < 10:
             page.locator("#continueExam").click()
@@ -128,7 +171,8 @@ def verify_lesson(page, index):
     page.locator('#sheet [data-stage="pair"]').click()
     expect(page.locator("#stepLabel")).to_have_text("Шаг 2 из 9 · 100%")
     page.locator("#allBlocks").click()
-    expect(page.locator('.tile .mark[aria-pressed="true"]')).to_have_count(index + 1)
+    expect(page.locator(".tile.learned .mark")).to_have_count(index + 1)
+    expect(page.locator("button.mark")).to_have_count(0)
     expect(page.locator(f'[data-block="{index}"] .tile-progress')).to_have_text("100%")
 
 
@@ -168,7 +212,11 @@ def verify_switching(context, url, errors):
     expect(page.locator(".card")).to_have_count(20)
     expect(page.locator("#count")).to_have_text("1 / 10")
     card(8, 1).drag_to(card(8, 0))
-    expect(page.locator("#lines .faded")).to_have_count(1)
+    expect(page.locator("#lines .matched")).to_have_count(2)
+    page.mouse.move(1, 1)
+    assert page.locator("#lines path").evaluate_all(
+        "paths => paths.every(p => getComputedStyle(p).opacity === '0.28')"
+    )
     card(9, 0).hover()
     expect(page.locator("#lines .highlight")).to_have_count(1)
     for word in range(8):
@@ -218,6 +266,74 @@ def verify_switching(context, url, errors):
     page.close()
 
 
+def verify_completion(context, url, errors):
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.evaluate("""() => {
+      localStorage.setItem(storageKey, JSON.stringify({
+        learnedLessons:[0], learnedPhrases:[0], freeMode:true, block:0,
+        games:{}, lastLesson:0, lessons:{0:{stage:"exam", studied:false, unlocked:0}}
+      }));
+    }""")
+    page.reload()
+    expect(page.locator(".tile.learned")).to_have_count(0)
+    page.locator('[data-filter="learned"]').click()
+    expect(page.locator("#empty")).to_contain_text("девять")
+    page.locator("#resume").click()
+    page.wait_for_selector("#answer")
+    page.evaluate("""() => {
+      for (let n=0; n<10; n++) {
+        byId("answer").value = lessonWords[0][progress().exam.queue[0]][0];
+        byId("recall").requestSubmit();
+        if (n<9) byId("continueExam").click();
+      }
+    }""")
+    expect(page.locator("#learned")).to_be_hidden()
+    expect(page.locator("#continueExam")).to_contain_text("Слова")
+    page.reload()
+    expect(page.locator("#learned")).to_be_hidden()
+    page.locator("#continueExam").click()
+    expect(page.locator("#wordList")).to_be_visible()
+    # Old train records matched 'improve' at 0 and 'protect' at 7. Only
+    # 'protect' is still a target. Requeue the replacements in the final.
+    page.evaluate("""() => {
+      state.games["pair-0"] = {...newGame(), done:[0,7], previous:[0,7], missed:[0]};
+      delete state.wordLists;
+      save();
+    }""")
+    for _ in range(2):
+        page.reload()
+        assert page.evaluate('state.games["pair-0"].done') == [7]
+        assert page.evaluate('state.games["pair-0"].previous') == [7]
+        assert page.evaluate('state.games["pair-0"].missed') == []
+        assert page.evaluate('progress().exam.done') == [7]
+        assert sorted(page.evaluate('progress().exam.queue')) == [0,1,2,3,4,5,6,8,9]
+        assert not page.evaluate("progress().examPassed")
+    page.goto(url + "#phrases")
+    expect(page.locator(".tile.learned")).to_have_count(0)
+    page.locator(".openBlock").first.click()
+    for n in range(5):
+        expect(page.locator("#learned")).to_be_hidden()
+        page.evaluate("""() => {
+          for (let id=0;id<10;id++) {
+            for (const col of columns) col[id].click();
+          }
+        }""")
+        if n<4:
+            page.locator("#advance").click()
+    page.locator("#dismiss").click()
+    expect(page.locator("#learned")).to_be_visible()
+    page.locator("#repeat").click()
+    page.reload()
+    expect(page.locator("#learned")).to_be_visible()
+    page.locator("#allBlocks").click()
+    page.locator('[data-filter="learned"]').click()
+    expect(page.locator(".tile")).to_have_count(1)
+    expect(page.locator(".tile-progress")).to_contain_text("5/5")
+    page.close()
+
+
 def main():
     url = "https://wordlink.invalid/WordLink.html"
     artifact = Path(__file__).with_name("WordLink.html")
@@ -235,6 +351,7 @@ def main():
         context = browser.new_context(offline=True)
         context.route("**/*", serve)
         verify_switching(context, url, errors)
+        verify_completion(context, url, errors)
         # Use a fresh storage partition for the mobile default.
         context.close()
         context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
@@ -242,6 +359,7 @@ def main():
         page = context.new_page()
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
+        verify_vocabulary(page)
         expect(page.locator(".tile")).to_have_count(6)
         for index in range(6):
             verify_lesson(page, index)

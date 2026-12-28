@@ -17,7 +17,7 @@ const hints = {
   combination: "Соедини слово с подходящим пропуском.",
   sentence: "Найди предложение для каждого слова.",
   description: "Подбери слово к каждому описанию.",
-  chain: "Найди пары английских слов с близким значением.",
+  chain: "Подбери к слову синоним или близкое по смыслу выражение.",
   dialogue: "Выбери подходящую реплику в ответ.",
   exam: "Переведи пять слов и заполни пять пропусков по памяти.",
 };
@@ -35,15 +35,54 @@ function stageScores(index) {
     dialogue: record.dialogueDone ? 1 : (record.turn ?? 0) / turns,
     exam: record.examPassed ? 1 : (record.exam?.done.length ?? 0) / 10,
   };
-  for (const mode of Object.keys(modes)) {
+  for (const mode of matchingModes) {
     scores[mode] = lessonWords[index].filter((_, id) => passed(index, mode, id)).length / 10;
   }
   return scores;
 }
 
+function lessonComplete(scores) {
+  return sequence.every(key => scores[key] === 1);
+}
+
 function lessonPercent(scores) {
   const total = sequence.reduce((sum, key) => sum + scores[key], 0);
   return Math.round(total / sequence.length * 100);
+}
+
+// Before this revision saves used only row numbers. The replacements stay
+// in the same slots, so shuffles and answers for retained words still apply.
+function migrateVocabulary() {
+  const oldLists = state.wordLists ?? [
+    wordBlocks[0].map(row => row[0]),
+    "collect similar notice label belong owner anxious check swap relief".split(" "),
+    "order regular instead recommend mild extra share slice local surprise".split(" "),
+    "forecast suddenly shelter borrow spare promise avoid narrow soaked grateful".split(" "),
+    "return receipt tight fit exchange refund available plain suit decision".split(" "),
+    "cancel reservation single rate include request quiet lift departure arrange".split(" "),
+  ];
+  state.wordLists = lessonWords.map(rows => rows.map(row => row[0]));
+  state.wordLists.forEach((words, index) => {
+    const same = id => oldLists[index]?.[id] === words[id];
+    if (words.every((_, id) => same(id))) return;
+    for (const mode of matchingModes) {
+      const attempt = state.games[gameKey(index, mode)];
+      if (!attempt) continue;
+      attempt.done = attempt.done.filter(same);
+      attempt.previous = attempt.previous?.filter(same);
+      if (attempt.missed.some(id => !same(id))) attempt.unknownMisses = true;
+      attempt.missed = attempt.missed.filter(same);
+    }
+    const record = state.lessons[index];
+    if (!record) return;
+    const exam = record.exam;
+    if (exam) {
+      exam.queue.push(...exam.done.filter(id => !same(id)));
+      exam.done = exam.done.filter(same);
+      exam.missed = exam.missed.filter(same);
+    }
+    record.examPassed = false;
+  });
 }
 
 // The original chain stored a correct synonym as partial until the Russian
@@ -56,7 +95,10 @@ function migrateCourse() {
     if (!game.missed && game.mistakes) game.unknownMisses = true;
     game.missed ??= [];
   }
+  migrateVocabulary();
   for (const [key, record] of Object.entries(state.lessons)) {
+    // Very old saves allowed leaving the story without answering questions.
+    if (record.quizStep == null) record.read = false;
     if (record.unlocked != null) continue;
     const index = Number(key);
     if (!lessons[index]) continue;
@@ -117,6 +159,7 @@ function refreshSteps() {
   const scores = stageScores(state.block);
   unlockCompleted(progress(), scores);
   const percent = lessonPercent(scores);
+  byId("learned").hidden = !lessonComplete(scores);
   byId("overall").value = percent;
   byId("percentage").textContent = percent + "%";
   byId("stepLabel").textContent = `Шаг ${sequence.indexOf(stage) + 1} из ${sequence.length} · ${percent}%`;
@@ -214,8 +257,8 @@ function showWords() {
   const rows = blocks[state.block];
   panel.innerHTML = `<table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th></tr></thead>
     <tbody>${rows.map(([word, synonym, ru, , , info]) => `<tr>
-      <th scope="row"><button lang="en" aria-expanded="false">${word}</button><small class="sound">${info.sound}</small></th>
-      <td>${ru}</td><td lang="en">${synonym}</td></tr>`).join("")}</tbody></table>
+      <th scope="row"><button lang="en" aria-expanded="false">${wordLabel(word)}</button>${soundLabel(info.sound)}</th>
+      <td>${wordLabel(ru)}</td><td lang="en">${wordLabel(synonym)}${soundLabel(info.synonymSound)}</td></tr>`).join("")}</tbody></table>
     ${!state.formatSeen ? '<div class="format-intro"><b>Сколько слов показывать за раз?</b><div id="introSize"></div><small>Все десять слов за один или два раунда</small></div>' : ""}
     <button class="secondary" id="wordScores">Прогресс по словам</button>
     <button class="primary" id="backToGame">Продолжить · Перевод</button>`;

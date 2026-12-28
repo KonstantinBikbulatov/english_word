@@ -1,37 +1,18 @@
 const trainStory = [
-  [
-    "A man was sitting in my seat on the train to York. He was fast asleep. So much for a peaceful journey.",
-    "На моём месте в поезде до Йорка сидел мужчина. Он крепко спал. Вот тебе и спокойная поездка.",
-  ],
-  [
-    "I was on my way to my sister’s birthday party. I had both arms around a big white box to protect the cake inside. My ticket was between my teeth.",
-    "Я ехала на день рождения к сестре. Чтобы торт не помялся, я обеими руками обхватила большую белую коробку. Билет держала в зубах.",
-  ],
-  [
-    "Every Friday in English class, we choose a small goal to achieve over the weekend. I wanted to improve my spoken English. This time my goal was to start a conversation with a stranger.",
-    "Каждую пятницу на уроке английского мы выбираем небольшую цель, которой хотим достичь за выходные. Я хотела подтянуть разговорный английский. На этот раз моей целью было заговорить с незнакомым человеком.",
-  ],
-  [
-    "Well, here was my opportunity. I didn’t feel very brave. I put the box on the table and took the ticket out of my mouth.",
-    "Ну вот и появилась возможность. Смелости мне явно не хватало. Я поставила коробку на столик и вынула билет изо рта.",
-  ],
-  [
-    "“Excuse me…”\nThe man opened his eyes. “Oh, am I in your seat?”\n“I think there’s been a mistake. My ticket says seat 24.”\n“That’s unusual. So does mine. Which coach are you in?”\n“Coach B.”\n“Ah. This is coach C. B is just through that door.”",
-    "«Извините…»\nМужчина открыл глаза. «Ой, я на вашем месте?»\n«Кажется, произошла ошибка. У меня в билете указано место 24».\n«Странно. У меня тоже. А у вас какой вагон?»\n«Вагон B».\n«А, это вагон C. Вагон B сразу за той дверью».",
-  ],
-  [
-    "“Oh, sorry! Thanks for your help.” I picked up the box and headed for the door.\n“Excuse me, miss!” he called. “You’ve left your ticket on the table!”",
-    "«Ой, простите! Спасибо за помощь». Я взяла коробку и направилась к двери.\n«Девушка! — окликнул он меня. — Вы билет на столике забыли!»",
-  ],
+  ["I was on platform six with a cake for my sister’s birthday when I heard an announcement. The train to York was leaving from platform nine. In two minutes!", "Я стояла на шестой платформе с тортом на день рождения сестры, когда услышала объявление. Поезд до Йорка отправлялся с девятой платформы. Через две минуты!"],
+  ["I ran, holding the box with both hands to protect the cake. I jumped on just in time. But a man was sitting in seat 24, talking on the phone.", "Я побежала, обеими руками прижимая к себе коробку, чтобы не помять торт. Едва успела вскочить в поезд. Но на месте 24 сидел мужчина и говорил по телефону."],
+  ["I didn’t want to interrupt him. He saw me hesitate and put his phone down. “Oh, am I in your seat?”", "Мне не хотелось его перебивать. Он заметил, что я колеблюсь, и отложил телефон. «Ой, я на вашем месте?»"],
+  ["“I think there’s been a misunderstanding.” I put my ticket on the table. His said 24 too. Then he pointed to the letter B on mine. “This is carriage C. You want the next one.”", "«Думаю, произошло недоразумение». Я положила билет на столик. У него тоже было указано место 24. Тогда он показал на букву B в моём билете. «Это вагон C. Вам в следующий»."],
+  ["I felt embarrassed. In my hurry, I’d accidentally got into the wrong part of the train. He waved away my apology with a smile. “Don’t worry. Just don’t forget your ticket!”", "Мне стало неловко. В спешке я случайно села не в ту часть поезда. Он с улыбкой отмахнулся от моих извинений. «Ничего страшного. Только билет не забудьте!»"],
 ];
 
 const trainDialogue = [
   {
     prompt: "Вежливо объясни, почему ты думаешь, что это твоё место.",
     question: "Oh, am I in your seat?",
-    answer: "I think there’s been a mistake. My ticket says seat 24.",
+    answer: "I think there’s been a misunderstanding. My ticket says seat 24.",
     alternatives: ["Excuse me. Is this the train to York?", "Sorry, could you move your bag off the table?"],
-    translation: "Кажется, произошла ошибка. У меня в билете указано место 24.",
+    translation: "Кажется, произошло недоразумение. У меня в билете указано место 24.",
   },
   {
     prompt: "Удивись совпадению и предложи сравнить билеты.",
@@ -42,14 +23,14 @@ const trainDialogue = [
   },
   {
     prompt: "У тебя билет в вагон B. Уточни, в каком вагоне ты сейчас.",
-    question: "We’re both going to York. Which coach are you in?",
-    answer: "Coach B. Is this the right coach?",
+    question: "We’re both going to York. Which carriage are you in?",
+    answer: "Carriage B. Is this the right one?",
     alternatives: ["Coach B. How long is the journey to York?", "Coach C. Am I in the right seat?"],
     translation: "Вагон B. Я в нужном вагоне?",
   },
   {
     prompt: "Попроси придержать дверь. Обе руки заняты коробкой с тортом.",
-    question: "This is coach C. Coach B is through that door. Do you need a hand?",
+    question: "This is carriage C. B is through that door. Do you need a hand?",
     answer: "Could you hold the door for me, please? I’ve got a cake in this box.",
     alternatives: ["Could you put the box on the shelf for me?", "Thanks, but I can carry it myself."],
     translation: "Не могли бы вы придержать для меня дверь? У меня в коробке торт.",

@@ -338,7 +338,7 @@ h1 b { font-weight: inherit; }
   border-radius: 17px;
   box-shadow: 0 2px 0 #f1eefd;
 }
-.tile:has(.mark[aria-pressed="true"]) {
+.tile.learned {
   background: #f6fffb;
   border-color: #b7e9da;
   box-shadow: 0 2px 0 #def6ed;
@@ -384,8 +384,11 @@ h1 b { font-weight: inherit; }
 .mode-scores ul { padding: 0; margin: 6px 0; }
 .mode-scores li { display: flex; justify-content: space-between; padding: 3px 0; }
 .mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 14px;
-  color: #6b6a81;
+  color: #12785b;
   gap: 6px;
   padding: 7px;
 }
@@ -395,19 +398,16 @@ h1 b { font-weight: inherit; }
   place-content: center;
   width: 19px;
   height: 19px;
-  border: 2px solid #c8c8dd;
+  background: #199e78;
   border-radius: 50%;
   font-style: normal;
   font-weight: 1000;
-  color: transparent;
+  color: white;
 }
-.mark[aria-pressed="true"] { color: #12785b; }
-.mark[aria-pressed="true"] i { background: #199e78; border-color: #199e78; color: white; }
 #empty { color: #646382; padding: 24px; text-align: center; }
 @media (hover:hover) {
   .tile:has(.openBlock:hover) { border-color: #b9a5fa; }
   .openBlock:hover strong { color: var(--purple); }
-  .mark:hover { background: #def6ed; color: #12785b; }
   .filters [aria-pressed="false"]:hover { background: #f2edff; }
 }
 @media (max-width: 955px) {
@@ -711,7 +711,7 @@ body:not(.phrases) .openBlock .icon { width: 1.25em; height: 1.25em; color: #932
 .caption .tile-progress { width: 92%; font-size: .93em; gap: 7%; margin-top: .22em; }
 .caption .track { height: .65em; background: linear-gradient(#dadcec,#cacedf); }
 .caption .track span { background: linear-gradient(110deg, #a242ff, #782deb); }
-.tile:has([aria-pressed="true"]) .track span { background: #30b580; }
+.tile.learned .track span { background: #30b580; }
 body:not(.phrases) .tile .mark { padding: 0; width: 38px; min-height: 36px; top: 3%; right: 1.5%; }
 body:not(.phrases) .tile .mark span { display: none; }
 body:not(.phrases) .tile .mark i { width: 1.55em; height: 1.55em; font-size: 15px; }
@@ -886,12 +886,16 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
 .board-actions #translations { margin: 0; }
 #nextStage { flex-basis: 100%; }
 .lesson .card { font-weight: 850; }
-.lesson #board.five:not(.sentence) { gap: 21%; }
+.lesson #board.five:not(.sentence) { column-gap: 21%; }
 .lesson #board.five .column:first-of-type .card { font-size: 20px; }
 .lesson #board.five:not(.sentence) .card { font-size: 20px; }
 .lesson #board.sentence { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
 .lesson .sentence .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
 .lesson .sentence .card { height: auto; min-height: var(--height); padding-block: 9px; }
+#board.synonyms { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
+#board.synonyms .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
+#board.synonyms .card { height: auto; min-height: var(--height); padding-block: 6px; }
+#board.synonyms .sound { font-size: clamp(12px, .8em, 14px); line-height: 1.1; margin-top: 3px; }
 #wordList table { table-layout: fixed; font-size: 16px; }
 #wordList th, #wordList td { width: auto; color: var(--ink); padding: 9px; overflow-wrap: anywhere; }
 #wordList thead th { color: #6946ba; }
@@ -1000,8 +1004,7 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
 #lockHint:empty { display: none; }
 .free-setting { display: flex; align-items: center; gap: 9px; color: var(--ink); font-weight: 850; }
 .free-setting input { accent-color: var(--purple); height: 19px; width: 19px; }
-#lines .faded:not(.highlight) { opacity: .28; }
-#lines .latest { stroke-width: 3.5; }
+#lines .matched:not(.highlight) { opacity: .28; }
 #lines .highlight { stroke-width: 4; opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   #stageList .opened i { animation: unlock .5s ease-out; }
@@ -1009,8 +1012,6 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
     0% { transform: scale(.75) rotate(-20deg); background: #eee6ff; }
     50% { transform: scale(1.13); box-shadow: 0 0 0 5px #ab72ff35; }
   }
-  #lines .dimming:not(.highlight) { animation: fadeLine .38s ease-out; }
-  @keyframes fadeLine { from { opacity: 1; } }
 }
 #storyQuiz { border: 1px solid #ded5fb; border-radius: 18px; padding: clamp(12px, 3vw, 22px); margin-top: 22px; background: #faf8ff; }
 #storyQuiz h3 { margin: 6px 0 16px; font-size: 19px; font-weight: 900; }
