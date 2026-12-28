@@ -1002,3 +1002,34 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
   .phrase-actions { gap: 8px; margin-top: 20px; }
   .phrase-actions button { min-width: 0; font-size: 15px; }
 }
+
+/* Daily review and catalog pages */
+#dailyReview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding: 14px clamp(12px, 2vw, 22px);
+  border: 1.5px solid #d8cbfc;
+  border-radius: 18px;
+  background: #fff;
+}
+.daily-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #f0e5fc; color: #7527c8; }
+#dailyTitle { margin: 0; font-size: clamp(17px, 2vw, 22px); font-weight: 950; }
+#dailyStatus { margin: 3px 0 0; color: #645978; font-size: 15px; }
+#startReview { width: auto; margin: 0; padding-inline: 16px; }
+#dailyRecall label { display: block; margin-bottom: 14px; color: #6523b0; font-size: 21px; font-weight: 900; }
+#dailyRecall input { width: 100%; padding: 12px; border: 2px solid #d7cbf9; border-radius: 12px; color: var(--ink); font: inherit; }
+#dailyRecall input:focus { outline-color: var(--purple); }
+#catalogPager { display: flex; justify-content: center; align-items: center; gap: 8px; padding-block: 18px 4px; color: #564c70; font-weight: 850; }
+#catalogPager button, #catalogPage { min-height: 44px; border: 1.5px solid #d8cbfc; border-radius: 12px; background: white; }
+#catalogPager button { width: 44px; color: #7527c8; }
+#catalogPrev svg { transform: rotate(180deg); }
+#catalogPage { padding: 0 9px; color: var(--ink); font: inherit; }
+#catalogTools { scroll-margin-block-start: 12px; }
+@media (max-width: 650px) {
+  #dailyReview { grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-bottom: 16px; }
+  .daily-icon { width: 36px; height: 36px; }
+  #startReview { grid-column: 1 / -1; width: 100%; }
+}

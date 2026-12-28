@@ -38,6 +38,7 @@ EXPRESSIONS = {
 COMPOSITION = ["9 слов и 1 выражение", "9 слов и 1 выражение", "8 слов и 2 выражения",
                "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 6
 LESSON_COUNT = len(COMPOSITION)
+LESSONS_PER_PAGE = 6
 
 
 def verify_vocabulary(page):
@@ -138,6 +139,8 @@ def verify_assembly(page, index):
 
 
 def verify_lesson(page, index):
+    if index and index % LESSONS_PER_PAGE == 0:
+        page.locator("#catalogNext").click()
     page.locator(f'[data-block="{index}"]').click()
     expect(page.locator("#wordList tbody th .sound")).to_have_count(10)
     expect(page.locator("#wordList thead th")).to_have_count(2)
@@ -294,7 +297,7 @@ def verify_lesson(page, index):
     page.locator('#sheet [data-stage="pair"]').click()
     expect(page.locator("#stepLabel")).to_have_text("Шаг 2 из 9 · 100%")
     page.locator("#allBlocks").click()
-    expect(page.locator(".tile.learned .mark")).to_have_count(index + 1)
+    expect(page.locator(".tile.learned .mark")).to_have_count(index % LESSONS_PER_PAGE + 1)
     expect(page.locator("button.mark")).to_have_count(0)
     expect(page.locator(f'[data-block="{index}"] .tile-progress')).to_have_text("100%")
 
@@ -409,6 +412,8 @@ def verify_completion(context, url, errors):
     }""")
     expect(page.locator("#learned")).to_be_hidden()
     expect(page.locator("#continueExam")).to_contain_text("Слова")
+    assert page.evaluate("""() => Object.values(state.reviewSchedule).length === 10 &&
+      Object.values(state.reviewSchedule).every(item => item.due === reviewDay() + 1)""")
     page.reload()
     expect(page.locator("#learned")).to_be_hidden()
     page.locator("#continueExam").click()
@@ -463,7 +468,7 @@ def verify_completion(context, url, errors):
         page.goto(url + fragment)
         expect(page.locator("#catalog")).to_be_visible()
         expect(page.locator("#heading")).to_have_text("Мои уроки")
-        expect(page.locator(".tile")).to_have_count(LESSON_COUNT)
+        expect(page.locator(".tile")).to_have_count(LESSONS_PER_PAGE)
         expect(page.locator(".courses, #phrasesPage, #wordsPage")).to_have_count(0)
     search = page.locator("input[type=search]")
     for index, text in enumerate(["according to", "instead of", "next door", "despite", "decision", "otherwise",
@@ -472,6 +477,113 @@ def verify_completion(context, url, errors):
         expect(page.locator(".tile")).to_have_count(1)
         expect(page.locator(".openBlock")).to_have_attribute("data-block", str(index))
     page.close()
+
+
+def verify_daily_review(context, url, errors):
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.clock.set_fixed_time("2026-03-07T12:00:00Z")
+    page.goto(url)
+    expect(page.locator("#dailyStatus")).to_contain_text("итогового испытания")
+    expect(page.locator("#startReview")).to_be_hidden()
+    page.evaluate("""() => {
+      // Save from the previous release, with two completed exams.
+      delete state.reviewSchedule;
+      state.lastLesson = 6;
+      for (const index of [0, 6]) {
+        state.lessons[index] = {
+          examPassed: true, studied: true, quizStep: 3, read: true, dialogueDone: true, unlocked: 8,
+          exam: {done: lessonWords[index].map((_, i) => i), queue: [], missed: []}
+        };
+        for (const mode of practiceModes) {
+          state.games[gameKey(index, mode)] = {done: state.lessons[index].exam.done, missed: []};
+        }
+      }
+      save();
+    }""")
+    page.reload()
+    expect(page.locator("#dailyStatus")).to_have_text("К повторению · 20 слов")
+    expect(page.locator("#startReview")).to_have_text("Повторить 10 слов")
+
+    page.locator("#startReview").click()
+    expect(page.locator("#dailyRecall label")).to_have_text("платформа")
+    page.locator("#dailyAnswer").fill("  PLATFORM  ")
+    page.locator("#dailyAnswer").press("Enter")
+    expect(page.locator("#details")).to_contain_text("через 3 дня")
+    page.locator("#dailyNext").click()
+    expect(page.locator("#dailyRecall label")).to_have_attribute("lang", "en")
+    expect(page.locator("#details .story-step")).to_contain_text("Перед финалом")
+    page.locator("#dailySkip").click()
+    expect(page.locator("#details")).to_contain_text("завтра")
+    page.locator("#dismiss").click()
+    page.reload()
+    expect(page.locator("#dailyStatus")).to_have_text("К повторению · 18 слов")
+    assert page.evaluate("""() => {
+      const day = reviewDay();
+      return state.reviewSchedule.platform.due === day + 3 &&
+             state.reviewSchedule.clinic.due === day + 1 &&
+             isLearned(0) && isLearned(6);
+    }""")
+
+    for remaining in (8, 0):
+        batch = page.evaluate("""() => scheduledWords()
+          .filter(({schedule}) => schedule.due <= reviewDay())
+          .slice(0, reviewBatchSize).map(({row}) => row[0])""")
+        page.locator("#startReview").click()
+        for word in batch:
+            page.locator("#dailyAnswer").fill(word)
+            page.locator("#dailyAnswer").press("Enter")
+            page.locator("#dailyNext").click()
+        expect(page.locator("#dialogTitle")).to_have_text("Повторение завершено")
+        expect(page.locator("#details")).to_contain_text(f"{len(batch)} из {len(batch)}")
+        expect(page.locator("#dailyMore")).to_have_count(int(bool(remaining)))
+        page.locator("#closeDaily").click()
+    expect(page.locator("#startReview")).to_be_hidden()
+    expect(page.locator("#dailyStatus")).to_contain_text("На сегодня всё")
+
+    page.clock.set_fixed_time("2026-03-08T12:00:00Z")
+    page.reload()
+    expect(page.locator("#startReview")).to_have_text("Повторить 1 слово")
+    page.locator("#startReview").click()
+    expect(page.locator("#dailyRecall label")).to_have_text("клиника")
+    page.locator("#dailyAnswer").fill("wrong")
+    page.locator("#dailyAnswer").press("Enter")
+    expect(page.locator("#details")).to_contain_text("завтра")
+    page.locator("#dismiss").click()
+
+    # The learned filter scans both pages before rendering its only page.
+    page.locator('[data-filter="learned"]').click()
+    expect(page.locator(".tile")).to_have_count(2)
+    expect(page.locator('[data-block="6"]')).to_be_visible()
+    expect(page.locator("#catalogPager")).to_be_hidden()
+    page.close()
+
+
+def verify_catalog_pages(page):
+    expect(page.locator(".tile")).to_have_count(LESSONS_PER_PAGE)
+    expect(page.locator("#catalogPrev")).to_be_disabled()
+    page.locator("#catalogNext").click()
+    expect(page.locator("#catalogPage")).to_have_value("2")
+    expect(page.locator('[data-block="6"]')).to_be_visible()
+    expect(page.locator('[data-block="0"]')).to_have_count(0)
+    expect(page.locator("#catalogNext")).to_be_disabled()
+    page.locator('[data-block="6"]').click()
+    expect(page.locator("#heading")).to_contain_text("Перед финалом")
+    page.reload()
+    page.locator("#allBlocks").click()
+    expect(page.locator("#catalogPage")).to_have_value("2")
+    page.locator("#find").click()
+    page.locator("input[type=search]").fill("ПЛАТФОРМА")
+    expect(page.locator('[data-block="0"]')).to_be_visible()
+    expect(page.locator("#catalogPager")).to_be_hidden()
+    page.locator("input[type=search]").fill("APPLAUSE")
+    expect(page.locator('[data-block="11"]')).to_be_visible()
+    page.locator("#find").click()
+    expect(page.locator("#catalogPage")).to_have_value("1")
+    page.locator("#catalogPage").select_option("2")
+    expect(page.locator('[data-block="11"]')).to_be_visible()
+    page.locator("#catalogPrev").click()
+    expect(page.locator('[data-block="0"]')).to_be_visible()
 
 
 def main():
@@ -492,6 +604,10 @@ def main():
         context.route("**/*", serve)
         verify_switching(context, url, errors)
         verify_completion(context, url, errors)
+        context.close()
+        context = browser.new_context(offline=True, timezone_id="UTC")
+        context.route("**/*", serve)
+        verify_daily_review(context, url, errors)
         # Use a fresh storage partition for the mobile default.
         context.close()
         context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
@@ -500,7 +616,7 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
         verify_vocabulary(page)
-        expect(page.locator(".tile")).to_have_count(LESSON_COUNT)
+        verify_catalog_pages(page)
         for index in range(LESSON_COUNT):
             verify_lesson(page, index)
             assert not errors, errors
@@ -509,7 +625,7 @@ def main():
         expect(page.locator(".tile")).to_have_count(1)
         expect(page.locator(".openBlock")).to_have_attribute("data-block", "3")
         page.locator("#find").click()
-        expect(page.locator(".tile")).to_have_count(LESSON_COUNT)
+        expect(page.locator(".tile")).to_have_count(LESSONS_PER_PAGE)
         page.locator("#helpButton").click()
         expect(page.locator("#freeMode")).to_be_visible()
         assert not errors, errors

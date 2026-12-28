@@ -34,6 +34,8 @@ for (const record of Object.values(state.lessons)) record.studied ??= true;
 const practiceModes = ["pair", "combination", "description", "sentence", "assemble"];
 let filter = "all";
 let catalogScroll = 0;
+const lessonsPerPage = 6;
+let catalogPage = Number.isSafeInteger(state.catalogPage) ? Math.max(1, state.catalogPage) : 1;
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(state));
@@ -533,30 +535,42 @@ function renderCatalog() {
   const completed = lessons.map((_, index) => isLearned(index));
   byId("instruction").textContent = `Пройдено ${completed.filter(Boolean).length} из ${lessons.length}`;
   renderResume();
+  renderDailyReview();
   const query = normalized(search.value).replaceAll("ё", "е");
   document.querySelectorAll("[data-filter]").forEach(button => {
     const key = button.dataset.filter;
     button.setAttribute("aria-pressed", filter === key);
   });
-  const tiles = byId("tiles");
-  tiles.replaceChildren();
+  const matches = [];
   lessonWords.forEach((block, index) => {
-    const done = completed[index];
-    if (filter !== "all" && (filter === "learned") !== done) return;
+    if (filter !== "all" && (filter === "learned") !== completed[index]) return;
     if (query && !block.some(row => row.slice(0, 3).some(value =>
       normalized(value).replaceAll("ё", "е").includes(query)))) return;
+    matches.push(index);
+  });
+  const pageCount = Math.max(1, Math.ceil(matches.length / lessonsPerPage));
+  catalogPage = Math.min(catalogPage, pageCount);
+  if (filter === "all" && !query && state.catalogPage !== catalogPage) {
+    state.catalogPage = catalogPage;
+    save();
+  }
+  renderCatalogPager(pageCount);
+  const tiles = byId("tiles");
+  tiles.replaceChildren();
+  const offset = (catalogPage - 1) * lessonsPerPage;
+  for (const index of matches.slice(offset, offset + lessonsPerPage)) {
     const tile = document.createElement("article");
     tile.className = "tile";
     tile.dataset.index = index;
     lessonTile(index, tile);
     tile.querySelector(".openBlock").onclick = () => switchBlock(index);
-    if (done) {
+    if (completed[index]) {
       tile.classList.add("learned");
       tile.querySelector(".openBlock").insertAdjacentHTML("beforeend",
         '<span class="mark" aria-label="Выучено" role="img"><i aria-hidden="true">✓</i><span>Выучено</span></span>');
     }
     tiles.append(tile);
-  });
+  }
   byId("empty").hidden = tiles.childElementCount > 0;
   byId("empty").textContent = query ? "Совпадений нет. Измени запрос или фильтр." :
     filter === "learned"
@@ -564,18 +578,48 @@ function renderCatalog() {
     : "Все уроки выучены!";
 }
 
+function renderCatalogPager(pageCount) {
+  byId("catalogPager").hidden = pageCount < 2;
+  const select = byId("catalogPage");
+  if (select.options.length !== pageCount) {
+    select.replaceChildren(...Array.from({length: pageCount}, (_, index) =>
+      new Option(`${index + 1} из ${pageCount}`, index + 1)));
+  }
+  select.value = catalogPage;
+  byId("catalogPrev").disabled = catalogPage === 1;
+  byId("catalogNext").disabled = catalogPage === pageCount;
+}
+
+function changeCatalogPage(page) {
+  catalogPage = page;
+  renderCatalog();
+  if (document.activeElement === document.body || document.activeElement?.disabled) {
+    byId("catalogPage").focus({preventScroll: true});
+  }
+  byId("catalogTools").scrollIntoView({block: "start"});
+}
+
+function resetCatalogPage() {
+  catalogPage = 1;
+  renderCatalog();
+}
+
+byId("catalogPrev").onclick = () => changeCatalogPage(catalogPage - 1);
+byId("catalogNext").onclick = () => changeCatalogPage(catalogPage + 1);
+byId("catalogPage").onchange = event => changeCatalogPage(Number(event.target.value));
+
 function listBlocks() {
   location.hash = "";
 }
 
-search.oninput = renderCatalog;
+search.oninput = resetCatalogPage;
 byId("find").onclick = () => {
   const open = document.body.classList.toggle("searching");
   byId("find").setAttribute("aria-expanded", open);
   if (open) search.focus();
   else {
     search.value = "";
-    renderCatalog();
+    resetCatalogPage();
   }
 };
 
@@ -607,7 +651,7 @@ function showPage() {
 document.querySelectorAll("[data-filter]").forEach(button => {
   button.onclick = () => {
     filter = button.dataset.filter;
-    renderCatalog();
+    resetCatalogPage();
   };
 });
 
@@ -740,6 +784,7 @@ byId("helpButton").onclick = () => {
 };
 
 setupCourse();
+setupDailyReview();
 showSound();
 history.scrollRestoration = "manual";
 window.addEventListener("hashchange", showPage);
@@ -790,6 +835,7 @@ function openExam(restart = false) {
       }
       if (!queue.length) {
         record.examPassed = true;
+        scheduleLessonReview(state.block, reviewDay() + 1);
         refreshSteps();
         save();
         return result();

@@ -12,6 +12,7 @@
   <script src="lessons.js" defer></script>
   <script src="course.js" defer></script>
   <script src="assemble.js" defer></script>
+  <script src="review.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -113,7 +114,15 @@
         <svg viewBox="0 0 700 120" aria-hidden="true"><path d="M0 90Q60 30 140 80T320 99T470 99Q555 120 580 57T645 36T700 24" stroke="#c697fc" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 10" fill="none"/><path d="M618 0a14 14 0 0 1 14 14q0 8-14 24-14-16-14-24a14 14 0 0 1 14-14M618 8a6 6 0 1 0 .1 0" fill-rule="evenodd" fill="#9e56f0"/></svg>
         <span class="cta"></span>
       </button>
-      <div class="catalog-tools">
+      <section id="dailyReview" aria-labelledby="dailyTitle">
+        <span class="daily-icon" aria-hidden="true"><svg class="icon"><use href="#restart"/></svg></span>
+        <div>
+          <h2 id="dailyTitle" tabindex="-1">Повторение на сегодня</h2>
+          <p id="dailyStatus" role="status"></p>
+        </div>
+        <button id="startReview" class="primary" aria-haspopup="dialog" hidden>Повторить</button>
+      </section>
+      <div class="catalog-tools" id="catalogTools">
         <div class="filters" role="group" aria-label="Фильтр">
           <button data-filter="all">Все</button>
           <button data-filter="learning">Учу</button>
@@ -123,6 +132,12 @@
       </div>
       <div id="tiles"></div>
       <p id="empty" hidden></p>
+      <div id="catalogPager" role="navigation" aria-label="Страницы каталога" hidden>
+        <button id="catalogPrev" aria-label="Предыдущая страница"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
+        <label for="catalogPage">Страница</label>
+        <select id="catalogPage"></select>
+        <button id="catalogNext" aria-label="Следующая страница"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
+      </div>
     </section>
     <section class="game" aria-label="Тренировка" hidden>
       <div class="activity-head lesson-only">

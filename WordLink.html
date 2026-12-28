@@ -1012,6 +1012,37 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
   .phrase-actions button { min-width: 0; font-size: 15px; }
 }
 
+/* Daily review and catalog pages */
+#dailyReview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding: 14px clamp(12px, 2vw, 22px);
+  border: 1.5px solid #d8cbfc;
+  border-radius: 18px;
+  background: #fff;
+}
+.daily-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #f0e5fc; color: #7527c8; }
+#dailyTitle { margin: 0; font-size: clamp(17px, 2vw, 22px); font-weight: 950; }
+#dailyStatus { margin: 3px 0 0; color: #645978; font-size: 15px; }
+#startReview { width: auto; margin: 0; padding-inline: 16px; }
+#dailyRecall label { display: block; margin-bottom: 14px; color: #6523b0; font-size: 21px; font-weight: 900; }
+#dailyRecall input { width: 100%; padding: 12px; border: 2px solid #d7cbf9; border-radius: 12px; color: var(--ink); font: inherit; }
+#dailyRecall input:focus { outline-color: var(--purple); }
+#catalogPager { display: flex; justify-content: center; align-items: center; gap: 8px; padding-block: 18px 4px; color: #564c70; font-weight: 850; }
+#catalogPager button, #catalogPage { min-height: 44px; border: 1.5px solid #d8cbfc; border-radius: 12px; background: white; }
+#catalogPager button { width: 44px; color: #7527c8; }
+#catalogPrev svg { transform: rotate(180deg); }
+#catalogPage { padding: 0 9px; color: var(--ink); font: inherit; }
+#catalogTools { scroll-margin-block-start: 12px; }
+@media (max-width: 650px) {
+  #dailyReview { grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-bottom: 16px; }
+  .daily-icon { width: 36px; height: 36px; }
+  #startReview { grid-column: 1 / -1; width: 100%; }
+}
+
 </style>
 </head>
 <body>
@@ -1113,7 +1144,15 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
         <svg viewBox="0 0 700 120" aria-hidden="true"><path d="M0 90Q60 30 140 80T320 99T470 99Q555 120 580 57T645 36T700 24" stroke="#c697fc" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 10" fill="none"/><path d="M618 0a14 14 0 0 1 14 14q0 8-14 24-14-16-14-24a14 14 0 0 1 14-14M618 8a6 6 0 1 0 .1 0" fill-rule="evenodd" fill="#9e56f0"/></svg>
         <span class="cta"></span>
       </button>
-      <div class="catalog-tools">
+      <section id="dailyReview" aria-labelledby="dailyTitle">
+        <span class="daily-icon" aria-hidden="true"><svg class="icon"><use href="#restart"/></svg></span>
+        <div>
+          <h2 id="dailyTitle" tabindex="-1">Повторение на сегодня</h2>
+          <p id="dailyStatus" role="status"></p>
+        </div>
+        <button id="startReview" class="primary" aria-haspopup="dialog" hidden>Повторить</button>
+      </section>
+      <div class="catalog-tools" id="catalogTools">
         <div class="filters" role="group" aria-label="Фильтр">
           <button data-filter="all">Все</button>
           <button data-filter="learning">Учу</button>
@@ -1123,6 +1162,12 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
       </div>
       <div id="tiles"></div>
       <p id="empty" hidden></p>
+      <div id="catalogPager" role="navigation" aria-label="Страницы каталога" hidden>
+        <button id="catalogPrev" aria-label="Предыдущая страница"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
+        <label for="catalogPage">Страница</label>
+        <select id="catalogPage"></select>
+        <button id="catalogNext" aria-label="Следующая страница"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
+      </div>
     </section>
     <section class="game" aria-label="Тренировка" hidden>
       <div class="activity-head lesson-only">
@@ -3169,6 +3214,148 @@ function showPhrase() {
   render();
 }
 
+const reviewBatchSize = 10;
+const reviewIntervals = [1, 3, 7, 14, 30];
+const millisecondsPerDay = 86_400_000;
+
+function reviewDay(date = new Date()) {
+  // Use the local calendar date so due words change at local midnight.
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / millisecondsPerDay);
+}
+
+function scheduleLessonReview(index, due) {
+  for (const [word] of lessonWords[index]) {
+    if (!Object.hasOwn(state.reviewSchedule, word)) {
+      state.reviewSchedule[word] = { due, step: 0 };
+    }
+  }
+}
+
+function setupDailyReview() {
+  if (!state.reviewSchedule) {
+    state.reviewSchedule = {};
+    // Older saves have no completion dates. Previously recalled words are due today.
+    for (const index of lessonWords.keys()) {
+      if (state.lessons[index]?.examPassed) scheduleLessonReview(index, reviewDay());
+    }
+    save();
+  }
+  byId("startReview").onclick = openDailyReview;
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !byId("catalog").hidden) renderDailyReview();
+  });
+}
+
+function scheduledWords() {
+  const words = [];
+  for (const [index, rows] of lessonWords.entries()) {
+    for (const [position, row] of rows.entries()) {
+      const [word] = row;
+      if (Object.hasOwn(state.reviewSchedule, word)) {
+        words.push({ index, position, row, schedule: state.reviewSchedule[word] });
+      }
+    }
+  }
+  // With the same due date, take one word from each lesson before taking the next.
+  return words.sort((a, b) => a.schedule.due - b.schedule.due || a.position - b.position);
+}
+
+const wordForm = new Intl.PluralRules("ru");
+function wordCount(count) {
+  const form = {one: "слово", few: "слова", many: "слов", other: "слова"};
+  return `${count} ${form[wordForm.select(count)]}`;
+}
+
+function renderDailyReview() {
+  const words = scheduledWords();
+  const due = words.filter(({schedule}) => schedule.due <= reviewDay()).length;
+  const start = byId("startReview");
+  start.hidden = due === 0;
+  start.textContent = `Повторить ${wordCount(Math.min(due, reviewBatchSize))}`;
+
+  let message = "Первое повторение появится на следующий день после итогового испытания.";
+  if (due) {
+    message = `К повторению · ${wordCount(due)}`;
+  } else if (words.length) {
+    const next = new Date(words[0].schedule.due * millisecondsPerDay);
+    const date = next.toLocaleDateString("ru-RU", {day: "numeric", month: "long", timeZone: "UTC"});
+    message = `На сегодня всё. Следующее повторение — ${date}.`;
+  }
+  byId("dailyStatus").textContent = message;
+}
+
+function openDailyReview() {
+  const batch = scheduledWords()
+    .filter(({schedule}) => schedule.due <= reviewDay())
+    .slice(0, reviewBatchSize);
+  if (!batch.length) return renderDailyReview();
+
+  if (!dialog.open) {
+    dialog.addEventListener("close", () => {
+      if (!byId("catalog").hidden && byId("startReview").hidden) byId("dailyTitle").focus();
+    }, {once: true});
+  }
+  let position = 0;
+  let correctCount = 0;
+
+  function question() {
+    const {index, row, schedule} = batch[position];
+    const [word, , translation, sentence] = row;
+    const gap = (position + schedule.step) % 2 !== 0;
+    showDialog("Повторение на сегодня", `
+      <p class="story-step">${position + 1} из ${batch.length} · ${lessons[index].title}</p>
+      <p id="dailyPrompt">${gap ? "Вставь пропущенное слово или выражение." : "Переведи на английский."}</p>
+      <form id="dailyRecall" autocomplete="off">
+        <label for="dailyAnswer" lang="${gap ? "en" : "ru"}">${gap ? sentence : translation}</label>
+        <input id="dailyAnswer" lang="en" aria-describedby="dailyPrompt"
+          placeholder="Ответ по-английски" spellcheck="false" autocapitalize="none" autocorrect="off" required>
+        <button class="primary">Проверить</button>
+        <button id="dailySkip" class="secondary" type="button">Не помню</button>
+      </form>`);
+    const input = byId("dailyAnswer");
+    input.focus();
+
+    function grade(correct) {
+      const step = correct ? Math.min(schedule.step + 1, reviewIntervals.length - 1) : 0;
+      const days = reviewIntervals[step];
+      Object.assign(schedule, {due: reviewDay() + days, step});
+      if (correct) correctCount++;
+      position++;
+      save();
+      playTone(correct);
+      renderDailyReview();
+      const when = days === 1 ? "завтра" : `через ${days} ${days === 3 ? "дня" : "дней"}`;
+      showDialog(correct ? "Верно!" : "Запомни ответ", `
+        <p><b lang="en">${word}</b> — ${translation}</p>
+        <p lang="en">${sentence.replace("___", sentenceAnswer(sentence, word))}</p>
+        <p>Следующее повторение — ${when}.</p>
+        <button id="dailyNext" class="primary">${position < batch.length ? "Дальше" : "К результатам"}</button>`);
+      byId("dailyNext").onclick = position < batch.length ? question : finishReview;
+      byId("dailyNext").focus();
+    }
+
+    byId("dailyRecall").onsubmit = event => {
+      event.preventDefault();
+      if (input.value.trim()) grade(normalized(input.value) === normalized(word));
+    };
+    byId("dailySkip").onclick = () => grade(false);
+  }
+
+  function finishReview() {
+    const hasMore = !byId("startReview").hidden;
+    showDialog("Повторение завершено", `
+      <p>Верных ответов · <b>${correctCount} из ${batch.length}</b></p>
+      ${correctCount < batch.length ? "<p>Сложные слова снова появятся завтра.</p>" : ""}
+      <button id="closeDaily" class="primary">К урокам</button>
+      ${hasMore ? '<button id="dailyMore" class="secondary">Продолжить повторение</button>' : ""}`);
+    byId("closeDaily").onclick = () => dialog.close();
+    if (hasMore) byId("dailyMore").onclick = openDailyReview;
+    byId("closeDaily").focus();
+  }
+
+  question();
+}
+
 const byId = id => document.getElementById(id);
 const board = byId("board");
 const lines = byId("lines");
@@ -3205,6 +3392,8 @@ for (const record of Object.values(state.lessons)) record.studied ??= true;
 const practiceModes = ["pair", "combination", "description", "sentence", "assemble"];
 let filter = "all";
 let catalogScroll = 0;
+const lessonsPerPage = 6;
+let catalogPage = Number.isSafeInteger(state.catalogPage) ? Math.max(1, state.catalogPage) : 1;
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(state));
@@ -3704,30 +3893,42 @@ function renderCatalog() {
   const completed = lessons.map((_, index) => isLearned(index));
   byId("instruction").textContent = `Пройдено ${completed.filter(Boolean).length} из ${lessons.length}`;
   renderResume();
+  renderDailyReview();
   const query = normalized(search.value).replaceAll("ё", "е");
   document.querySelectorAll("[data-filter]").forEach(button => {
     const key = button.dataset.filter;
     button.setAttribute("aria-pressed", filter === key);
   });
-  const tiles = byId("tiles");
-  tiles.replaceChildren();
+  const matches = [];
   lessonWords.forEach((block, index) => {
-    const done = completed[index];
-    if (filter !== "all" && (filter === "learned") !== done) return;
+    if (filter !== "all" && (filter === "learned") !== completed[index]) return;
     if (query && !block.some(row => row.slice(0, 3).some(value =>
       normalized(value).replaceAll("ё", "е").includes(query)))) return;
+    matches.push(index);
+  });
+  const pageCount = Math.max(1, Math.ceil(matches.length / lessonsPerPage));
+  catalogPage = Math.min(catalogPage, pageCount);
+  if (filter === "all" && !query && state.catalogPage !== catalogPage) {
+    state.catalogPage = catalogPage;
+    save();
+  }
+  renderCatalogPager(pageCount);
+  const tiles = byId("tiles");
+  tiles.replaceChildren();
+  const offset = (catalogPage - 1) * lessonsPerPage;
+  for (const index of matches.slice(offset, offset + lessonsPerPage)) {
     const tile = document.createElement("article");
     tile.className = "tile";
     tile.dataset.index = index;
     lessonTile(index, tile);
     tile.querySelector(".openBlock").onclick = () => switchBlock(index);
-    if (done) {
+    if (completed[index]) {
       tile.classList.add("learned");
       tile.querySelector(".openBlock").insertAdjacentHTML("beforeend",
         '<span class="mark" aria-label="Выучено" role="img"><i aria-hidden="true">✓</i><span>Выучено</span></span>');
     }
     tiles.append(tile);
-  });
+  }
   byId("empty").hidden = tiles.childElementCount > 0;
   byId("empty").textContent = query ? "Совпадений нет. Измени запрос или фильтр." :
     filter === "learned"
@@ -3735,18 +3936,48 @@ function renderCatalog() {
     : "Все уроки выучены!";
 }
 
+function renderCatalogPager(pageCount) {
+  byId("catalogPager").hidden = pageCount < 2;
+  const select = byId("catalogPage");
+  if (select.options.length !== pageCount) {
+    select.replaceChildren(...Array.from({length: pageCount}, (_, index) =>
+      new Option(`${index + 1} из ${pageCount}`, index + 1)));
+  }
+  select.value = catalogPage;
+  byId("catalogPrev").disabled = catalogPage === 1;
+  byId("catalogNext").disabled = catalogPage === pageCount;
+}
+
+function changeCatalogPage(page) {
+  catalogPage = page;
+  renderCatalog();
+  if (document.activeElement === document.body || document.activeElement?.disabled) {
+    byId("catalogPage").focus({preventScroll: true});
+  }
+  byId("catalogTools").scrollIntoView({block: "start"});
+}
+
+function resetCatalogPage() {
+  catalogPage = 1;
+  renderCatalog();
+}
+
+byId("catalogPrev").onclick = () => changeCatalogPage(catalogPage - 1);
+byId("catalogNext").onclick = () => changeCatalogPage(catalogPage + 1);
+byId("catalogPage").onchange = event => changeCatalogPage(Number(event.target.value));
+
 function listBlocks() {
   location.hash = "";
 }
 
-search.oninput = renderCatalog;
+search.oninput = resetCatalogPage;
 byId("find").onclick = () => {
   const open = document.body.classList.toggle("searching");
   byId("find").setAttribute("aria-expanded", open);
   if (open) search.focus();
   else {
     search.value = "";
-    renderCatalog();
+    resetCatalogPage();
   }
 };
 
@@ -3778,7 +4009,7 @@ function showPage() {
 document.querySelectorAll("[data-filter]").forEach(button => {
   button.onclick = () => {
     filter = button.dataset.filter;
-    renderCatalog();
+    resetCatalogPage();
   };
 });
 
@@ -3911,6 +4142,7 @@ byId("helpButton").onclick = () => {
 };
 
 setupCourse();
+setupDailyReview();
 showSound();
 history.scrollRestoration = "manual";
 window.addEventListener("hashchange", showPage);
@@ -3961,6 +4193,7 @@ function openExam(restart = false) {
       }
       if (!queue.length) {
         record.examPassed = true;
+        scheduleLessonReview(state.block, reviewDay() + 1);
         refreshSteps();
         save();
         return result();
