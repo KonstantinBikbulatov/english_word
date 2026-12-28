@@ -1,7 +1,7 @@
 // One sequence drives the sidebar, phone menu, progress and next actions.
 const stageGroups = [
   ["Знакомство", ["words", "pair", "story"]],
-  ["Тренировка", ["combination", "sentence", "description", "chain"]],
+  ["Тренировка", ["combination", "sentence", "chain", "description"]],
   ["Практика", ["dialogue", "exam"]],
 ];
 const sequence = stageGroups.flatMap(([, keys]) => keys);
@@ -13,13 +13,13 @@ const stages = {
 const hints = {
   words: "Познакомься с 10 словами. Нажми на слово, чтобы увидеть пример.",
   pair: "Соедини слово с переводом.",
-  story: "Нажми на выделенное слово, чтобы узнать его значение.",
+  story: "Нажимай на выделенные слова, чтобы узнать перевод. Затем ответь на три вопроса.",
   combination: "Соедини слово с подходящим пропуском.",
   sentence: "Найди предложение для каждого слова.",
   description: "Подбери слово к каждому описанию.",
-  chain: "Соедини слово с синонимом, затем с переводом.",
+  chain: "Найди пары английских слов с близким значением.",
   dialogue: "Выбери подходящую реплику в ответ.",
-  exam: "Вспомни и напиши английское слово без подсказок.",
+  exam: "Переведи пять слов и заполни пять пропусков по памяти.",
 };
 
 function nextStage(stage) {
@@ -31,15 +31,12 @@ function stageScores(index) {
   const turns = lessons[index].dialogue.length;
   const scores = {
     words: record.studied ? 1 : 0,
-    story: record.read ? 1 : 0,
+    story: record.read ? 1 : (record.quizStep ?? 0) / 3,
     dialogue: record.dialogueDone ? 1 : (record.turn ?? 0) / turns,
     exam: record.examPassed ? 1 : (record.exam?.done.length ?? 0) / 10,
   };
   for (const mode of Object.keys(modes)) {
-    const game = state.games[gameKey(index, mode)];
-    const credit = lessonWords[index].reduce((sum, _, id) =>
-      sum + (passed(index, mode, id) ? 1 : game?.partial.includes(id) ? 0.5 : 0), 0);
-    scores[mode] = credit / 10;
+    scores[mode] = lessonWords[index].filter((_, id) => passed(index, mode, id)).length / 10;
   }
   return scores;
 }
@@ -47,6 +44,47 @@ function stageScores(index) {
 function lessonPercent(scores) {
   const total = sequence.reduce((sum, key) => sum + scores[key], 0);
   return Math.round(total / sequence.length * 100);
+}
+
+// The original chain stored a correct synonym as partial until the Russian
+// translation was matched. It now qualifies as a full answer.
+function migrateCourse() {
+  for (const game of Object.values(state.games)) {
+    if (game.partial?.length) game.done = [...new Set([...game.done, ...game.partial])];
+    delete game.partial;
+    // Older attempts only tracked the total number of mistakes.
+    if (!game.missed && game.mistakes) game.unknownMisses = true;
+    game.missed ??= [];
+  }
+  for (const [key, record] of Object.entries(state.lessons)) {
+    if (record.unlocked != null) continue;
+    const index = Number(key);
+    if (!lessons[index]) continue;
+    const scores = stageScores(index);
+    const reached = sequence.map((stage, i) =>
+      scores[stage] || state.games[gameKey(index, stage)] ? i : 0);
+    record.unlocked = Math.max(sequence.indexOf(record.stage), ...reached);
+    unlockCompleted(record, scores);
+  }
+  save();
+}
+
+// A retry never takes away a previously available stage.
+function unlockCompleted(record, scores) {
+  const before = record.unlocked;
+  while (record.unlocked < sequence.length - 1 && scores[sequence[record.unlocked]] === 1) {
+    record.unlocked++;
+  }
+  if (record.unlocked !== before) save();
+}
+
+function unlocked(stage) {
+  return state.freeMode || sequence.indexOf(stage) <= progress().unlocked;
+}
+
+function lockMessage(stage) {
+  const previous = sequence[sequence.indexOf(stage) - 1];
+  return `Сначала заверши этап «${stages[previous]}».`;
 }
 
 function buildSteps() {
@@ -58,6 +96,11 @@ function buildSteps() {
       button.dataset.stage = key;
       button.innerHTML = `<i aria-hidden="true"></i>${stages[key]}`;
       button.onclick = () => {
+        if (!unlocked(key)) {
+          byId("lockHint").textContent = lockMessage(key);
+          byId("lockHint").scrollIntoView({block: "nearest"});
+          return;
+        }
         closeSheet();
         goToStage(key);
       };
@@ -69,8 +112,10 @@ function buildSteps() {
 }
 
 function refreshSteps() {
+  byId("lockHint").textContent = "";
   const stage = progress().stage;
   const scores = stageScores(state.block);
+  unlockCompleted(progress(), scores);
   const percent = lessonPercent(scores);
   byId("overall").value = percent;
   byId("percentage").textContent = percent + "%";
@@ -78,10 +123,18 @@ function refreshSteps() {
   byId("stageList").querySelectorAll("button").forEach((button, i) => {
     const key = button.dataset.stage;
     const done = scores[key] === 1;
+    const locked = !unlocked(key);
+    const opened = button.classList.contains("locked") && !locked;
+    button.classList.toggle("locked", locked);
+    button.classList.toggle("opened", opened);
+    button.title = locked ? lockMessage(key) : "";
+    button.setAttribute("aria-disabled", locked);
     button.setAttribute("aria-current", stage === key ? "step" : "false");
-    button.setAttribute("aria-label", `${i + 1}. ${stages[key]}${done ? ", пройдено" : ""}`);
+    button.setAttribute("aria-label", `${i + 1}. ${stages[key]}${locked ? ", закрыто" : done ? ", пройдено" : ""}`);
     button.classList.toggle("complete", done);
-    button.querySelector("i").textContent = done ? "✓" : i + 1;
+    button.querySelector("i").innerHTML = locked
+      ? '<svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>'
+      : done ? "✓" : i + 1;
     byId("segments").children[i].className = stage === key ? "active" : done ? "complete" : "";
   });
 }
@@ -96,11 +149,13 @@ function setCollapsed(collapsed) {
 
 function closeSheet() {
   if (!byId("sheet").open) return;
+  byId("lockHint").textContent = "";
   byId("sheet").close();
   byId("rail").append(byId("stagePanel"));
 }
 
 function setupCourse() {
+  migrateCourse();
   buildSteps();
   setCollapsed(!!state.collapsed);
   byId("fold").onclick = () => {
@@ -120,8 +175,11 @@ function setupCourse() {
 
 function goToStage(stage) {
   const record = progress();
+  unlockCompleted(record, stageScores(state.block));
+  if (!unlocked(stage)) stage = sequence[record.unlocked];
   record.stage = stage;
   byId("activityTitle").textContent = stages[stage];
+  byId("taskHint").hidden = false;
   byId("taskHint").textContent = hints[stage];
   const matching = stage in modes;
   document.querySelector(".score").hidden = !matching;

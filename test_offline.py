@@ -22,7 +22,7 @@ def verify_lesson(page, index):
     if index == 3:
         page.locator('#roundSize [data-size="10"]').click()
     expect(page.locator('#roundSize [aria-pressed="true"]')).to_have_text(f"По {size} слов")
-    for mode in ["pair", "combination", "sentence", "description", "chain"]:
+    for mode in ["pair", "combination", "sentence", "chain", "description"]:
         assert page.evaluate("state.mode") == mode
         seen = set()
         for n in range(10 // size):
@@ -34,7 +34,10 @@ def verify_lesson(page, index):
             )
             assert len(ids) == size and seen.isdisjoint(ids)
             seen.update(ids)
-            if mode in ("sentence", "description", "combination"):
+            if mode == "chain":
+                expect(page.locator("#board .column")).to_have_count(2)
+                expect(page.locator("#board [lang=ru]")).to_have_count(0)
+            if mode in ("sentence", "description", "combination", "chain"):
                 page.locator("#translations").click()
                 expect(page.locator(".examples li")).to_have_count(size)
                 page.locator("#dismiss").click()
@@ -47,7 +50,7 @@ def verify_lesson(page, index):
             }""", ids)
             expect(page.locator("#count")).to_have_text(f"{(n + 1) * size} / 10")
         assert len(seen) == 10
-        expect(page.locator("#lines path")).to_have_count(size * (2 if mode == "chain" else 1))
+        expect(page.locator("#lines path")).to_have_count(size)
         page.locator("#advance").click()
 
         if mode == "pair":
@@ -58,6 +61,19 @@ def verify_lesson(page, index):
             expect(page.locator(".story-meaning")).to_be_visible()
             page.locator("#translateStory").click()
             expect(page.locator(".story-russian").first).to_be_visible()
+            questions = page.evaluate("storyQuestions[state.block]")
+            assert len(questions) == 3
+            for step, (question, answer, wrong, _) in enumerate(questions):
+                if step == 1 and index == 0:
+                    page.reload()
+                expect(page.locator("#storyQuiz h3")).to_have_text(question)
+                expect(page.locator("#storyContinue")).to_be_hidden()
+                options = page.locator("#storyQuiz")
+                if step == 0:
+                    options.get_by_text(wrong, exact=True).click()
+                    expect(page.locator("#storyContinue")).to_be_hidden()
+                    expect(page.locator("#storyQuiz .miss")).to_have_count(1)
+                options.get_by_text(answer, exact=True).click()
             page.locator("#storyContinue").click()
             expect(page.locator("#stepLabel")).to_have_text("Шаг 4 из 9 · 33%")
 
@@ -82,13 +98,30 @@ def verify_lesson(page, index):
     page.locator("#recall .secondary").click()
     page.reload()
     answers = {row[2]: row[0] for row in words}
+    gaps = {row[3]: row[0] for row in words}
+    seen = set()
     for _ in range(10):
-        prompt = page.locator("#recall label").inner_text()
-        page.locator("#answer").fill(answers.pop(prompt))
+        label = page.locator("#recall label")
+        prompt = label.inner_text()
+        word = (gaps if label.get_attribute("lang") == "en" else answers).pop(prompt)
+        assert word not in seen
+        seen.add(word)
+        page.locator("#answer").fill(word)
         page.locator("#answer").press("Enter")
-        if answers:
+        if len(seen) < 10:
             page.locator("#continueExam").click()
+    assert len(answers) == len(gaps) == 5
+    expect(page.locator("#taskHint")).to_be_hidden()
     expect(page.locator("#exam")).to_contain_text("9 из 10")
+    if index == 0:
+        page.locator("#reviewLesson").click()
+        page.locator("#revision .secondary").click()
+        page.locator("#reviewNext").click()
+        prompt = page.locator("#revision label").inner_text()
+        page.locator("#revisionInput").fill(next(row[0] for row in words if row[2] == prompt))
+        page.locator("#revisionInput").press("Enter")
+        page.locator("#reviewNext").click()
+        expect(page.locator("#exam")).to_contain_text("9 из 10")
     expect(page.locator("#stepLabel")).to_have_text("Шаг 9 из 9 · 100%")
     page.locator("#openSheet").click()
     expect(page.locator("#sheet .complete")).to_have_count(9)
@@ -113,43 +146,75 @@ def verify_switching(context, url, errors):
     page.reload()
     expect(page.locator("#stagePanel")).to_be_hidden()
     page.locator("#fold").click()
-    page.locator('[data-stage="chain"]').click()
+    locked = page.locator('[data-stage="chain"]')
+    expect(locked).to_have_attribute("aria-disabled", "true")
+    locked.dispatch_event("click")
+    expect(page.locator("#lockHint")).to_contain_text("Предложения")
+    expect(page.locator("#activityTitle")).to_have_text("Перевод")
+
+    def card(word, column):
+        return page.locator(f'.card[data-column="{column}"][data-id="{word}"]')
+
     page.locator('#roundSize [data-size="10"]').click()
-    for column in [0, 1]:
-        page.locator(f'.card[data-column="{column}"][data-id="9"]').click()
+    card(9, 0).click()
+    card(7, 1).click()
+    card(8, 1).click()
+    card(9, 1).click()
     page.locator('#roundSize [data-size="5"]').click()
     page.reload()
-    expect(page.locator(".card")).to_have_count(15)
-    expect(page.locator("#lines .pending")).to_have_count(1)
-    page.locator('.card[data-column="2"][data-id="9"]').click()
+    expect(page.locator(".card")).to_have_count(10)
+    expect(page.locator("#lines path")).to_have_count(1)
     page.locator('#roundSize [data-size="10"]').click()
-    expect(page.locator(".card")).to_have_count(30)
+    expect(page.locator(".card")).to_have_count(20)
     expect(page.locator("#count")).to_have_text("1 / 10")
-    expect(page.locator("#lines path")).to_have_count(2)
-
-    # More than five unfinished chains must survive both rounds, in any order.
-    def connect(word, *columns):
-        for column in columns:
-            page.locator(f'.card[data-column="{column}"][data-id="{word}"]').click()
-
+    card(8, 1).drag_to(card(8, 0))
+    expect(page.locator("#lines .faded")).to_have_count(1)
+    card(9, 0).hover()
+    expect(page.locator("#lines .highlight")).to_have_count(1)
     for word in range(8):
-        connect(word, 0, 1)
-    page.locator('#roundSize [data-size="5"]').click()
-    expect(page.locator("#lines .pending")).to_have_count(4)
-    for word in [7, 6, 5, 4]:
-        connect(word, 1, 2)
-    expect(page.locator("#roundLabel")).to_have_text("Раунд 2 из 2")
-    page.reload()
-    expect(page.locator("#lines .pending")).to_have_count(4)
-    for word in range(4):
-        connect(word, 1, 2)
-    connect(8, 0, 1, 2)
+        card(word, 0).click()
+        card(word, 1).click()
     expect(page.locator("#count")).to_have_text("10 / 10")
-    expect(page.locator("#advance")).to_be_visible()
+    expect(page.locator("#details")).to_contain_text("9 из 10")
+    page.locator("#reviewErrors").click()
+    page.locator("#revisionInput").fill(page.evaluate("lessons[0].words[9][0]"))
+    page.locator("#revisionInput").press("Enter")
+    page.locator("#reviewNext").click()
+    expect(page.locator("#details")).to_contain_text("9 из 10")
     page.locator("#dismiss").click()
-    expect(page.locator('[data-stage="chain"]')).to_have_class("complete")
     page.locator("#repeat").click()
-    expect(page.locator('[data-stage="chain"]')).to_have_class("complete")
+    expect(page.locator('[data-stage="story"]')).to_have_attribute("aria-disabled", "false")
+    page.locator("#helpButton").click()
+    page.locator("#freeMode").check()
+    page.locator("#dismiss").click()
+    locked.click()
+    expect(page.locator("#activityTitle")).to_have_text("Синонимы")
+    expect(page.locator("#board .column")).to_have_count(2)
+    page.locator("#helpButton").click()
+    page.locator("#freeMode").uncheck()
+    expect(page.locator("#activityTitle")).to_have_text("История")
+
+    # Earlier versions recorded just the English part of a chain as partial.
+    page.evaluate("""() => {
+      const attempt = state.games["chain-0"];
+      attempt.done = [0];
+      attempt.partial = [1];
+      attempt.mistakes = 2;
+      delete attempt.missed;
+      delete state.lessons[0].unlocked;
+      state.lessons[0].stage = "chain";
+      save();
+    }""")
+    for _ in range(2):
+        page.reload()
+        expect(page.locator("#activityTitle")).to_have_text("Синонимы")
+        expect(page.locator("#count")).to_have_text("2 / 10")
+        expect(page.locator("#lines path")).to_have_count(2)
+    for word in range(2, 10):
+        card(word, 0).click()
+        card(word, 1).click()
+    expect(page.locator("#details")).to_contain_text("Ошибок — 2")
+    expect(page.locator("#details")).not_to_contain_text("С первой попытки")
     page.close()
 
 
@@ -190,6 +255,10 @@ def main():
         expect(page.locator(".card")).to_have_count(20)
         page.locator('#roundSize [data-size="5"]').click()
         expect(page.locator(".card")).to_have_count(10)
+        page.locator("#synonyms").click()
+        expect(page.locator("#board .column")).to_have_count(2)
+        page.locator("#translations").click()
+        expect(page.locator(".examples li")).to_have_count(5)
         assert not errors, errors
         browser.close()
         print("All six lessons passed offline.")

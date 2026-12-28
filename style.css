@@ -139,11 +139,9 @@ h1 span {
   inset: var(--labels) 0 0;
   background: radial-gradient(circle, #e6e5f2 1px, transparent 1.3px) center / 16px 16px;
 }
-#board.triple { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11%; }
 
 .column { --fill: #f4f0ff; --rim: #dfd4fc; --pin: #9f7df5; }
 .column:last-child { --fill: #edf7ff; --rim: #cce6fa; --pin: #5dacf2; }
-.column.middle { --fill: #fff7e2; --rim: #f6e3b6; --pin: #edae34; }
 .column h2 {
   margin: 0;
   font-size: 16px;
@@ -190,7 +188,6 @@ h1 span {
   color: #5426ce;
   box-shadow: inset 0 0 0 1px var(--rim), 0 2px var(--rim);
 }
-.card.connected { --rim: #b4a0fa; --pin: var(--purple); }
 .card.done {
   --rim: #b7e9da;
   --pin: #2eb38c;
@@ -198,14 +195,13 @@ h1 span {
   color: #187258;
   cursor: default;
 }
-.selected .pin, .connected .pin, .done .pin { background: var(--pin); box-shadow: inset 0 0 0 2px white; }
+.selected .pin, .done .pin { background: var(--pin); box-shadow: inset 0 0 0 2px white; }
 .card.wrong { --fill: #fff0f2; --rim: #ff8999; --pin: #ed5269; color: #b82c46; animation: shake .24s; }
 @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 #lines { position: absolute; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: -1; }
 #lines path { fill: none; stroke: #42c69f; stroke-width: 3; stroke-linecap: round; }
-#lines .pending, #lines .preview, #lines .highlight { stroke: var(--purple); }
+#lines .preview, #lines .highlight { stroke: var(--purple); }
 #lines .preview { stroke-dasharray: 5 7; }
-#lines .highlight { stroke-width: 4px; }
 .card.highlight { --rim: var(--purple); --pin: var(--purple); }
 #repeat { display: flex; margin: 21px auto 0; color: #73748e; font-size: 15px; }
 #repeat svg { width: 17px; }
@@ -258,8 +254,6 @@ dialog h2 { margin: 0 32px 20px 0; font-size: 25px; font-weight: 900; }
   .mascot { width: 230px; right: 3%; bottom: -9px; }
   .intro p { max-width: 63%; }
   h1 { font-size: 36px; }
-  .triple .card { font-size: 16px; }
-  #board.triple { gap: 8%; }
 }
 @media (max-width: 650px) {
   :root { --space: 13px; --height: clamp(40px, 5.2svh, 49px); --gap: 7px; }
@@ -289,13 +283,10 @@ dialog h2 { margin: 0 32px 20px 0; font-size: 25px; font-weight: 900; }
   .flag { width: 18px; height: 12px; border-radius: 3px; }
   .score { font-size: 13px; }
 
-  .game:has(.triple) .column h2 { height: 40px; }
-  .game:has(.triple) .flag, .game:not(:has(.triple)) .meter { display: none; }
+  .game .meter { display: none; }
   #board { gap: 18%; }
   #board::before { top: 45px; }
   .card { font-size: 16px; padding: 0 6px; border-radius: 10px; }
-  .triple .card { font-size: clamp(12px, 3.3vw, 16px); padding: 0 4px; }
-  .triple .card.long { font-size: clamp(11px, 3vw, 16px); }
   .pin { width: 11px; height: 11px; border-width: 2px; }
   .left { left: -6px; }
   .right { right: -6px; }
@@ -308,7 +299,6 @@ dialog h2 { margin: 0 32px 20px 0; font-size: 25px; font-weight: 900; }
   .brand { font-size: 19px; }
   .step { width: 25px; }
   .card { font-size: 14px; }
-  .triple .card { font-size: 11px; }
   .column h2 { font-size: 12px; }
   #allBlocks svg { display: none; }
   dialog { padding: 24px 16px; }
@@ -502,8 +492,6 @@ td.passed { color: #13825e; font-weight: 1000; }
   .courses a { font-size: 16px; }
   .phrases #tiles { grid-template-columns: 1fr; }
   .phrases .card { font-size: 14px; }
-  .phrases #board.triple { --height: 80px; }
-  .phrases #board.triple .card { font-size: 12px; }
   .phrases #board.sentence:not(.description) { --height: 92px !important; }
   .phrases h1 { max-width: 95%; }
   .phrases .intro p { max-width: 57%; }
@@ -511,7 +499,6 @@ td.passed { color: #13825e; font-weight: 1000; }
 .phrases h1 span { display: none; }
 @media (max-width: 420px) {
   .phrases #board.sentence:not(.description) { --height: 105px !important; }
-  .phrases #board.triple { --height: 92px; }
 }
 
 .modes button { padding-inline: 9px; font-size: 14px; }
@@ -728,9 +715,9 @@ body:not(.phrases) .openBlock .icon { width: 1.25em; height: 1.25em; color: #932
 body:not(.phrases) .tile .mark { padding: 0; width: 38px; min-height: 36px; top: 3%; right: 1.5%; }
 body:not(.phrases) .tile .mark span { display: none; }
 body:not(.phrases) .tile .mark i { width: 1.55em; height: 1.55em; font-size: 15px; }
-#recall label { font-size: 24px; font-weight: 950; color: var(--purple); }
-#recall input { width: 100%; padding: 12px; border: 2px solid #d7cbf9; font: inherit; color: var(--ink); border-radius: 12px; }
-#recall input:focus { outline-color: var(--purple); }
+:is(#recall, #revision) label { font-size: 24px; font-weight: 950; color: var(--purple); }
+:is(#recall, #revision) input { width: 100%; padding: 12px; border: 2px solid #d7cbf9; font: inherit; color: var(--ink); border-radius: 12px; }
+:is(#recall, #revision) input:focus { outline-color: var(--purple); }
 body:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 880px) {
   .home .brand { font-size: 26px; }
@@ -774,9 +761,6 @@ body:has(dialog[open]) { overflow: hidden; }
   .home .brand { font-size: 23px; }
   .home nav { gap: 4px; }
 }
-@media (max-width: 1000px) {
-  body:not(.phrases) .triple { --height: 56px; }
-}
 @media (max-width: 750px) {
   .home:has(.search input:not(:placeholder-shown)) .search { display: flex; width: 100%; }
 }
@@ -817,7 +801,6 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
   .size-picker button { padding-inline: 10px; font-size: 13px; }
   #roundLabel { font-size: 13px; }
   #board.five { --gap: 9px; }
-  body:not(.phrases) #board.five.triple { --height: 60px; }
 }
 @media (max-width: 365px) {
   .size-picker button { padding-inline: 7px; }
@@ -903,14 +886,12 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
 .board-actions #translations { margin: 0; }
 #nextStage { flex-basis: 100%; }
 .lesson .card { font-weight: 850; }
-.lesson #board.five:not(.sentence):not(.triple) { gap: 21%; }
-.lesson #board.five:not(.triple) .column:first-of-type .card { font-size: 20px; }
-.lesson #board.five:not(.triple):not(.sentence) .card { font-size: 20px; }
+.lesson #board.five:not(.sentence) { gap: 21%; }
+.lesson #board.five .column:first-of-type .card { font-size: 20px; }
+.lesson #board.five:not(.sentence) .card { font-size: 20px; }
 .lesson #board.sentence { grid-template-rows: auto repeat(var(--rows, 10), auto); row-gap: 0; }
 .lesson .sentence .column { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
 .lesson .sentence .card { height: auto; min-height: var(--height); padding-block: 9px; }
-.lesson #board.triple { gap: 8%; --height: 55px; }
-.lesson .triple .card { font-size: 16px; }
 #wordList table { table-layout: fixed; font-size: 16px; }
 #wordList th, #wordList td { width: auto; color: var(--ink); padding: 9px; overflow-wrap: anywhere; }
 #wordList thead th { color: #6946ba; }
@@ -944,7 +925,6 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
   #stageList button { font-size: 15px; gap: 8px; }
   #lessonArt { width: 82px; }
   #quote { font-size: 17px; }
-  .lesson #board.triple .card { font-size: 14px; }
   .lesson .intro { padding-bottom: 58px; }
 }
 @media (max-width: 900px) {
@@ -993,9 +973,8 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
   .activity-head .score { font-size: 14px; top: 4px; }
   #taskHint { font-size: 15px; line-height: 1.3; margin-top: 6px; }
   .activity-head { margin-bottom: 12px; }
-  .lesson #board.five:not(.triple) .column:first-of-type .card,
-  .lesson #board.five:not(.triple):not(.sentence) .card { font-size: 15px; }
-  .lesson #board.triple .card { font-size: clamp(11px, 3.25vw, 15px); padding: 0 4px; }
+  .lesson #board.five .column:first-of-type .card,
+  .lesson #board.five:not(.sentence) .card { font-size: 15px; }
   .board-actions #translations { flex-basis: auto; font-size: 13px; gap: 4px; }
   .board-actions #repeat { font-size: 13px; padding: 7px 10px; }
   #wordList table, #wordList th button { font-size: 13px; }
@@ -1011,3 +990,45 @@ body:not(.phrases) #board.five { --height: clamp(52px, 7vh, 68px); }
   #wordList td, #wordList th, #wordList th button { font-size: 12px; }
 }
 #activityTitle:focus { outline: none; }
+
+/* Guided lessons */
+#stageList .locked { color: #807891; }
+#stageList .locked i { background: #f5f3fa; border-color: transparent; color: #897da6; }
+#stageList .locked svg { width: 17px; height: 17px; }
+#stageList .locked:hover { background: #f8f7fc; }
+#lockHint { position: sticky; top: 0; z-index: 1; padding: 10px; margin: 8px 0; border-radius: 12px; color: #5d32ae; font-size: 14px; background: #f2ecff; }
+#lockHint:empty { display: none; }
+.free-setting { display: flex; align-items: center; gap: 9px; color: var(--ink); font-weight: 850; }
+.free-setting input { accent-color: var(--purple); height: 19px; width: 19px; }
+#lines .faded:not(.highlight) { opacity: .28; }
+#lines .latest { stroke-width: 3.5; }
+#lines .highlight { stroke-width: 4; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  #stageList .opened i { animation: unlock .5s ease-out; }
+  @keyframes unlock {
+    0% { transform: scale(.75) rotate(-20deg); background: #eee6ff; }
+    50% { transform: scale(1.13); box-shadow: 0 0 0 5px #ab72ff35; }
+  }
+  #lines .dimming:not(.highlight) { animation: fadeLine .38s ease-out; }
+  @keyframes fadeLine { from { opacity: 1; } }
+}
+#storyQuiz { border: 1px solid #ded5fb; border-radius: 18px; padding: clamp(12px, 3vw, 22px); margin-top: 22px; background: #faf8ff; }
+#storyQuiz h3 { margin: 6px 0 16px; font-size: 19px; font-weight: 900; }
+#storyQuiz .responses button { background-color: white; }
+#storyQuiz .responses button:hover:enabled { background: #f1eaff; }
+#storyQuiz .responses .miss { background: #fff1f3; }
+.quiz-status { color: #a32f49; margin-bottom: 0; }
+.quiz-status:empty { margin: 0; }
+.quiz-success { color: #087852; font-weight: 900; margin-top: 0; }
+#recall label { display: block; margin-bottom: 18px; }
+#exam:has(.result-stats) { margin-block: 8px; }
+#exam:has(.result-stats) h3 { margin: 0; font-size: 26px; font-weight: 1000; }
+.result-mode { font-weight: 900; color: var(--purple); }
+.result-stats { padding: 8px 18px; border-radius: 17px; background: #f6f3ff; }
+.result-stats div { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; }
+.result-stats div + div { border-top: 1px solid #e5def8; }
+.result-stats dd { margin: 0; font-weight: 950; }
+.stars { color: #ffaf17; letter-spacing: 5px; font-size: 32px; line-height: 1; }
+.stars span { color: #ded9f1; }
+.review-list { background: #f2eeff; color: #553196; border-radius: 12px; padding: 10px; font-weight: 850; overflow-wrap: anywhere; }
+#practiceMissed { margin: 0; }

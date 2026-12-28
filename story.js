@@ -122,10 +122,57 @@ function openStory() {
     translate.setAttribute("aria-pressed", visible);
     translate.textContent = visible ? "Скрыть перевод" : "Показать перевод";
   };
-  byId("storyContinue").onclick = () => {
-    progress().read = true;
-    goToStage(nextStage("story"));
-  };
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const record = progress();
+  const quiz = byId("storyQuiz");
+  const questions = storyQuestions[state.block];
+  const button = byId("storyContinue");
+  const step = record.quizStep ?? 0;
+  button.hidden = !record.read;
+  button.onclick = () => goToStage(nextStage("story"));
+  if (step === questions.length) {
+    quiz.innerHTML = `<p class="quiz-success">✓ Все три ответа верны</p>
+      <button class="secondary">Повторить вопросы</button>`;
+    quiz.querySelector("button").onclick = () => {
+      record.quizStep = 0;
+      save();
+      renderQuiz();
+    };
+    return;
+  }
+
+  const [prompt, answer, ...alternatives] = questions[step];
+  quiz.innerHTML = `<p class="story-step">По сюжету · Вопрос ${step + 1} из ${questions.length}</p>
+    <h3 lang="en">${prompt}</h3>
+    <div class="responses"></div><p class="quiz-status" role="status"></p>`;
+  const options = quiz.querySelector(".responses");
+  for (const text of shuffle([answer, ...alternatives])) {
+    const option = document.createElement("button");
+    option.lang = "en";
+    option.textContent = text;
+    option.onclick = () => {
+      const correct = answer === text;
+      playTone(correct);
+      if (!correct) {
+        option.disabled = true;
+        option.classList.add("miss");
+        quiz.querySelector(".quiz-status").textContent = "Загляни в историю и попробуй ещё раз.";
+        return;
+      }
+      record.quizStep = step + 1;
+      if (record.quizStep === questions.length) record.read = true;
+      save();
+      refreshSteps();
+      renderQuiz();
+      const focus = button.hidden ? quiz.querySelector("button") : button;
+      focus.focus({preventScroll: true});
+      quiz.scrollIntoView({block: "nearest"});
+    };
+    options.append(option);
+  }
 }
 
 function openDialogue() {

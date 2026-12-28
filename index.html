@@ -87,6 +87,7 @@
       <div id="stagePanel">
         <div class="progress-title">Прогресс урока <b id="percentage"></b></div>
         <progress id="overall" max="100" aria-label="Прогресс урока"></progress>
+        <p id="lockHint" role="status"></p>
         <div id="stageList"></div>
       </div>
     </aside>
@@ -133,6 +134,7 @@
       <section id="story" hidden>
         <button id="translateStory" aria-pressed="false">Показать перевод</button>
         <div id="passage" lang="en"></div>
+        <section id="storyQuiz" aria-label="Вопросы по истории"></section>
         <button id="storyContinue" class="primary">Продолжить · Словосочетания</button>
       </section>
       <section id="conversation" hidden></section>
@@ -141,7 +143,7 @@
         <div class="toolbar">
           <div class="modes" role="group" aria-label="Режим">
             <button id="pairs"><svg class="icon"><use href="#translation"/></svg>Перевод</button>
-            <button id="triples"><svg class="icon"><use href="#links"/></svg>Синонимы</button>
+            <button id="synonyms"><svg class="icon"><use href="#links"/></svg>Синонимы</button>
             <button id="sentences">Предложения</button>
             <button id="descriptions">По описанию</button>
             <button id="combinations">Словосочетания</button>
@@ -164,6 +166,7 @@
         <div class="board-actions">
           <button id="translations" hidden><svg class="icon" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span></span></button>
           <button id="repeat"><svg class="icon"><use href="#restart"/></svg>Заново</button>
+          <button class="secondary" id="practiceMissed" hidden>Разобрать ошибки</button>
           <button class="primary" id="nextStage" hidden></button>
         </div>
       </div>

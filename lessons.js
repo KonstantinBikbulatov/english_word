@@ -151,3 +151,37 @@ const lessons = [
     goodbye: ["I’ll have a bag ready for you at half past five.", "Я приготовлю вам пакет с завтраком к половине шестого."],
   },
 ];
+
+// Each question has one correct answer and two distractors. Shuffle on display.
+const storyQuestions = [
+  [
+    ["Why was the woman going to York?", "To celebrate her sister’s birthday", "To go to an English class", "To meet a new teacher"],
+    ["Why did both tickets show seat 24?", "The seats were in different coaches.", "The tickets were for different days.", "The two passengers had booked the same seat."],
+    ["What did the man remind her to take?", "Her ticket", "Her cake", "Her phone"],
+  ],
+  [
+    ["When did Lucy first realise the bag wasn’t hers?", "When she read the name on the label", "When she opened the suitcase", "When a man called her name"],
+    ["Who was trying to call Lucy?", "The owner of the bag she had taken", "An airport worker at the exit", "A friend waiting outside"],
+    ["Why were the bags easy to mix up?", "Both were purple with a little plane on the front.", "Both had Lucy’s name on the label.", "Both had the same luggage number."],
+  ],
+  [
+    ["Why did Dad wait outside?", "He was with the dog.", "He was waiting for a bus.", "He was talking to the barista."],
+    ["Why did the barista add extra milk?", "Dad wanted a mild drink.", "The coffee was too hot.", "There was no tea left."],
+    ["Why did they laugh outside the café?", "They had both bought lemon cake.", "The dog had eaten the cake.", "They had both ordered coffee."],
+  ],
+  [
+    ["What was unexpected about the weather?", "The forecast had promised sunshine.", "It was much warmer than usual.", "It stopped raining near the library."],
+    ["Why did the narrator take the narrow path?", "There was deep water on King Street.", "The shops were about to close.", "The librarian had lost her umbrella there."],
+    ["What did they bring back that day?", "The girl’s library books", "The spare umbrella", "A coat from the shops"],
+  ],
+  [
+    ["What was wrong with the red T-shirt?", "It was too tight across the shoulders.", "It was too long.", "It had no guitar on it."],
+    ["Where did she find the receipt?", "Inside the birthday card", "In the T-shirt pocket", "On the counter at the shop"],
+    ["Why did her brother suggest green?", "He was wearing red to the same concert.", "He didn’t like the guitar design.", "The green shirt cost less."],
+  ],
+  [
+    ["Why did the traveller need a hotel?", "The last train was cancelled.", "He had lost his ticket.", "His reservation was for the wrong day."],
+    ["Why couldn’t he have breakfast at the usual time?", "His train left before breakfast started.", "The hotel kitchen was closed for repairs.", "Breakfast wasn’t included in the rate."],
+    ["What was in the paper bag?", "Two rolls, an apple and a note", "A sandwich, a key and a ticket", "An apple, a receipt and a map"],
+  ],
+];
