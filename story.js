@@ -50,6 +50,15 @@ function makePassage(lesson) {
   const words = new Map(lesson.words.map(([word, , translation, , , info]) => [
     word, {translation: context[word] ?? translation, sound: info.sound},
   ]));
+  // Earlier expressions are optional reading aids, never extra exercise items.
+  for (const [index, earlier] of lessons.entries()) {
+    if (earlier === lesson) break;
+    for (const [word, , translation, , , info] of earlier.words) {
+      if (info.expressionType && !words.has(word)) {
+        words.set(word, {translation, sound: info.sound, reviewLesson: index + 1});
+      }
+    }
+  }
   // Match a whole expression, including its spaces, as one tappable target.
   const targets = [...words.keys()].sort((a, b) => b.length - a.length)
     .map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -69,7 +78,7 @@ function makePassage(lesson) {
         continue;
       }
       const button = document.createElement("button");
-      button.className = "story-word";
+      button.className = entry.reviewLesson ? "story-review" : "story-word";
       button.textContent = part;
       button.setAttribute("aria-expanded", "false");
       button.onclick = () => {
@@ -81,7 +90,8 @@ function makePassage(lesson) {
         }
         active = button;
         button.setAttribute("aria-expanded", "true");
-        meaning.textContent = `${part} [${entry.sound}] — ${entry.translation}`;
+        const source = entry.reviewLesson ? ` · Урок ${entry.reviewLesson}` : "";
+        meaning.textContent = `${part} [${entry.sound}] — ${entry.translation}${source}`;
         paragraph.after(meaning);
         meaning.scrollIntoView({block: "nearest"});
       };

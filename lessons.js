@@ -1,13 +1,15 @@
 // The original 20 blocks remain in words.js. Only this selection is shown.
-function entry(word, synonym, ru, sound, synonymSound, sentence, sentenceRu, description, descriptionRu, combination, meaning) {
-  return [word, synonym, ru, sentence, description, { sound, synonymSound, sentenceRu, descriptionRu, combination, meaning }];
+// Omit expressionType for individual words. The label describes the expression
+// (e.g. Связка, Фразовый глагол, Идиома) independently of its word count.
+function entry(word, synonym, ru, sound, synonymSound, sentence, sentenceRu, description, descriptionRu, combination, meaning, expressionType) {
+  return [word, synonym, ru, sentence, description, { sound, synonymSound, sentenceRu, descriptionRu, combination, meaning, expressionType }];
 }
 
 // Reuse the glossary entry and pronunciation, but practise it in this story.
 function linker(text, sentence, sentenceRu, combination, meaning) {
   const [word, synonym, ru, , description, info] = phraseBlocks.flat().find(row => row[0] === text);
   return [word, synonym, ru, sentence, description,
-    {...info, linker: true, sentenceRu, combination, meaning}];
+    {...info, expressionType: "Связка", sentenceRu, combination, meaning}];
 }
 
 function turn(question, prompt, answer, translation, ...alternatives) {
@@ -71,9 +73,9 @@ const lessons = [
       entry("bitter", "sharp-tasting", "горький", "би́тэ", "шап-тэ́йстинг", "Without sugar, the coffee was too ___ for me.", "Без сахара кофе был для меня слишком горьким.", "It tastes like very dark chocolate or strong black coffee.", "На вкус это напоминает тёмный шоколад или крепкий чёрный кофе.", "a ___ aftertaste", "горькое послевкусие"),
       entry("recommend", "suggest", "рекомендовать", "рэкэмэ́нд", "сэджэ́ст", "Which cake would you ___?", "Какой торт вы посоветуете?", "You tell someone what is worth trying.", "Ты советуешь, что стоит попробовать.", "___ a café", "посоветовать кафе"),
       entry("mild", "not strong", "мягкий на вкус", "майлд", "нот стронг", "This cheese is very ___, with no strong taste at all.", "У этого сыра очень мягкий вкус, совсем без резкости.", "A flavour that is not strong.", "Нерезкий, мягкий вкус.", "a ___ cheese", "сыр с мягким вкусом"),
-      linker("meanwhile", "I paid for the drinks. ___, Dad was buying cake next door.", "Я расплатилась за напитки. Тем временем папа покупал кекс по соседству.", "___, back at the café", "тем временем в кофейне"),
+      linker("meanwhile", "I paid for the drinks. ___, Dad was buying cake across the street.", "Я расплатилась за напитки. Тем временем папа покупал кекс на другой стороне улицы.", "___, back at the café", "тем временем в кофейне"),
       entry("charge", "ask for payment", "брать плату", "чадж", "аск фо пэ́ймэнт", "How much do you ___ for oat milk?", "Сколько вы берёте за овсяное молоко?", "You ask a customer to pay a certain amount.", "Ты назначаешь покупателю цену за товар или услугу.", "___ extra", "брать дополнительную плату"),
-      entry("option", "choice", "вариант", "о́пшэн", "чойс", "If you don’t drink tea, hot chocolate is another ___.", "Если ты не пьёшь чай, ещё один вариант — горячий шоколад.", "One of several things you can choose.", "Одна из нескольких возможностей на выбор.", "the cheapest ___", "самый дешёвый вариант"),
+      entry("next door", "right beside us", "по соседству", "нэкст до", "райт биса́йд ас", "Our neighbours live right ___, in the flat beside ours.", "Наши соседи живут совсем рядом, в соседней квартире.", "In the building or room immediately beside yours.", "В здании или комнате прямо рядом с вами.", "live ___ to someone", "жить по соседству с кем-то", "Выражение"),
       entry("bakery", "bread shop", "пекарня", "бэ́йкэри", "брэд шоп", "The ___ next door sells fresh bread every morning.", "В пекарне по соседству каждое утро продают свежий хлеб.", "A place where bread and cakes are made and sold.", "Место, где пекут и продают хлеб и пироги.", "a local ___", "местная пекарня"),
       entry("discount", "price cut", "скидка", "ди́скаунт", "прайс кат", "Students get a ten per cent ___ on drinks.", "Студентам дают скидку десять процентов на напитки.", "You pay less than the usual price.", "Ты платишь меньше обычной цены.", "a student ___", "студенческая скидка"),
     ],
@@ -86,9 +88,9 @@ const lessons = [
     dialogue: [
       turn("For here or to go?", "Закажи два кофе с собой.", "Two coffees to go, please. One black, and…", "Два кофе с собой, пожалуйста. Один чёрный и…", "A table for two, please.", "Just some tea for here."),
       turn("One black coffee. And the second one?", "Спроси, что посоветуют любителю мягкого вкуса.", "What would you recommend for someone who likes a mild flavour?", "Что вы посоветуете тому, кто любит мягкий вкус?", "Which one has the most caffeine?", "How much is a regular coffee?"),
-      turn("A latte with extra milk. Anything else?", "Закажи латте и скажи, что пока выберешь десерт.", "Yes, please. Meanwhile, I’ll pick out a cake.", "Да, пожалуйста. А я тем временем выберу десерт.", "Just the drinks, thanks.", "Could we have two slices each?"),
+      turn("A latte with extra milk. Anything else?", "Согласись на латте. Скажи, что пока выберешь десерт, и спроси, из соседней ли он пекарни.", "Yes, please. Meanwhile, I’ll pick out a cake. Are these from the bakery next door?", "Да, пожалуйста. А я тем временем выберу десерт. Это из пекарни по соседству?", "Just the drinks, thanks.", "Could we have two slices each?"),
     ],
-    goodbye: ["Here you go. Enjoy your coffee!", "Вот ваш заказ. Наслаждайтесь кофе!"],
+    goodbye: ["Yes, they are. The lemon cake is my favourite!", "Да, оттуда. Больше всего мне нравится лимонный кекс!"],
   },
   {
     title: "Под дождём", quote: "Can I borrow this?",
@@ -105,7 +107,7 @@ const lessons = [
       entry("thankful", "grateful", "благодарный", "сэ́нкфэл", "грэ́йтфэл", "I’m ___ for your help with my heavy bags.", "Я благодарна за помощь с тяжёлыми сумками.", "You feel pleased that someone helped you.", "Ты ценишь то, что тебе помогли.", "be ___ for support", "быть благодарным за поддержку"),
     ],
     story: [
-      ["The forecast promised sunshine. As I left the library, a flash of lightning lit up the street. I ran back inside for shelter.", "Прогноз обещал солнце. Когда я вышел из библиотеки, улицу озарила вспышка молнии. Я побежал обратно, чтобы укрыться."],
+      ["According to the forecast, it was going to be sunny. As I left the library, a flash of lightning lit up the street. I ran back inside for shelter.", "По прогнозу должно было быть солнечно. Когда я вышел из библиотеки, улицу озарила вспышка молнии. Я побежал обратно, чтобы укрыться."],
       ["When the thunder stopped, it was still raining. I pointed at a blue umbrella. “Can I borrow this? I promise to bring it back tomorrow.” The librarian smiled. “Of course. Be careful on the steps. They’re wet and you might slip.”", "Когда гром стих, дождь всё ещё шёл. Я показал на синий зонт. «Можно взять его на время? Обещаю вернуть завтра». Библиотекарь улыбнулась. «Конечно. Осторожнее на ступеньках. Там мокро, можно поскользнуться»."],
       ["King Street was under water, so I took a narrow path behind the shops. A girl was trying to keep three library books dry under her coat. The covers were already damp.", "Кинг-стрит затопило, и я пошёл по узкой тропинке за магазинами. Девочка прятала под пальто три библиотечные книги от дождя. Обложки уже были влажными."],
       ["Despite the rain, we made it back to the library together under my umbrella. The books were safe. “I’m so thankful you came along,” she said. “Back already?” asked the librarian. “Just the books,” I said. “I still need the umbrella!”", "Несмотря на дождь, мы вместе добрались до библиотеки под моим зонтом. Книги были спасены. «Как же я благодарна, что вы мне встретились», — сказала девочка. «Уже возвращаете?» — спросила библиотекарь. «Только книги. Зонт мне ещё нужен!»"],
@@ -129,16 +131,16 @@ const lessons = [
       entry("available", "in stock", "в наличии", "эвэ́йлэбл", "ин сток", "Is this colour still ___?", "Этот цвет ещё в наличии?", "You can buy it here now.", "Это можно купить здесь сейчас.", "___ online", "в наличии онлайн"),
       entry("plain", "without a pattern", "однотонный", "плэйн", "уиза́ут э пэ́тэн", "I prefer a ___ shirt without stripes.", "Я предпочитаю однотонную рубашку без полосок.", "There is no pattern on the fabric.", "На ткани нет рисунка.", "a ___ white shirt", "однотонная белая рубашка"),
       entry("pattern", "design", "узор", "пэ́тэн", "диза́йн", "The scarf has a colourful ___ of stars and circles.", "На шарфе разноцветный узор из звёзд и кругов.", "A set of shapes or colours that repeats.", "Повторяющееся сочетание фигур или цветов.", "a striped ___", "узор в полоску"),
-      linker("because of", "I took the shirt back ___ a hole in the sleeve.", "Я вернула рубашку из-за дырки в рукаве.", "___ the wrong size", "из-за неподходящего размера"),
+      entry("decision", "choice", "решение", "диси́жэн", "чойс", "I tried both sizes before making my ___.", "Я примерила оба размера, прежде чем принять решение.", "The result of thinking about your options.", "Результат обдумывания вариантов.", "reach a ___", "прийти к решению"),
     ],
     story: [
       ["My brother gave me a red cotton T-shirt for my birthday. It had a tiny guitar on the left sleeve. I loved it, but it was too tight across the shoulders.", "Брат подарил мне на день рождения красную хлопковую футболку. На левом рукаве была маленькая гитара. Футболка мне очень понравилась, но оказалась тесной в плечах."],
       ["“Can I return this? It doesn’t fit,” I told the shop assistant. “Do you have proof of purchase?” Luckily my brother had put the receipt in my birthday card.", "«Можно вернуть футболку? Она мне не впору», — сказала я продавцу. «У вас есть подтверждение покупки?» К счастью, брат положил чек в поздравительную открытку."],
       ["“Would you like a refund?” “I’d rather exchange it. Is a larger size available?” He brought out two shirts. One was plain red. The other was dark green with a pattern of little guitars.", "«Хотите вернуть деньги?» — «Я бы лучше обменяла. Есть размер побольше?» Он принёс две футболки. Одна была однотонной красной. Другая — тёмно-зелёной с узором из маленьких гитар."],
-      ["I liked the green one because of the guitars. I sent my brother a photo. He texted back, “Get the green one! I’ve got the red one and we’re going to the same concert.”", "Зелёная мне понравилась из-за гитар. Я отправила брату фото и тут же получила ответ. «Бери зелёную! У меня красная, а мы ведь идём на один и тот же концерт»."],
+      ["I couldn’t make a decision, so I sent my brother a photo. “Get the green one instead of the red one,” he wrote. “I’ve got the red one and we’re going to the same concert.”", "Я никак не могла принять решение и отправила брату фото. «Бери зелёную вместо красной, — написал он. — У меня красная, а мы ведь идём на один и тот же концерт»."],
     ],
     dialogue: [
-      turn("How can I help?", "Попроси вернуть футболку и объясни, что дело в размере.", "Can I return this? I can’t wear it because of the tight fit.", "Можно вернуть эту вещь? Из-за тесного кроя я не могу её носить.", "Can I pay by card?", "This colour doesn’t suit my brother."),
+      turn("How can I help?", "Спроси, можно ли вернуть футболку, и объясни причину.", "Can I return this? It doesn’t fit.", "Можно вернуть эту футболку? Она мне не впору.", "Can I pay by card?", "This colour doesn’t suit my brother."),
       turn("Do you have proof of purchase?", "Скажи, что чек внутри открытки.", "Yes, the receipt is inside this birthday card.", "Да, он в этой открытке.", "No, it was a gift.", "Yes, the tag is still on it."),
       turn("Would you like a refund?", "Выбери обмен на больший размер.", "I’d like to exchange it for a larger size.", "Хочу обменять её на размер побольше.", "Yes, a full refund, please.", "Do you have a smaller one?"),
     ],
@@ -160,8 +162,8 @@ const lessons = [
     ],
     story: [
       ["At eleven the railway company had to cancel the last train. The next one was at six in the morning. I needed somewhere to stay overnight.", "В одиннадцать железнодорожной компании пришлось отменить последний поезд. Следующий был в шесть утра. Мне нужно было где-то переночевать."],
-      ["I crossed the road to a small hotel and went up to reception. “Do you have a room? I don’t have a reservation.” The woman checked her screen. “We have one vacancy. Sixty pounds with breakfast.”", "Я перешёл дорогу, зашёл в маленький отель и подошёл к стойке регистрации. «У вас есть номер? У меня нет брони». Женщина посмотрела на экран. «Есть один свободный номер. Шестьдесят фунтов с завтраком»."],
-      ["“Breakfast starts at seven,” she added. I put down my luggage. “My train leaves at six. Could I request an early breakfast? I need to leave by a quarter to six. Otherwise, I’ll miss my train.” She wrote down my departure time. “I’ll arrange something.”", "«Завтрак с семи», — добавила она. Я поставил багаж на пол. «Мой поезд в шесть. Можно попросить ранний завтрак? Мне нужно выйти в 5:45. Иначе я опоздаю на поезд.» Она записала время отправления. «Что-нибудь придумаю»."],
+      ["I left the station, went into the small hotel next door and walked up to reception. “Do you have a room? I don’t have a reservation.” The woman checked her screen. “We have one vacancy. Sixty pounds with breakfast.”", "Я вышел с вокзала, зашёл в маленький отель по соседству и подошёл к стойке регистрации. «У вас есть номер? У меня нет брони». Женщина посмотрела на экран. «Есть один свободный номер. Шестьдесят фунтов с завтраком»."],
+      ["“Breakfast starts at seven,” she added. I put down my luggage. “My train leaves at six. Could I request an early breakfast? I need to leave by a quarter to six. Otherwise, I’ll miss my train.” She wrote down my departure time. “I’ll arrange something.”", "«Завтрак с семи», — добавила она. Я поставил багаж на пол. «Мой поезд в шесть. Можно попросить ранний завтрак? Мне нужно выйти в 5:45. Иначе я опоздаю на поезд». Она записала время отправления. «Что-нибудь придумаю»."],
       ["At half past five she handed me a warm paper bag. Inside were two rolls, an apple and a note. “For the journey. Good luck today!”", "В половине шестого она протянула мне тёплый бумажный пакет. Внутри были две булочки, яблоко и записка. «В дорогу. Удачи сегодня!»"],
     ],
     context: { arrange: "организую" },

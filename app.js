@@ -78,8 +78,8 @@ function soundLabel(sound) {
   return `<small class="sound" lang="ru">${sound}</small>`;
 }
 
-function linkerBadge(info) {
-  return info.linker ? '<span class="linker-badge" lang="ru">Связка</span>' : "";
+function expressionBadge(info) {
+  return info.expressionType ? `<span class="expression-badge" lang="ru">${info.expressionType}</span>` : "";
 }
 
 function vocabulary(index) {
@@ -91,7 +91,7 @@ function vocabulary(index) {
     const marks = matchingModes.map(mode => passed(index, mode, id)
       ? '<td class="passed" aria-label="Пройдено">✓</td>'
       : '<td aria-label="Осталось пройти">—</td>');
-    return `<tr><th scope="row" lang="en">${word}${soundLabel(info.sound)}${linkerBadge(info)}</th><td>${translation}</td>
+    return `<tr><th scope="row" lang="en">${word}${soundLabel(info.sound)}${expressionBadge(info)}</th><td>${translation}</td>
       <td lang="en">${synonym}${soundLabel(info.synonymSound)}</td>${marks.join("")}</tr>`;
   });
   showDialog(`Урок ${index + 1} · ${lessons[index].title}`, `
@@ -507,7 +507,7 @@ function renderResume() {
   const returning = state.lastLesson != null;
   resume.querySelector("b").textContent = returning ? "С возвращением!" : "Начнём знакомство?";
   resume.querySelector("strong").textContent = lessons[index].title;
-  resume.querySelector(".welcome span").textContent = returning ? summary(index).label : "9 слов и 1 связка";
+  resume.querySelector(".welcome span").textContent = returning ? summary(index).label : lessonComposition(index);
   resume.querySelector(".cta").textContent = returning ? "Продолжить" : "Начать";
   resume.onclick = () => switchBlock(index);
 }
@@ -714,15 +714,15 @@ byId("helpButton").onclick = () => {
   <p>Начни со слов и перевода, затем прочитай историю. После четырёх тренировок разыграй диалог и напиши слова по памяти. Каждый пройденный этап открывает следующий. Для доступа ко всем шагам включи свободный выбор.</p>
   <p>Девять этапов вносят равный вклад в процент урока. Частичные ответы тоже учитываются. Галочки сохраняются при повторении. «Выучено» появится автоматически после всех девяти этапов урока.</p>
   <p><b>По 5 или по 10 слов.</b> Выбери над карточками два раунда по пять слов или один раунд из десяти. После первой пятёрки автоматически появится вторая. При смене формата готовые пары сохранятся.</p>
-  <p><b>Перевод.</b> Нажми на русское слово или связку, затем выбери английский перевод. Можно и наоборот.</p>
+  <p><b>Перевод.</b> Нажми на слово или выражение по-русски, затем выбери английский перевод. Можно и наоборот.</p>
   <p><b>Синонимы.</b> Найди синоним или короткое объяснение на английском. Под словами дано примерное произношение кириллицей. Если трудно, нажми «Показать перевод».</p>
   <p><b>Предложения.</b> Подбери слово для пропуска. При верном ответе оно появится в предложении.</p>
-  <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для связок определи, в какой ситуации используют выражение.</p>
+  <p><b>По описанию.</b> Прочитай подсказку справа и соедини её со словом слева. Для выражения определи, в какой ситуации его используют.</p>
   <p><b>Словосочетания.</b> Подбери пропущенное слово. Кнопка «Показать перевод» откроет сочетания текущего раунда с переводами.</p>
   <p><b>Закрепление.</b> Найди верные пары для каждого слова во всех пяти упражнениях. Галочки в таблице сохраняются при повторении. Счётчики упражнений показывают текущую попытку.</p>
   <p>Можно перетаскивать линии между словами. На телефоне тяни за кружок. Для игры с клавиатуры используй Tab и Enter.</p>
   <p>Верные связи станут зелёными. Нажми на готовую пару, чтобы увидеть её линию.</p>
-  <p>В каждом уроке девять слов и одна связка. Нажми на выделенную связку в истории, чтобы увидеть перевод целиком. В испытании вводи её полностью. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>
+  <p>В каждом уроке 10 слов, 9 слов и одно выражение или 8 слов и два выражения. В испытании вводи выражения целиком. В истории пунктиром подчёркнуты выражения из прошлых уроков. Нажми, чтобы вспомнить перевод. На результат текущего урока они не влияют. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>
   <p>Уровень изучаемых слов проверен по части речи. Источник — CEFR-J Wordlist 1.5, Yukio Tono, Tokyo University of Foreign Studies, © Tono Laboratory.</p>`);
   byId("freeMode").onchange = event => {
     state.freeMode = event.target.checked;

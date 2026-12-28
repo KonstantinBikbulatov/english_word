@@ -12,8 +12,8 @@ from playwright.sync_api import expect, sync_playwright
 # https://github.com/openlanguageprofiles/olp-en-cefrj
 B1 = {
     "noun": """platform carriage misunderstanding announcement destination
-        terminal queue flavour option bakery discount forecast
-        lightning shelter librarian sleeve proof cotton refund pattern
+        terminal queue flavour bakery discount forecast
+        lightning shelter librarian sleeve proof cotton refund pattern decision
         reservation vacancy reception luggage departure""",
     "verb": """hesitate interrupt protect reclaim recognise attach grab confirm
         recommend charge promise slip fit exchange cancel request arrange""",
@@ -23,15 +23,17 @@ B1 = {
 }
 
 
-LINKERS = {
+EXPRESSIONS = {
     "according to": "preposition", "instead of": "preposition", "meanwhile": "adverb",
-    "despite": "preposition", "because of": "preposition", "otherwise": "adverb",
+    "next door": "adverb", "despite": "preposition", "otherwise": "adverb",
 }
+COMPOSITION = ["9 слов и 1 выражение", "9 слов и 1 выражение", "8 слов и 2 выражения",
+               "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"]
 
 
 def verify_vocabulary(page):
     targets = [(word, pos) for pos, words in B1.items() for word in words.split()]
-    targets.extend(LINKERS.items())
+    targets.extend(EXPRESSIONS.items())
     if len(sys.argv) > 1:
         with open(sys.argv[1], encoding="utf-8-sig") as source:
             levels = {(word, row["pos"]): row["CEFR"] for row in csv.DictReader(source)
@@ -42,8 +44,13 @@ def verify_vocabulary(page):
     taught = [row[0].casefold() for rows in lessons for row in rows]
     assert len(taught) == len(set(taught)) == 60
     assert set(taught) == {word for word, _ in targets}
-    for rows, expected in zip(lessons, LINKERS, strict=True):
-        assert [row[0] for row in rows if row[5].get("linker")] == [expected]
+    counts = set()
+    for rows in lessons:
+        expressions = [row[0] for row in rows if row[5].get("expressionType")]
+        assert len(expressions) <= 2
+        assert set(expressions) == {row[0] for row in rows if row[0] in EXPRESSIONS}
+        counts.add(len(expressions))
+    assert counts == {0, 1, 2}
     library = page.evaluate("phraseBlocks")
     assert sum(map(len, library)) == 120
     for rows in lessons + library:
@@ -65,16 +72,21 @@ def verify_lesson(page, index):
     if index == 0:
         page.reload()
         expect(page.locator("#stepLabel")).to_have_text("Шаг 1 из 9 · 0%")
-    linker = list(LINKERS)[index]
-    badge = page.locator("#wordList .linker-badge")
-    expect(badge).to_have_count(1)
-    target = page.locator("#wordList th:has(.linker-badge) button")
-    expect(target).to_have_text(linker)
-    target.click()
-    expect(page.locator(".sample-row")).to_contain_text(linker, ignore_case=True)
-    expect(page.locator(".sample-row")).to_be_visible()
-    page.locator("#backToGame").click()
     words = page.evaluate("lessons[state.block].words")
+    expressions = [row for row in words if row[5].get("expressionType")]
+    expect(page.locator("#taskHint")).to_contain_text(COMPOSITION[index])
+    expect(page.locator("#wordList .expression-badge")).to_have_count(len(expressions))
+    for row in expressions or words[:1]:
+        target = page.get_by_role("button", name=row[0], exact=True)
+        if expressions:
+            expect(target.locator("..").locator(".expression-badge")).to_have_text(row[5]["expressionType"])
+        target.click()
+        expect(page.locator(".sample-row")).to_contain_text(row[0], ignore_case=True)
+        target.click()
+    page.locator("#wordScores").click()
+    expect(page.locator("#details .expression-badge")).to_have_count(len(expressions))
+    page.locator("#closeTable").click()
+    page.locator("#backToGame").click()
     assert len({row[0] for row in words}) == 10
 
     size = 5 if index < 3 else 10
@@ -117,11 +129,21 @@ def verify_lesson(page, index):
             expect(page.locator("#activityTitle")).to_have_text("История")
             highlighted = page.locator(".story-word").all_text_contents()
             assert {word.lower() for word in highlighted} == {row[0] for row in words}
-            link = next(row for row in words if row[0] == linker)
-            page.locator(".story-word").nth([w.lower() for w in highlighted].index(linker)).click()
-            expect(page.locator(".story-meaning")).to_contain_text(link[2])
-            expect(page.locator(".story-meaning")).to_contain_text(link[5]["sound"])
-            expect(page.locator(".story-meaning")).to_be_visible()
+            for row in expressions or words[:1]:
+                page.locator(".story-word").nth([w.lower() for w in highlighted].index(row[0])).click()
+                expect(page.locator(".story-meaning")).to_contain_text(row[2])
+                expect(page.locator(".story-meaning")).to_contain_text(row[5]["sound"])
+            if index >= 3:
+                earlier = page.evaluate("lessonWords[state.block-3]")
+                review = page.locator(".story-review").first
+                text = review.inner_text().lower()
+                assert text not in {row[0] for row in words}
+                previous = next(row for row in earlier if row[0] == text)
+                before = page.locator("#stepLabel").inner_text()
+                review.click()
+                expect(page.locator(".story-meaning")).to_contain_text(previous[2])
+                expect(page.locator(".story-meaning")).to_contain_text(f"Урок {index-2}")
+                expect(page.locator("#stepLabel")).to_have_text(before)
             page.locator("#translateStory").click()
             expect(page.locator(".story-russian").first).to_be_visible()
             questions = page.evaluate("storyQuestions[state.block]")
@@ -142,7 +164,8 @@ def verify_lesson(page, index):
 
     expect(page.locator("#activityTitle")).to_have_text("Диалог")
     turns = page.evaluate("lessons[state.block].dialogue")
-    assert any(linker in turn["answer"].lower() for turn in turns)
+    for row in expressions:
+        assert any(row[0] in turn["answer"].lower() for turn in turns)
     for i, turn in enumerate(turns):
         if i == 1:
             page.reload()
@@ -172,7 +195,7 @@ def verify_lesson(page, index):
         assert word not in seen
         seen.add(word)
         typed = {"flavour": "flavor", "recognise": "recognize"}.get(word, word)
-        if word == linker:
+        if word in EXPRESSIONS:
             typed = word.upper().replace(" ", "  ")
         page.locator("#answer").fill(typed)
         page.locator("#answer").press("Enter")
@@ -349,6 +372,23 @@ def verify_completion(context, url, errors):
     assert page.evaluate('state.games["pair-0"].done') == list(range(9))
     assert page.evaluate('progress().exam.queue') == [9]
     assert page.evaluate('state.games["phrase-pair-0"].done') == [0, 3, 8]
+    # Updating the cafe and shop lessons replaces just one item in each.
+    page.evaluate("""() => {
+      for (const [index, word, id] of [[2, 'option', 7], [4, 'because of', 9]]) {
+        state.wordLists[index][id] = word;
+        const done = Array.from({length:10}, (_, i) => i);
+        state.games[gameKey(index, 'chain')] = {...newGame(), done};
+        state.lessons[index] = {examPassed:true, unlocked:8, exam:{queue:[], done, missed:[id]}};
+      }
+      save();
+    }""")
+    for _ in range(2):
+        page.reload()
+        for index, slot in [(2, 7), (4, 9)]:
+            assert page.evaluate("i => state.lessons[i].exam.queue", index) == [slot]
+            assert page.evaluate("i => state.lessons[i].exam.missed", index) == []
+            assert page.evaluate("i => state.games[gameKey(i, 'chain')].done", index) == [
+                n for n in range(10) if n != slot]
     for fragment in ("#phrases", "#phrases-3"):
         page.goto(url + fragment)
         expect(page.locator("#catalog")).to_be_visible()
@@ -356,7 +396,7 @@ def verify_completion(context, url, errors):
         expect(page.locator(".tile")).to_have_count(6)
         expect(page.locator(".courses, #phrasesPage, #wordsPage")).to_have_count(0)
     search = page.locator("input[type=search]")
-    for index, text in enumerate(LINKERS):
+    for index, text in enumerate(["according to", "instead of", "next door", "despite", "decision", "otherwise"]):
         search.fill(text.upper().replace(" ", "   "))
         expect(page.locator(".tile")).to_have_count(1)
         expect(page.locator(".openBlock")).to_have_attribute("data-block", str(index))

@@ -10,16 +10,23 @@ const stages = {
   sentence: "Предложения", description: "По описанию", chain: "Синонимы",
   dialogue: "Диалог", exam: "Испытание",
 };
+function lessonComposition(index) {
+  const rows = lessonWords[index];
+  const count = rows.filter(row => row[5].expressionType).length;
+  if (!count) return `${rows.length} слов`;
+  return `${rows.length - count} слов и ${count} ${count === 1 ? "выражение" : "выражения"}`;
+}
+
 const hints = {
-  words: "9 слов и 1 связка. Нажми на слово или связку, чтобы увидеть пример.",
-  pair: "Соедини слова и связку с их переводами.",
-  story: "Нажимай на выделенные слова и связки, чтобы узнать перевод. Затем ответь на три вопроса.",
+  words: "Нажми на запись в таблице, чтобы увидеть пример.",
+  pair: "Соедини русские и английские варианты.",
+  story: "Нажимай на выделенный текст, чтобы узнать перевод. Затем ответь на три вопроса.",
   combination: "Соедини слово с подходящим пропуском.",
   sentence: "Найди предложение для каждого слова.",
   description: "Подбери слово к каждому описанию.",
   chain: "Подбери к слову синоним или близкое по смыслу выражение.",
   dialogue: "Выбери подходящую реплику в ответ.",
-  exam: "Переведи пять примеров и заполни пять пропусков. Связку вводи целиком.",
+  exam: "Переведи пять примеров и заполни пять пропусков по памяти.",
 };
 
 function nextStage(stage) {
@@ -223,7 +230,8 @@ function goToStage(stage) {
   record.stage = stage;
   byId("activityTitle").textContent = stages[stage];
   byId("taskHint").hidden = false;
-  byId("taskHint").textContent = hints[stage];
+  const intro = stage === "words" ? lessonComposition(state.block) + ". " : "";
+  byId("taskHint").textContent = intro + hints[stage];
   const matching = stage in modes;
   document.querySelector(".score").hidden = !matching;
   byId("matching").hidden = !matching;
@@ -257,7 +265,7 @@ function showWords() {
   const rows = lessonWords[state.block];
   panel.innerHTML = `<table><thead><tr><th>Слово</th><th>Перевод</th><th>Синоним</th></tr></thead>
     <tbody>${rows.map(([word, synonym, ru, , , info]) => `<tr>
-      <th scope="row"><button lang="en" aria-expanded="false">${wordLabel(word)}</button>${soundLabel(info.sound)}${linkerBadge(info)}</th>
+      <th scope="row"><button lang="en" aria-expanded="false">${wordLabel(word)}</button>${soundLabel(info.sound)}${expressionBadge(info)}</th>
       <td>${wordLabel(ru)}</td><td lang="en">${wordLabel(synonym)}${soundLabel(info.synonymSound)}</td></tr>`).join("")}</tbody></table>
     ${!state.formatSeen ? '<div class="format-intro"><b>Сколько слов показывать за раз?</b><div id="introSize"></div><small>Все десять пар за один или два раунда</small></div>' : ""}
     <button class="secondary" id="wordScores">Прогресс по словам</button>
