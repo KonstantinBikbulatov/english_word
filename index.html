@@ -7,6 +7,7 @@
   <title>WordLink — Английский B1</title>
   <link rel="icon" href="mascot.webp">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="games.css">
   <script src="words.js" defer></script>
   <script src="story.js" defer></script>
   <script src="lessons.js" defer></script>
@@ -14,10 +15,21 @@
   <script src="assemble.js" defer></script>
   <script src="review.js" defer></script>
   <script src="checkpoint.js" defer></script>
+  <script src="games.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <defs>
+      <symbol id="pad" viewBox="0 0 24 24"><path d="M7 6h10c3 0 4 3 5 10 0 4-3 5-5 2l-2-2H9l-2 2c-2 3-5 2-5-2C3 9 4 6 7 6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2.8-2h.1"/></symbol>
+      <symbol id="lamp" viewBox="0 0 24 24"><path d="M9 17h6c0-4 4-4 4-9a7 7 0 0 0-14 0c0 5 4 5 4 9ZM10 21h4M9 8q0-2 2-3"/></symbol>
+      <symbol id="streak" viewBox="0 0 24 24"><path fill="#fd7728" stroke="none" d="M12 23C2 23 0 13 7 6c0 3 1 4 2 4 3-3 4-6 3-10 5 2 7 7 7 10l2-2c4 9-2 15-9 15Z"/><path fill="#ffd345" stroke="none" d="M13 11c0 4-5 5-5 8a4.5 4.5 0 0 0 9 0q0-5-4-8Z"/></symbol>
+      <symbol id="okay" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+      <symbol id="keyset" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 10h.2M9 10h.2m4 0h.2m4 0h.2M8 14h8"/></symbol>
+      <image id="nounsheet" width="1402" height="1122" href="nouns.webp"/>
+      <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-2 4-3m6-7c1-1 2-2 4-2h2m-3-3 3 3-3 3"/></symbol>
+      <symbol id="edit" viewBox="0 0 24 24"><path d="m3 16 13-13a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L8 21H3ZM14 5l5 5"/></symbol>
+    </defs>
     <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></symbol>
     <symbol id="book" viewBox="0 0 24 24">
       <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
@@ -68,6 +80,10 @@
         </svg>
         WordLink
       </a>
+      <div id="playTabs">
+        <a href="#"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Уроки</a>
+        <a href="#games"><svg class="icon" aria-hidden="true"><use href="#pad"/></svg>Мини-игры</a>
+      </div>
       <button class="tool" id="find" aria-label="Поиск" aria-expanded="false"><svg class="icon"><use href="#lens"/></svg></button>
       <button id="allBlocks"><svg class="icon"><use href="#grid"/></svg><span>Мои уроки</span></button>
       <span id="learned" class="mark" role="status" aria-label="Выучено" hidden><i aria-hidden="true">✓</i><span>Выучено</span></span>
@@ -188,6 +204,53 @@
       </div>
     </section>
   </main>
+  <section id="arcade" aria-label="Мини-игры" hidden>
+    <div id="gamesMenu" hidden>
+      <h1>Мини-игры <span class="gameB1">B1</span></h1>
+      <div class="gameSection">
+        <h2>Набор слов</h2>
+        <button id="viewWords" aria-haspopup="dialog"></button>
+      </div>
+      <div id="gameSets" role="group" aria-label="Набор слов"></div>
+      <div class="gameSection">
+        <h2>Выбери игру</h2>
+        <span id="roundInfo"></span>
+      </div>
+      <div id="gameModes"></div>
+      <p class="noteGame">Прогресс каждой игры сохраняется отдельно для каждого набора.</p>
+    </div>
+    <div id="guess" hidden>
+      <div class="guessTop">
+        <a class="roundIcon" href="#games" title="К мини-играм" aria-label="К мини-играм"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></a>
+        <div><h1 id="gameName"></h1><small id="groupName"></small></div>
+        <span class="hot" title="Правильные ответы подряд с первой попытки"><svg class="icon" aria-hidden="true"><use href="#streak"/></svg><span id="streakValue">0</span><span class="hotLabel">подряд</span></span>
+        <button id="restartRound" class="roundIcon" title="Начать заново" aria-label="Начать заново"><svg class="icon" aria-hidden="true"><use href="#restart"/></svg></button>
+      </div>
+      <section id="playing" aria-labelledby="gameName">
+        <div class="nounPrompt">
+          <img class="gameMascot" alt="">
+          <div class="promptText" role="status" aria-atomic="true">
+            <strong lang="en" id="noun" tabindex="-1"></strong>
+            <span id="message"></span>
+          </div>
+          <button type="button" id="showClue"><svg class="icon" aria-hidden="true"><use href="#lamp"/></svg><span>Подсказка</span></button>
+        </div>
+        <div class="nounProgress"><span id="playIndex"></span><span id="playTrack" aria-hidden="true"></span></div>
+        <div id="pictureGame">
+          <div id="pictures" role="group" aria-labelledby="noun"></div>
+          <div class="keyboardNote"><svg class="icon" aria-hidden="true"><use href="#keyset"/></svg>Нажми на картинку или выбери её клавишами 1–9</div>
+        </div>
+        <form id="spellingGame" autocomplete="off" hidden>
+          <div id="spellingPicture"></div>
+          <label for="spellInput" id="spellMeaning"></label>
+          <input id="spellInput" lang="en" placeholder="Ответ по-английски" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="60" required>
+          <button class="primary" id="spellCheck">Проверить</button>
+          <button class="secondary" type="button" id="spellSkip">Не помню</button>
+        </form>
+      </section>
+      <section id="summaryGame" hidden></section>
+    </div>
+  </section>
   <dialog aria-labelledby="dialogTitle">
     <button class="tool" id="dismiss" aria-label="Закрыть"><svg class="icon"><use href="#close"/></svg></button>
     <h2 id="dialogTitle"></h2>

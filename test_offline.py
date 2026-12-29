@@ -728,6 +728,137 @@ def verify_legacy_checkpoint(page):
     expect(page.locator("#checkpointStatus")).to_contain_text("6 заданий")
 
 
+def verify_minigames(context, url, errors):
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.set_default_timeout(5000)
+    course = "[state.lessons, state.games, state.reviewSchedule, state.lastLesson]"
+    progress = page.evaluate(course)
+    page.click('#playTabs a[href="#games"]')
+    expect(page.locator("#gameSets button")).to_have_count(4)
+    city, daily, mixed = page.evaluate("[gamePacks.city.words, gamePacks.daily.words, gamePacks.mixed.words]")
+    assert len(city) == len(daily) == 10 and len(set(mixed)) == 20
+    assert set(city + daily) == set(mixed) <= set(B1["noun"].split())
+
+    # Custom lists can be shorter than the board, and retries shorter than the list.
+    page.evaluate("""() => {
+      for (let n = 1; n <= 20; n++) {
+        const pool = shuffle(gamePacks.mixed.words).slice(0, n);
+        for (let k = 1; k <= Math.min(10, n); k++) {
+          const plan = shuffle(pool).slice(0, k);
+          const {board, reserve} = pictureDeck(plan, pool);
+          let last = -1;
+          for (const word of plan) {
+            const index = board.indexOf(word);
+            if (index < 0 || index === last || new Set(board).size !== 9 ||
+                (n >= 10 && board.some(w => !pool.includes(w)))) throw Error('Invalid board');
+            board[index] = reserve.shift();
+            reserve.push(word);
+            last = index;
+          }
+        }
+      }
+    }""")
+    page.click("[data-pack=city]")
+    page.click("#viewWords")
+    assert set(page.locator("#packList strong").all_text_contents()) == set(city)
+    page.click("#acceptPack")
+    page.click("[data-play=pictures]")
+    expect(page.locator("#pictures .picture")).to_have_count(9)
+    record = 'state.miniGames.records["pictures:city"]'
+    first = page.evaluate(record + ".round")
+    target = first["plan"][0]
+    index = first["board"].index(target)
+    page.locator(".picture").nth((index + 1) % 9).click()
+    expect(page.locator(".wrongName")).to_be_visible()
+    page.click("#showClue")
+    page.keyboard.press(str(index + 1))
+    expect(page.locator("#playIndex")).to_have_text("Слово 2 из 10")
+    second = page.evaluate(record + ".round")
+    assert [i for i in range(9) if first["board"][i] != second["board"][i]] == [index]
+    page.click("a.roundIcon")
+    page.click("[data-pack=daily]")
+    page.click("[data-play=pictures]")
+    expect(page.locator("#playIndex")).to_have_text("Слово 1 из 10")
+    page.click("a.roundIcon")
+    page.click("[data-pack=city]")
+    page.reload()
+    expect(page.locator("[data-play=pictures]")).to_contain_text("Продолжить · 1 из 10")
+    page.click("[data-play=pictures]")
+    expect(page.locator("#noun")).to_have_text(second["plan"][1])
+    assert page.evaluate(record + ".round") == second
+
+    # Pagehide flushes the pending answer, just as when leaving during feedback.
+    def finish_pictures():
+        page.evaluate("""() => {
+          for (let i = 0; i < 10 && !byId('playing').hidden; i++) {
+            const round = state.miniGames.records['pictures:' + state.miniGames.selection].round;
+            byId('pictures').children[round.board.indexOf(byId('noun').textContent)].click();
+            window.dispatchEvent(new Event('pagehide'));
+          }
+        }""")
+        expect(page.locator("#summaryGame")).to_be_visible()
+
+    finish_pictures()
+    expect(page.locator("#summaryGame")).to_contain_text("9 из 10 с первой попытки")
+    page.click("#weaks")
+    expect(page.locator("#noun")).to_have_text(target)
+    finish_pictures()
+    assert page.evaluate(record + ".weak") == []
+    assert page.evaluate(record + ".best") == 9
+    page.click(".toHub")
+    page.click("[data-pack=mixed]")
+    page.click("[data-play=pictures]")
+    expect(page.locator("#pictureGame")).to_be_visible()
+    plan = 'state.miniGames.records["pictures:mixed"].round.plan'
+    group = page.evaluate(plan)
+    finish_pictures()
+    page.click("#again")
+    assert set(group + page.evaluate(plan)) == set(mixed)
+
+    page.click("a.roundIcon")
+    page.click("[data-pack=custom]")
+    boxes = page.locator("#packList input")
+    expect(boxes).to_have_count(20)
+    for i in range(10):
+        boxes.nth(i).evaluate("box => box.click()")
+    expect(boxes.nth(10)).to_be_disabled()
+    page.click("#clearPack")
+    expect(page.locator("#acceptPack")).to_be_disabled()
+    for word in ("carriage", "parcel", "bandage"):
+        page.locator(f'#packList input[value="{word}"]').evaluate("box => box.click()")
+    page.click("#acceptPack")
+    expect(page.locator("#roundInfo")).to_have_text("3 слова за раунд")
+    page.click("[data-play=spelling]")
+    field = page.locator("#spellInput")
+    expect(field).to_be_visible()
+    custom = 'state.miniGames.records["spelling:bandage,carriage,parcel"]'
+    words = page.evaluate(custom + ".round.plan")
+    assert sorted(words) == ["bandage", "carriage", "parcel"]
+    field.fill("wrong")
+    field.press("Enter")
+    expect(field).to_have_attribute("aria-invalid", "true")
+    page.click("#showClue")
+    expect(page.locator("#message")).to_have_text(words[0][0] + " _" * (len(words[0]) - 1))
+    field.fill(words[0].upper())
+    page.click("#spellCheck")
+    page.reload()
+    expect(page.locator("#playIndex")).to_have_text("Слово 2 из 3")
+    page.click("#spellSkip")
+    expect(field).to_have_value(words[1])
+    page.evaluate("window.dispatchEvent(new Event('pagehide'))")
+    field.fill(words[2])
+    field.press("Enter")
+    expect(page.locator("#summaryGame")).to_contain_text("1 из 3 с первой попытки")
+    page.click("#weaks")
+    assert set(page.evaluate(custom + ".round.plan")) == set(words[:2])
+    page.click('#playTabs a[href="#"]')
+    expect(page.locator("#catalog")).to_be_visible()
+    assert page.evaluate(course) == progress
+    assert not errors, errors
+
+
 def main():
     url = "https://wordlink.invalid/WordLink.html"
     artifact = Path(__file__).with_name("WordLink.html")
@@ -742,6 +873,10 @@ def main():
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=which("chromium"))
+        context = browser.new_context(offline=True)
+        context.route("**/*", serve)
+        verify_minigames(context, url, errors)
+        context.close()
         context = browser.new_context(offline=True)
         context.route("**/*", serve)
         verify_switching(context, url, errors)

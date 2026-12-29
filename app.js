@@ -456,7 +456,7 @@ function endDrag(event) {
 window.addEventListener("pointerup", endDrag);
 window.addEventListener("pointercancel", endDrag);
 window.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !document.querySelector("dialog[open]") && byId("catalog").hidden && !byId("matching").hidden) {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]") && document.body.classList.contains("lesson") && !byId("matching").hidden) {
     selected = null;
     drag = null;
     clearFeedback();
@@ -676,6 +676,7 @@ byId("find").onclick = () => {
 function showPage() {
   dialog.close();
   closeSheet();
+  if (miniGames.route()) return;
   // Bookmarks from the old standalone section now open the lesson catalog.
   if (/^#phrases(?:-[0-9]+)?$/.test(location.hash)) {
     history.replaceState(null, "", location.href.split("#")[0]);
@@ -806,6 +807,7 @@ byId("sound").onclick = () => {
 };
 byId("dismiss").onclick = () => dialog.close();
 byId("helpButton").onclick = () => {
+  if (!byId("arcade").hidden) return miniGames.help();
   showDialog("Как играть", `
   <label class="free-setting"><input id="freeMode" type="checkbox" ${state.freeMode ? "checked" : ""}> Свободный выбор этапов</label>
   <p>Начни со слов и перевода, затем прочитай историю. После четырёх тренировок разыграй диалог и напиши слова по памяти. Каждый пройденный этап открывает следующий. Для доступа ко всем шагам включи свободный выбор.</p>
@@ -837,13 +839,14 @@ byId("helpButton").onclick = () => {
 
 setupCourse();
 setupDailyReview();
+const miniGames = setupMiniGames();
 byId("startCheckpoint").onclick = openCheckpoint;
 showSound();
 history.scrollRestoration = "manual";
 window.addEventListener("hashchange", showPage);
 showPage();
 new ResizeObserver(() => {
-  if (byId("catalog").hidden && !byId("matching").hidden) drawLines();
+  if (document.body.classList.contains("lesson") && !byId("matching").hidden) drawLines();
 }).observe(board);
 
 function openExam(restart = false) {

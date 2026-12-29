@@ -16,8 +16,8 @@ def embed(match):
     return f"data:{mime};base64," + b64encode((root / name).read_bytes()).decode()
 
 
-html = read("index.html").replace('<link rel="stylesheet" href="style.css">',
-                                 '<style>\n' + read("style.css") + '\n</style>')
+html = re.sub(r'<link rel="stylesheet" href="([^"]+)">',
+              lambda m: "<style>\n" + read(m[1]) + "\n</style>", read("index.html"))
 html = re.sub(r'[\w/-]+\.(?:woff2|webp)', embed, html)
 scripts = re.compile(r'  <script src="([^"]+)" defer></script>\n')
 code = "\n".join(read(name) for name in scripts.findall(html))
