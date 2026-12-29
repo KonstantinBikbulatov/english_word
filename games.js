@@ -10,22 +10,25 @@ const nounArt = {
   reception: [814, 838, 289, 267], crop: [1104, 841, 287, 257],
 };
 
-function illustratedPack(name, picture, sheet, entries) {
-  return {name, picture, sheet, entries, words: Object.keys(entries)};
+const topicNames = {
+  city: "В городе", daily: "Повседневная жизнь", animals: "Животные",
+  food: "Еда", home: "Дом и быт", nature: "Природа",
+};
+
+function illustratedPack(picture, sheet, entries) {
+  return {picture, sheet, entries, words: Object.keys(entries)};
 }
 
-const topics = {
+const firstPacks = {
   city: {
-    name: "В городе",
     words: ["carriage", "parcel", "queue", "bakery", "discount", "postman", "librarian", "luggage", "reception", "clinic"],
     picture: "bakery",
   },
   daily: {
-    name: "Повседневная жизнь",
     words: ["lightning", "bandage", "carpet", "signature", "cotton", "pipe", "rubbish", "crop", "choir", "curtain"],
     picture: "crop",
   },
-  animals: illustratedPack("Животные", "giraffe", "wildlife", {
+  animals: illustratedPack("giraffe", "wildlife", {
     beaver: ["бобр", "би́вэ", [20, 43, 268, 242]],
     giraffe: ["жираф", "джира́ф", [312, 8, 230, 279]],
     whale: ["кит", "уэйл", [562, 18, 272, 264]],
@@ -37,7 +40,7 @@ const topics = {
     spider: ["паук", "спа́йдэ", [839, 347, 268, 202]],
     bull: ["бык", "бул", [1116, 299, 275, 261]],
   }),
-  food: illustratedPack("Еда", "pineapple", "wildlife", {
+  food: illustratedPack("pineapple", "wildlife", {
     broccoli: ["брокколи", "бро́кэли", [18, 574, 265, 253]],
     shrimp: ["креветка", "шримп", [298, 585, 241, 238]],
     pineapple: ["ананас", "па́йнэпэл", [594, 566, 200, 269]],
@@ -49,7 +52,7 @@ const topics = {
     strawberry: ["клубника", "стро́бэри", [849, 842, 238, 260]],
     pie: ["пирог", "пай", [1100, 854, 290, 248]],
   }),
-  home: illustratedPack("Дом и быт", "kettle", "outdoors", {
+  home: illustratedPack("kettle", "outdoors", {
     kettle: ["чайник", "кэ́тл", [6, 12, 271, 272]],
     hammer: ["молоток", "хэ́мэ", [298, 12, 233, 265]],
     sponge: ["губка", "спандж", [547, 6, 277, 266]],
@@ -61,7 +64,7 @@ const topics = {
     toothpaste: ["зубная паста", "ту́спэйст", [805, 298, 321, 243]],
     hairdryer: ["фен", "хэ́эдрайэ", [1138, 292, 249, 259]],
   }),
-  nature: illustratedPack("Природа", "volcano", "outdoors", {
+  nature: illustratedPack("volcano", "outdoors", {
     volcano: ["вулкан", "волкэ́йноу", [2, 546, 276, 277]],
     waterfall: ["водопад", "уо́тэфол", [279, 563, 282, 255]],
     tornado: ["торнадо", "тонэ́йдоу", [558, 551, 265, 273]],
@@ -75,10 +78,101 @@ const topics = {
   }),
 };
 
-const gamePacks = {
-  mixed: {name: "Все вперемешку", words: Object.values(topics).flatMap(pack => pack.words), icon: "shuffle"},
-  ...topics,
+const secondPacks = {
+  city: illustratedPack("ambulance", "cityDaily", {
+    ambulance: ["скорая помощь", "э́мбьюлэнс", [10, 52, 270, 218]],
+    ferry: ["паром", "фэ́ри", [292, 27, 278, 250]],
+    cashpoint: ["банкомат", "кэ́шпойнт", [586, 20, 237, 262]],
+    crossing: ["пешеходный переход", "кро́синг", [845, 78, 265, 180]],
+    fountain: ["фонтан", "фа́унтин", [1120, 14, 281, 269]],
+    skyscraper: ["небоскрёб", "ска́йскрэйпэ", [15, 285, 259, 278]],
+    pharmacy: ["аптека", "фа́мэси", [291, 310, 267, 245]],
+    motorcycle: ["мотоцикл", "мо́утэсайкл", [562, 306, 281, 257]],
+    monument: ["памятник", "мо́ньюмэнт", [868, 286, 214, 281]],
+    van: ["фургон", "вэн", [1114, 341, 287, 209]],
+  }),
+  daily: illustratedPack("backpack", "cityDaily", {
+    backpack: ["рюкзак", "бэ́кпэк", [22, 570, 245, 270]],
+    helmet: ["шлем", "хэ́лмит", [298, 578, 255, 261]],
+    bracelet: ["браслет", "брэ́йслэт", [568, 601, 264, 208]],
+    wristwatch: ["наручные часы", "ри́стуоч", [875, 572, 206, 272]],
+    purse: ["кошелёк", "пёс", [1123, 584, 270, 254]],
+    tissue: ["бумажная салфетка", "ти́шу", [12, 858, 266, 252]],
+    puzzle: ["пазл", "па́зл", [298, 857, 244, 261]],
+    postcard: ["открытка", "по́усткад", [557, 865, 286, 237]],
+    sweatshirt: ["свитшот", "свэ́тшёт", [849, 857, 261, 251]],
+    necklace: ["ожерелье", "нэ́клэс", [1150, 850, 220, 265]],
+  }),
+  animals: illustratedPack("puppy", "faunaFood", {
+    dolphin: ["дельфин", "до́лфин", [9, 35, 285, 237]],
+    kitten: ["котёнок", "ки́тэн", [312, 4, 222, 271]],
+    puppy: ["щенок", "па́пи", [571, 7, 246, 272]],
+    lamb: ["ягнёнок", "лэм", [854, 10, 247, 267]],
+    calf: ["телёнок", "каф", [1138, 10, 261, 266]],
+    crow: ["ворона", "кроу", [12, 294, 264, 258]],
+    mosquito: ["комар", "мэски́тоу", [296, 303, 253, 235]],
+    flock: ["стая птиц", "флок", [557, 298, 276, 239]],
+    herd: ["стадо", "хёд", [851, 290, 264, 260]],
+    swarm: ["рой", "свом", [1133, 288, 269, 255]],
+  }),
+  food: illustratedPack("salmon", "faunaFood", {
+    cabbage: ["капуста", "кэ́бидж", [8, 573, 267, 254]],
+    ginger: ["имбирь", "джи́нджэ", [281, 577, 264, 248]],
+    lettuce: ["листовой салат", "лэ́тис", [555, 570, 283, 253]],
+    mustard: ["горчица", "ма́стэд", [895, 562, 207, 268]],
+    peanut: ["арахис", "пи́нат", [1113, 584, 287, 237]],
+    salmon: ["лосось", "сэ́мэн", [0, 878, 278, 216]],
+    spinach: ["шпинат", "спи́нич", [291, 846, 260, 265]],
+    tuna: ["тунец", "тью́нэ", [563, 837, 247, 278]],
+    pork: ["свинина", "пок", [830, 857, 273, 250]],
+    gravy: ["мясная подливка", "грэ́йви", [1116, 861, 282, 244]],
+  }),
+  home: illustratedPack("cushion", "homeNature", {
+    cushion: ["диванная подушка", "ку́шэн", [7, 32, 277, 242]],
+    dishwasher: ["посудомоечная машина", "ди́шуошэ", [303, 19, 266, 264]],
+    heater: ["обогреватель", "хи́тэ", [602, 14, 213, 271]],
+    razor: ["бритва", "рэ́йзэ", [890, 18, 199, 262]],
+    plug: ["электрическая вилка", "плаг", [1130, 19, 263, 264]],
+    saucepan: ["кастрюля с ручкой", "со́спэн", [7, 315, 279, 225]],
+    jug: ["кувшин", "джаг", [315, 296, 235, 258]],
+    freezer: ["морозильная камера", "фри́зэ", [574, 290, 253, 271]],
+    bin: ["мусорное ведро", "бин", [877, 292, 209, 262]],
+    saucer: ["блюдце", "со́сэ", [1119, 342, 282, 201]],
+  }),
+  nature: illustratedPack("comet", "homeNature", {
+    comet: ["комета", "ко́мит", [5, 572, 282, 248]],
+    stream: ["ручей", "стрим", [288, 570, 273, 261]],
+    jungle: ["джунгли", "джа́нгл", [570, 568, 263, 263]],
+    moss: ["мох", "мос", [839, 594, 277, 228]],
+    log: ["бревно", "лог", [1120, 597, 281, 217]],
+    snowstorm: ["метель", "сно́устом", [5, 845, 276, 266]],
+    isle: ["остров", "айл", [282, 844, 280, 267]],
+    mountaintop: ["вершина горы", "ма́унтинтоп", [562, 864, 277, 242]],
+    sand: ["песок", "сэнд", [842, 900, 280, 187]],
+    frost: ["иней", "фрост", [1125, 846, 277, 266]],
+  }),
 };
+
+// The first set keeps the original id so old links, scores and retries still work.
+const topics = {};
+const gamePacks = {mixed: {name: "Все вперемешку", words: [], icon: "shuffle"}};
+for (const [topic, name] of Object.entries(topicNames)) {
+  const sets = [firstPacks[topic], secondPacks[topic]];
+  const parts = sets.map((pack, i) => {
+    const id = i === 0 ? topic : topic + (i + 1);
+    gamePacks[id] = {...pack, topic, name: name + " " + (i + 1)};
+    return id;
+  });
+  const words = sets.flatMap(pack => pack.words);
+  topics[topic] = {name, picture: sets[0].picture, parts, words};
+  gamePacks.mixed.words.push(...words);
+}
+
+// Custom sets draw alternatives only from the topics the player chose.
+function picturePool(words) {
+  return Object.values(topics).filter(topic => topic.words.some(word => words.includes(word)))
+    .flatMap(topic => topic.words);
+}
 
 const miniModes = {
   pictures: {name: "Найди картинку", description: "Выбери одну из девяти картинок к английскому слову."},
@@ -97,49 +191,56 @@ function pictureDeck(plan, pool) {
   });
   const fillers = shuffle(pool.filter(word => !plan.includes(word)));
   if (fillers.length < slots.length) {
-    fillers.push(...shuffle(gamePacks.mixed.words.filter(word => !pool.includes(word))));
+    fillers.push(...shuffle(picturePool(pool).filter(word => !pool.includes(word))));
   }
   slots.forEach((slot, i) => deck[slot] = fillers[i]);
   return {board: deck.slice(0, 9), reserve: deck.slice(9)};
 }
 
-// Old rounds put solved words back into the reserve. Keep the current question,
-// the order of future targets, and all unaffected tiles when upgrading a save.
+// Old saves may have unrelated or already solved pictures. Keep valid tiles
+// in place, including the current target, and fill only the gaps in the deck.
 function upgradeGameRounds(data) {
-  if (data.freshPictures) return;
+  if (data.thematicDecks) return;
   for (const [key, record] of Object.entries(data.records)) {
-    if (key.endsWith(":mixed") && record.remaining.length) {
-      const additions = gamePacks.mixed.words.filter(word => !nounArt[word]);
+    const id = key.split(":")[1];
+    if (id === "mixed" && record.remaining.length) {
+      const additions = Object.values(secondPacks).flatMap(pack => pack.words);
+      if (!data.freshPictures) {
+        additions.push(...Object.values(firstPacks).filter(pack => pack.entries).flatMap(pack => pack.words));
+      }
       record.remaining = shuffle([...record.remaining, ...additions]);
     }
     const round = record.round;
     if (!round?.board || round.done.length === round.plan.length) continue;
+    const pool = picturePool(gamePacks[id]?.words ?? id.split(","));
     const solved = new Set(round.done.map(answer => answer.word));
-    const unseen = shuffle(gamePacks.mixed.words.filter(word =>
-      !round.board.includes(word) && !round.reserve.includes(word) && !solved.has(word)));
-    round.board.forEach((word, i) => {
-      if (!solved.has(word)) return;
-      round.board[i] = unseen.pop();
+    const deck = [...round.board, ...round.reserve];
+    const unseen = shuffle(pool.filter(word => !deck.includes(word) && !solved.has(word)));
+    const needed = 9 + round.plan.length - round.done.length - 1;
+    for (let i = 0; i < needed; i++) {
+      if (pool.includes(deck[i]) && !solved.has(deck[i])) continue;
+      deck[i] = unseen.pop();
       if (round.wrong.includes(i)) {
         round.retiredMistake = true;
         round.wrong = round.wrong.filter(index => index !== i);
       }
-    });
-    const needed = round.plan.length - round.done.length - 1;
-    round.reserve = round.reserve.filter(word => !solved.has(word)).concat(unseen).slice(0, needed);
+    }
+    round.board = deck.slice(0, 9);
+    round.reserve = deck.slice(9, needed);
   }
-  data.freshPictures = true;
+  data.thematicDecks = true;
 }
 
 function setupMiniGames() {
   const data = state.miniGames ??= {selection: "mixed", custom: [], records: {}};
   upgradeGameRounds(data);
+  data.lastPart ??= {};
   const packs = {...gamePacks, custom: {name: "Мой набор", icon: "edit", words: data.custom}};
   const words = new Map();
   for (const [word, , ru, , , info] of lessonWords.flat()) {
     if (nounArt[word]) words.set(word, {ru, sound: info.sound, rect: nounArt[word], sheet: "nounsheet"});
   }
-  for (const pack of Object.values(topics)) {
+  for (const pack of Object.values(gamePacks)) {
     if (!pack.entries) continue;
     for (const [word, [ru, sound, rect]] of Object.entries(pack.entries)) {
       words.set(word, {ru, sound, rect, sheet: pack.sheet});
@@ -169,8 +270,13 @@ function setupMiniGames() {
     return data.records[key] ??= {best: 0, rounds: 0, remaining: [], weak: []};
   }
 
-  function selectPack(id) {
+  function rememberPack(id) {
     data.selection = id;
+    if (selected().topic) data.lastPart[selected().topic] = id;
+  }
+
+  function selectPack(id) {
+    rememberPack(id);
     renderMenu();
     save();
   }
@@ -182,13 +288,7 @@ function setupMiniGames() {
 
   function viewWords(edit) {
     const list = edit ? gamePacks.mixed.words : selected().words;
-    const groups = [
-      ...lessons.map((lesson, i) => ({
-        name: `Урок ${i + 1} · ${lesson.title}`,
-        words: lesson.words.map(row => row[0]).filter(word => nounArt[word]),
-      })),
-      ...Object.values(topics).filter(pack => pack.entries),
-    ];
+    const groups = Object.values(gamePacks).filter(pack => pack.topic);
     const items = groups.map(group => {
       const entries = group.words.filter(word => list.includes(word));
       if (!entries.length) return "";
@@ -253,18 +353,32 @@ function setupMiniGames() {
 
   function renderMenu() {
     const sets = byId("gameSets");
-    sets.innerHTML = Object.entries(packs).map(([id, pack]) => `
-      <button data-pack="${id}" aria-pressed="${id === data.selection}">
+    const current = selected().topic;
+    const choices = {mixed: packs.mixed, ...topics, custom: packs.custom};
+    sets.innerHTML = Object.entries(choices).map(([id, pack]) => `
+      <button data-pack="${id}" aria-pressed="${id === (current || data.selection)}">
         <span class="packArt">${pack.icon ? icon(pack.icon) : picture(pack.picture)}</span>
-        <span>${pack.name}<small>${pack.words.length ? wordCount(pack.words.length) : "Выбрать слова"}</small></span>
+        <span>${pack.name}<small>${pack.parts ? pack.parts.length + " × 10 слов" : pack.words.length ? wordCount(pack.words.length) : "Выбрать слова"}</small></span>
         ${icon("okay")}
       </button>`).join("");
     for (const button of sets.children) {
       const id = button.dataset.pack;
       button.onclick = () => {
         if (id === "custom" && (!data.custom.length || id === data.selection)) return viewWords(true);
-        selectPack(id);
+        selectPack(data.lastPart[id] ?? id);
         sets.querySelector('[aria-pressed="true"]').focus({preventScroll: true});
+      };
+    }
+    const picker = byId("packParts");
+    picker.hidden = !current;
+    picker.innerHTML = (topics[current]?.parts ?? []).map((id, i) => `
+      <button data-part="${id}" aria-pressed="${id === data.selection}" aria-label="${packs[id].name}">
+        ${picture(packs[id].picture)}${current === "daily" ? "Набор " + (i + 1) : packs[id].name}
+      </button>`).join("");
+    for (const button of picker.children) {
+      button.onclick = () => {
+        selectPack(button.dataset.part);
+        picker.querySelector('[aria-pressed="true"]').focus({preventScroll: true});
       };
     }
     const edit = data.selection === "custom";
@@ -478,8 +592,8 @@ function setupMiniGames() {
 
   function help() {
     showDialog("Мини-игры", `
-      <p>Выбери готовый набор или собери свой из 1–10 слов. В режиме «Все вперемешку» за раунд нужно угадать 10 слов. Вопросы не повторяются, пока не пройдены все ${wordCount(gamePacks.mixed.words.length)}.</p>
-      <p><b>Найди картинку.</b> Нажми на картинку или клавишу от 1 до 9. На месте угаданной картинки появится новая. В течение раунда убранные картинки не возвращаются. Картинки из других тем могут появляться как варианты ответа.</p>
+      <p>В каждой теме два набора по 10 слов. Выбери один из них или собери свой из 1–10 слов. В режиме «Все вперемешку» за раунд нужно угадать 10 слов. Вопросы не повторяются, пока не пройдены все ${wordCount(gamePacks.mixed.words.length)}.</p>
+      <p><b>Найди картинку.</b> Нажми на картинку или клавишу от 1 до 9. На месте угаданной картинки появится новая. В течение раунда убранные картинки не возвращаются. Вопросы берутся из выбранного набора, а картинки — из обоих наборов той же темы. В «Моём наборе» будут картинки только из выбранных тобой тем.</p>
       <p><b>Назови предмет.</b> Введи английское слово по картинке и переводу. Лампочка подскажет первую букву и длину слова.</p>
       <p>Серия растёт за ответы с первой попытки без подсказок. Сложные слова можно повторить после раунда. Игры не меняют прогресс уроков.</p>
       <button class="primary" id="gotIt">Понятно</button>`);
@@ -488,7 +602,7 @@ function setupMiniGames() {
 
   function route() {
     advance();
-    const gameLink = location.hash.match(/^#(pictures|spelling)-([a-z]+)$/);
+    const gameLink = location.hash.match(/^#(pictures|spelling)-([a-z]+[0-9]*)$/);
     const match = gameLink && Object.hasOwn(packs, gameLink[2]) ? gameLink : null;
     const active = match && packs[match[2]].words.length > 0;
     const open = !!match || location.hash === "#games";
@@ -509,7 +623,7 @@ function setupMiniGames() {
     document.querySelector(".game").hidden = true;
     if (active) {
       mode = match[1];
-      data.selection = match[2];
+      rememberPack(match[2]);
       record = recordFor(mode);
       round = record.round ?? createRound(mode);
       show();
