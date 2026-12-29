@@ -1,6 +1,6 @@
 // Each entry uses the lesson headword as its key. Alternative answers must use
 // the same tiles, including repetitions. Only the finished phrase shows punctuation.
-const phraseTasks = {
+const b1PhraseTasks = {
   platform: ["С какой платформы отправляется наш поезд?", "Which|platform|does|our train|leave from?"],
   carriage: ["Как мне найти шестой вагон?", "How|can|I|find|carriage|six?"],
   embarrassed: ["Мне было неловко из-за своей ошибки.", "I|felt|embarrassed|about|my mistake."],

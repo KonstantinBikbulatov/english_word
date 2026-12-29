@@ -232,12 +232,12 @@ function upgradeGameRounds(data) {
 }
 
 function setupMiniGames() {
-  const data = state.miniGames ??= {selection: "mixed", custom: [], records: {}};
+  const data = profile.miniGames ??= {selection: "mixed", custom: [], records: {}};
   upgradeGameRounds(data);
   data.lastPart ??= {};
   const packs = {...gamePacks, custom: {name: "Мой набор", icon: "edit", words: data.custom}};
   const words = new Map();
-  for (const [word, , ru, , , info] of lessonWords.flat()) {
+  for (const [word, , ru, , , info] of b1Lessons.flatMap(lesson => lesson.words)) {
     if (nounArt[word]) words.set(word, {ru, sound: info.sound, rect: nounArt[word], sheet: "nounsheet"});
   }
   for (const pack of Object.values(gamePacks)) {

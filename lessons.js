@@ -19,7 +19,7 @@ function turn(question, prompt, answer, translation, ...alternatives) {
 // Target words are checked against the CEFR-J Wordlist v1.5 by part of speech.
 // Compiled by Yukio Tono, Tokyo University of Foreign Studies (Tono Laboratory).
 // https://github.com/openlanguageprofiles/olp-en-cefrj
-const lessons = [
+const b1Lessons = [
   {
     title: "Место 24", quote: "Am I in your seat?",
     words: [
@@ -669,7 +669,7 @@ const lessons = [
 ];
 
 // Each question has one correct answer and two distractors. Shuffle on display.
-const storyQuestions = [
+const b1StoryQuestions = [
   [
     ["Why was the woman going to York?", "To celebrate her sister’s birthday", "To go to an English class", "To meet a new teacher"],
     ["Why did both tickets show seat 24?", "The seats were in different carriages.", "The tickets were for different days.", "The two passengers had booked the same seat."],

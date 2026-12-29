@@ -21,7 +21,7 @@ function moveReviewEarlier(word) {
   state.reviewSchedule[word] = {due: Math.min(previous?.due ?? tomorrow, tomorrow), step: 0};
 }
 
-function setupDailyReview() {
+function initReviewSchedule() {
   if (!state.reviewSchedule) {
     state.reviewSchedule = {};
     // Older saves have no completion dates. Previously recalled words are due today.
@@ -30,6 +30,9 @@ function setupDailyReview() {
     }
     save();
   }
+}
+
+function setupDailyReview() {
   byId("startReview").onclick = openDailyReview;
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !byId("catalog").hidden) renderDailyReview();

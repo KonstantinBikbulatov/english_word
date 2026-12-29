@@ -71,7 +71,8 @@ function makePassage(lesson) {
 
   for (const [text, translation] of lesson.story) {
     const paragraph = document.createElement("p");
-    for (const part of text.split(pattern)) {
+    const parts = text.split(pattern);
+    for (const [i, part] of parts.entries()) {
       const entry = words.get(part.toLowerCase());
       if (!entry) {
         paragraph.append(part);
@@ -95,7 +96,15 @@ function makePassage(lesson) {
         paragraph.after(meaning);
         meaning.scrollIntoView({block: "nearest"});
       };
-      paragraph.append(button);
+      // Keep punctuation attached to a highlighted word on narrow screens.
+      const marks = parts[i + 1]?.match(/^[.,!?;:’”]+/)?.[0];
+      if (marks) {
+        const unit = document.createElement("span");
+        unit.style.whiteSpace = "nowrap";
+        unit.append(button, marks);
+        paragraph.append(unit);
+        parts[i + 1] = parts[i + 1].slice(marks.length);
+      } else paragraph.append(button);
     }
     const russian = document.createElement("p");
     russian.className = "story-russian";

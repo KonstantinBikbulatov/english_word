@@ -109,7 +109,7 @@ function migrateCourse() {
       record.unlocked = [0, 1, 2, 3, 5, 6, 6, 7, 8][record.unlocked];
     }
     // Very old saves allowed leaving the story without answering questions.
-    if (record.quizStep == null) record.read = false;
+    if (record.quizStep == null && record.read) record.read = false;
     if (record.unlocked != null) continue;
     const index = Number(key);
     if (!lessons[index]) continue;
@@ -133,7 +133,7 @@ function unlockCompleted(record, scores) {
 }
 
 function unlocked(stage) {
-  return state.freeMode || sequence.indexOf(stage) <= progress().unlocked;
+  return profile.freeMode || sequence.indexOf(stage) <= progress().unlocked;
 }
 
 function lockMessage(stage) {
@@ -210,12 +210,11 @@ function closeSheet() {
 }
 
 function setupCourse() {
-  migrateCourse();
   buildSteps();
-  setCollapsed(!!state.collapsed);
+  setCollapsed(!!profile.collapsed);
   byId("fold").onclick = () => {
-    state.collapsed = !state.collapsed;
-    setCollapsed(state.collapsed);
+    profile.collapsed = !profile.collapsed;
+    setCollapsed(profile.collapsed);
     save();
   };
   byId("openSheet").onclick = () => {
@@ -285,7 +284,7 @@ function showWords() {
     <tbody>${rows.map(([word, , ru, , , info]) => `<tr>
       <th scope="row"><button lang="en" aria-expanded="false">${wordLabel(word)}</button>${soundLabel(info.sound)}${expressionBadge(info)}</th>
       <td>${wordLabel(ru)}</td></tr>`).join("")}</tbody></table>
-    ${!state.formatSeen ? '<div class="format-intro"><b>Сколько слов показывать за раз?</b><div id="introSize"></div><small>Все десять пар за один или два раунда</small></div>' : ""}
+    ${!profile.formatSeen ? '<div class="format-intro"><b>Сколько слов показывать за раз?</b><div id="introSize"></div><small>Все десять пар за один или два раунда</small></div>' : ""}
     <button class="secondary" id="wordScores">Прогресс по словам</button>
     <button class="primary" id="backToGame">Продолжить · Перевод</button>`;
   byId("wordScores").onclick = () => vocabulary(state.block);
@@ -307,7 +306,7 @@ function showWords() {
   });
   byId("backToGame").onclick = () => {
     progress().studied = true;
-    state.formatSeen = true;
+    profile.formatSeen = true;
     goToStage("pair");
   };
 }

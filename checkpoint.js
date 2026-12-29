@@ -82,7 +82,7 @@ const legacyTasks = [
   },
 ];
 
-const checkpoints = [
+const b1Checkpoints = [
   {
     id: "meeting",
     title: "Успеть на встречу",

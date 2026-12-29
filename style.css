@@ -575,6 +575,9 @@ nav { width: min(1040px, 94%); }
   background: url("illustrations.webp") var(--x) var(--y) / 400% 200% no-repeat;
   mix-blend-mode: multiply;
 }
+.art[data-sheet="a2"] { background-image: url("a2.webp"); }
+.art[data-sheet="a2"][data-cell="3"] { clip-path: inset(0 6% 0 0); }
+.art[data-sheet="a2"][data-cell="4"] { background-position-x: 47.5%; }
 .art[data-sheet="situations"] { background-image: url("situations.webp"); }
 .art[data-sheet="adventures"] { background-image: url("adventures.webp"); }
 #resume .art { --x: 66.6667%; --y: 100%; }
@@ -1112,4 +1115,22 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
   #checkpointStatus { font-size: 13px; }
   #checkpointLock { margin: 0; }
   #startCheckpoint { grid-column: 1 / -1; width: 100%; }
+}
+
+.lesson #levelPicker { display: none; }
+.home #levelPicker {
+  padding: 3px; display: inline-flex; background: #ede6fc; border-radius: 14px; gap: 2px;
+}
+#levelPicker button {
+  min-width: 53px; min-height: 36px; border-radius: 11px; font-size: 18px;
+  font-weight: 1000; color: #665782; padding: 0 9px;
+}
+#levelPicker button:hover { background: #faf8ff; }
+#levelPicker [aria-pressed=true] {
+  background: var(--action); color: white; box-shadow: 0 2px 4px #5f239833;
+}
+#levelPicker button[aria-pressed=true]:hover { background: var(--action); }
+@media(max-width: 600px) {
+  #levelPicker button { min-width: 42px; min-height: 34px; font-size: 16px; }
+  .home h1 { font-size: clamp(24px, 7.3vw, 29px); }
 }

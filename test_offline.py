@@ -10,6 +10,17 @@ from playwright.sync_api import expect, sync_playwright
 # Verified against CEFR-J Wordlist 1.5, Yukio Tono, Tokyo University of Foreign
 # Studies (© Tono Laboratory). Pass the CSV path to recheck this offline snapshot.
 # https://github.com/openlanguageprofiles/olp-en-cefrj
+A2 = {
+    "noun": """bus stop|timetable|traffic|square|passenger|mistake|flour|oven|lemon|honey|spoon|secret|scarf|glove|bench|entrance|badminton|racket|beginner|screen|battery|photograph|basket|blanket|lake|snack""",
+    "adjective": "early|lost|soft|purple|nervous|indoor|empty|windy",
+    "verb": """cross|hurry|mix|bake|pour|check|belong|lend|hit|improve|repair|replace|cost|print|prepare|invite|pack|decide""",
+    "adverb": "slowly|twice|luckily",
+    "preposition": "next to|without",
+    "conjunction": "before|while|although",
+}
+A2_COMPOSITION = ["8 слов и 2 выражения", "9 слов и 1 выражение", "9 слов и 1 выражение",
+                  "10 слов", "8 слов и 2 выражения", "9 слов и 1 выражение"]
+
 B1 = {
     "noun": """platform carriage misunderstanding announcement destination
         terminal queue flavour bakery discount forecast
@@ -73,6 +84,9 @@ def verify_vocabulary(page):
         with open(sys.argv[1], encoding="utf-8-sig") as source:
             levels = {(word, row["pos"]): row["CEFR"] for row in csv.DictReader(source)
                       for word in row["headword"].split("/")}
+        for pos, items in A2.items():
+            for word in items.split("|"):
+                assert levels[word, pos] == "A2", (word, pos)
         for pair in targets + [(word, "noun") for word in GAME_NOUNS]:
             assert levels[pair] == "B1", pair
     lessons = page.evaluate("lessonWords")
@@ -130,7 +144,7 @@ def verify_assembly(page, index):
           const word = lessonWords[state.block][game.draft.id][0];
           const [prompt, ...answers] = phraseTasks[word];
           const tiles = answers[0].split('|').map(phraseTile);
-          if (tiles.length < 5 || tiles.length > 7 || !answers[0].toLowerCase().replaceAll('|',' ').includes(word)
+          if ((level === "A2" ? tiles.length < 4 || tiles.length > 5 : tiles.length < 5 || tiles.length > 7) || !answers[0].toLowerCase().replaceAll('|',' ').includes(word)
               || byId('phrasePrompt').textContent !== prompt) throw Error(word);
           const bank = [...byId('phraseBank').children];
           for (const answer of answers) {
@@ -164,7 +178,7 @@ def verify_assembly(page, index):
         page.locator("#advance").click()
 
 
-def verify_lesson(page, index):
+def verify_lesson(page, index, composition=COMPOSITION):
     expect(page.locator("#catalogPage")).to_have_value(str(index // LESSONS_PER_PAGE + 1))
     page.locator(f'[data-block="{index}"]').click()
     expect(page.locator("#wordList tbody th .sound")).to_have_count(10)
@@ -176,7 +190,7 @@ def verify_lesson(page, index):
         expect(page.locator("#stepLabel")).to_have_text("Шаг 1 из 9 · 0%")
     words = page.evaluate("lessons[state.block].words")
     expressions = [row for row in words if row[5].get("expressionType")]
-    expect(page.locator("#taskHint")).to_contain_text(COMPOSITION[index])
+    expect(page.locator("#taskHint")).to_contain_text(composition[index])
     expect(page.locator("#wordList .expression-badge")).to_have_count(len(expressions))
     for row in expressions or words[:1]:
         target = page.get_by_role("button", name=row[0], exact=True)
@@ -303,7 +317,7 @@ def verify_lesson(page, index):
         assert word not in seen
         seen.add(word)
         typed = {"flavour": "flavor", "recognise": "recognize"}.get(word, word)
-        if word in EXPRESSIONS:
+        if word in EXPRESSIONS or " " in word:
             typed = word.upper().replace(" ", "  ")
         page.locator("#answer").fill(typed)
         page.locator("#answer").press("Enter")
@@ -818,6 +832,75 @@ def verify_legacy_checkpoint(page):
     expect(page.locator("#checkpointStatus")).to_contain_text("6 заданий")
 
 
+def verify_a2(context, url, errors):
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "#block-1")
+    page.click("#backToGame")
+    page.evaluate("""() => {
+      const id = visibleIds[0];
+      board.querySelectorAll('.card[data-id="' + id + '"]').forEach(card => card.click());
+    }""")
+    page.click("#allBlocks")
+    expect(page.locator("#resume")).to_contain_text("1 из 10")
+    b1 = page.evaluate("[state.games, state.lessons, state.reviewSchedule]")
+    page.click("[data-level=A2]")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 6")
+    page.reload()
+    expect(page.locator("[data-level=A2]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#resume")).to_contain_text("Не та остановка")
+    expect(page.locator("#catalogPager")).to_be_hidden()
+    expect(page.locator("#startCheckpoint")).to_be_hidden()
+    taught = [row[0] for group in page.evaluate("lessonWords") for row in group]
+    assert len(taught) == len(set(taught)) == 60
+    assert set(taught) == {word for items in A2.values() for word in items.split("|")}
+    assert set(taught).isdisjoint(page.evaluate("b1Lessons.flatMap(l => l.words.map(r => r[0]))"))
+    assert set(taught).isdisjoint(page.evaluate("gamePacks.mixed.words"))
+    assert set(taught) == set(page.evaluate("Object.keys(phraseTasks)"))
+    page.click('#playTabs a[href="#games"]')
+    page.click('[data-pack=city]')
+    page.click('[data-play=pictures]')
+    page.reload()
+    expect(page.locator("#pictures .picture")).to_have_count(9)
+    page.click('#playTabs a[href="#"]')
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 6")
+    for index in range(len(A2_COMPOSITION)):
+        print(f"A2 lesson {index+1}", flush=True)
+        verify_lesson(page, index, A2_COMPOSITION)
+        assert not errors, errors
+    expect(page.locator("#resume")).to_contain_text("Праздник в парке")
+    page.click("#startCheckpoint")
+    page.evaluate("""() => {
+      for (const [i, task] of seriesCheckpoint(1).tasks.entries()) {
+        if (!lessonWords[i].some(row => row[0] === task.word)) throw Error(task.word);
+        if (task.choices) {
+          [...document.querySelectorAll('.checkpoint-options button')]
+            .find(b => b.textContent === task.choices[0]).click();
+        } else {
+          byId('checkpointAnswer').value = task.word;
+          byId('checkpointRecall').requestSubmit();
+        }
+        if (byId('dialogTitle').textContent !== 'Верно!') throw Error(task.word);
+        byId('checkpointNext').click();
+      }
+    }""")
+    expect(page.locator("#details")).to_contain_text("6 из 6")
+    page.click("#checkpointDone")
+    assert set(page.evaluate("Object.keys(state.reviewSchedule)")) == set(taught)
+    page.click("[data-level=B1]")
+    expect(page.locator("#resume")).to_contain_text("1 из 10")
+    assert page.evaluate("[state.games, state.lessons, state.reviewSchedule]") == b1
+    page.click("[data-level=A2]")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 6 из 6")
+    page.reload()
+    expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
+    page.goto(url + "#block-1")
+    expect(page.locator("#heading")).to_have_text("Место 24")
+    expect(page.locator("#count")).to_contain_text("1 / 10")
+    assert not errors, errors
+    page.close()
+
+
 def verify_minigames(context, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -1073,6 +1156,10 @@ def main():
         context = browser.new_context(offline=True, timezone_id="UTC")
         context.route("**/*", serve)
         verify_daily_review(context, url, errors)
+        context.close()
+        context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
+        context.route("**/*", serve)
+        verify_a2(context, url, errors)
         # Use a fresh storage partition for the mobile default.
         context.close()
         context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
@@ -1102,7 +1189,7 @@ def main():
         expect(page.locator("#freeMode")).to_be_visible()
         assert not errors, errors
         browser.close()
-        print(f"All {LESSON_COUNT} lessons passed offline.")
+        print(f"All {LESSON_COUNT + len(A2_COMPOSITION)} lessons passed offline.")
 
 
 if __name__ == "__main__":

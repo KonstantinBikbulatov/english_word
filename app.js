@@ -13,15 +13,23 @@ function loadState() {
   }
 }
 
-const state = loadState();
-state.roundSize ??= matchMedia("(max-width: 750px)").matches ? 5 : 10;
+// Keep the original B1 save in place. Settings and mini-games are shared,
+// while each course owns its attempts, review dates and checkpoint results.
+const profile = loadState();
+let state = profile;
+profile.roundSize ??= matchMedia("(max-width: 750px)").matches ? 5 : 10;
 state.mode ??= state.triple ? "chain" : "pair";
 delete state.triple;
 // Completion is derived from answers, including on older saves.
 delete state.learned;
 delete state.learnedPhrases;
 delete state.learnedLessons;
-const lessonWords = lessons.map(lesson => lesson.words);
+const courses = {
+  B1: {lessons: b1Lessons, storyQuestions: b1StoryQuestions, phraseTasks: b1PhraseTasks, checkpoints: b1Checkpoints},
+  A2: {lessons: a2Lessons, storyQuestions: a2Lessons.map(lesson => lesson.questions),
+    phraseTasks: a2PhraseTasks, checkpoints: a2Checkpoints},
+};
+let level, lessons, lessonWords, storyQuestions, phraseTasks, checkpoints;
 const search = document.querySelector(".search input");
 state.lessons ??= {};
 // The train lesson inherited the storage keys of the first word block.
@@ -35,10 +43,39 @@ const practiceModes = ["pair", "combination", "description", "sentence", "assemb
 let filter = "all";
 let catalogScroll = 0;
 const lessonsPerPage = 6;
-let catalogPage = Number.isSafeInteger(state.catalogPage) ? Math.max(1, state.catalogPage) : 1;
+let catalogPage;
+
+function selectCourse(next) {
+  if (level === next) return;
+  level = profile.level = next;
+  state = level === "B1" ? profile : (profile.a2 ??= {block: 0, mode: "pair", games: {}, lessons: {}});
+  ({lessons, storyQuestions, phraseTasks, checkpoints} = courses[level]);
+  lessonWords = lessons.map(lesson => lesson.words);
+  catalogPage = Number.isSafeInteger(state.catalogPage) ? Math.max(1, state.catalogPage) : 1;
+  catalogScroll = 0;
+  filter = "all";
+  search.value = "";
+  document.body.classList.remove("searching");
+  byId("find").setAttribute("aria-expanded", "false");
+  byId("lessonLevel").textContent = level;
+  for (const button of byId("levelPicker").children) {
+    button.setAttribute("aria-pressed", button.dataset.level === level);
+  }
+  migrateCourse();
+  initReviewSchedule();
+}
+
+for (const button of byId("levelPicker").children) {
+  button.onclick = () => {
+    if (level === button.dataset.level) return;
+    if (!location.hash) history.replaceState(null, "", "#" + level.toLowerCase());
+    location.hash = button.dataset.level.toLowerCase();
+  };
+}
+
 function save() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    localStorage.setItem(storageKey, JSON.stringify(profile));
   } catch {
     // Private browsing can limit storage. The session still works in memory.
   }
@@ -128,7 +165,7 @@ const meter = document.querySelector(".meter");
 meter.innerHTML = "<i></i>".repeat(10);
 
 function playTone(success) {
-  if (!state.sound || !window.AudioContext) return;
+  if (!profile.sound || !window.AudioContext) return;
   audio ??= new AudioContext();
   if (audio.state === "suspended") audio.resume().catch(() => {});
   const wave = audio.createOscillator();
@@ -144,14 +181,14 @@ function playTone(success) {
 }
 
 function showSound() {
-  byId("sound").setAttribute("aria-pressed", state.sound);
-  byId("sound").title = state.sound ? "Выключить звук" : "Включить звук";
+  byId("sound").setAttribute("aria-pressed", profile.sound);
+  byId("sound").title = profile.sound ? "Выключить звук" : "Включить звук";
 }
 
 // Keep each column's own shuffle, but show the same five IDs in every column.
 // Completed words fill the first round first, even after a switch from ten.
 function roundIds() {
-  if (state.roundSize === 10) return game.order[0];
+  if (profile.roundSize === 10) return game.order[0];
   const ids = [...new Set([...game.done, ...game.order[0]])];
   return game.done.length < 5 ? ids.slice(0, 5) : ids.slice(5);
 }
@@ -166,11 +203,11 @@ function sizePicker(container) {
     button.type = "button";
     button.textContent = `По ${size} слов`;
     button.dataset.size = size;
-    button.setAttribute("aria-pressed", size === state.roundSize);
+    button.setAttribute("aria-pressed", size === profile.roundSize);
     button.onclick = () => {
-      if (state.roundSize === size) return;
-      state.roundSize = size;
-      state.formatSeen = true;
+      if (profile.roundSize === size) return;
+      profile.roundSize = size;
+      profile.formatSeen = true;
       save();
       document.querySelectorAll(".size-picker button").forEach(option => {
         option.setAttribute("aria-pressed", Number(option.dataset.size) === size);
@@ -285,8 +322,8 @@ function renderRound() {
   drag = null;
   clearFeedback();
   visibleIds = roundIds();
-  board.classList.toggle("five", state.roundSize === 5);
-  byId("roundLabel").textContent = state.roundSize === 5
+  board.classList.toggle("five", profile.roundSize === 5);
+  byId("roundLabel").textContent = profile.roundSize === 5
     ? `Раунд ${game.done.length < 5 ? 1 : 2} из 2`
     : "Один раунд";
   board.replaceChildren(lines);
@@ -386,7 +423,7 @@ function match(target) {
   selected = null;
   save();
   refreshSteps();
-  if (state.roundSize === 5 && game.done.length === 5) {
+  if (profile.roundSize === 5 && game.done.length === 5) {
     const keyboard = target.matches(":focus-visible");
     renderRound();
     if (keyboard) board.querySelector(".card").focus({preventScroll: true});
@@ -474,7 +511,7 @@ function showDialog(title, content) {
 
 function switchBlock(index) {
   if (!byId("catalog").hidden) catalogScroll = window.scrollY;
-  location.hash = "block-" + (index + 1);
+  location.hash = (level === "A2" ? "a2-block-" : "block-") + (index + 1);
 }
 
 function isLearned(index) {
@@ -498,6 +535,7 @@ function summary(index) {
 }
 
 // The last two cells of the first sheet are the mascot and logo.
+const a2Sheet = {start: 0, name: "a2", columns: 3, rows: 2};
 const illustrationSheets = [
   {start: 12, name: "adventures", columns: 4, rows: 3},
   {start: 6, name: "situations", columns: 3, rows: 2},
@@ -505,9 +543,10 @@ const illustrationSheets = [
 ];
 
 function illustrate(element, index) {
-  const {start, name, columns, rows} = illustrationSheets.find(sheet => index >= sheet.start);
+  const {start, name, columns, rows} = level === "A2" ? a2Sheet : illustrationSheets.find(sheet => index >= sheet.start);
   const cell = index - start;
   element.dataset.sheet = name;
+  element.dataset.cell = cell;
   element.style.backgroundSize = `${columns * 100}% ${rows * 100}%`;
   element.style.setProperty("--x", (cell % columns) * 100 / (columns - 1) + "%");
   element.style.setProperty("--y", Math.floor(cell / columns) * 100 / (rows - 1) + "%");
@@ -672,7 +711,7 @@ byId("catalogNext").onclick = () => changeCatalogPage(catalogPage + 1);
 byId("catalogPage").onchange = event => changeCatalogPage(Number(event.target.value));
 
 function listBlocks() {
-  location.hash = "";
+  location.hash = "#" + level.toLowerCase();
 }
 
 search.oninput = resetCatalogPage;
@@ -689,13 +728,17 @@ byId("find").onclick = () => {
 function showPage() {
   dialog.close();
   closeSheet();
+  // Original #block-N bookmarks always point to B1, even after studying A2.
+  const match = location.hash.match(/^#(a2-)?block-([0-9]+)$/);
+  const requested = match ? (match[1] ? "A2" : "B1")
+    : location.hash === "#a2" ? "A2" : location.hash === "#b1" ? "B1" : profile.level;
+  selectCourse(requested === "A2" ? "A2" : "B1");
   if (miniGames.route()) return;
   // Bookmarks from the old standalone section now open the lesson catalog.
   if (/^#phrases(?:-[0-9]+)?$/.test(location.hash)) {
     history.replaceState(null, "", location.href.split("#")[0]);
   }
-  const match = location.hash.match(/^#block-([0-9]+)$/);
-  const index = match ? Number(match[1]) - 1 : -1;
+  const index = match ? Number(match[2]) - 1 : -1;
   if (lessonWords[index]) {
     state.block = index;
     enterBlock();
@@ -813,16 +856,17 @@ byId("repeat").onclick = () => {
   byId("cancel").onclick = () => dialog.close();
 };
 byId("sound").onclick = () => {
-  state.sound = !state.sound;
+  profile.sound = !profile.sound;
   showSound();
   save();
-  if (state.sound) playTone(true);
+  if (profile.sound) playTone(true);
 };
 byId("dismiss").onclick = () => dialog.close();
 byId("helpButton").onclick = () => {
   if (!byId("arcade").hidden) return miniGames.help();
   showDialog("Как играть", `
-  <label class="free-setting"><input id="freeMode" type="checkbox" ${state.freeMode ? "checked" : ""}> Свободный выбор этапов</label>
+  <label class="free-setting"><input id="freeMode" type="checkbox" ${profile.freeMode ? "checked" : ""}> Свободный выбор этапов</label>
+  <p>Выбери A2 или B1 на странице «Мои уроки». Прогресс и повторение сохраняются отдельно для каждого уровня. Мини-игры пока доступны со словами B1.</p>
   <p>Начни со слов и перевода, затем прочитай историю. После четырёх тренировок разыграй диалог и напиши слова по памяти. Каждый пройденный этап открывает следующий. Для доступа ко всем шагам включи свободный выбор.</p>
   <p>Девять этапов вносят равный вклад в процент урока. Частичные ответы тоже учитываются. Галочки сохраняются при повторении. «Выучено» появится автоматически после всех девяти этапов урока.</p>
   <p><b>Контрольная.</b> В каждой серии шесть уроков. Пройди все шесть, чтобы открыть новую ситуацию с заданием из каждого урока. Следующая серия доступна в любое время.</p>
@@ -839,7 +883,7 @@ byId("helpButton").onclick = () => {
   <p>В каждом уроке 10 слов, 9 слов и одно выражение или 8 слов и два выражения. В испытании вводи выражения целиком. В истории пунктиром подчёркнуты выражения из прошлых уроков. Нажми, чтобы вспомнить перевод. На результат текущего урока они не влияют. Прогресс сохраняется в этом браузере отдельно для каждого режима.</p>
   <p>Уровень изучаемых слов проверен по части речи. Источник — CEFR-J Wordlist 1.5, Yukio Tono, Tokyo University of Foreign Studies, © Tono Laboratory.</p>`);
   byId("freeMode").onchange = event => {
-    state.freeMode = event.target.checked;
+    profile.freeMode = event.target.checked;
     save();
     if (document.body.classList.contains("lesson")) {
       if (!unlocked(progress().stage)) {
