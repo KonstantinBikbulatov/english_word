@@ -222,6 +222,7 @@ function createColumn(field, index) {
     const word = field === 5 ? row[5].combination : row[field];
     const label = document.createElement("span");
     label.innerHTML = wordLabel(word);
+    if (breakPoints.has(word)) card.setAttribute("aria-label", word);
     if (field === 3 || field === 5) {
       const [before, after] = word.split("___");
       const blank = document.createElement("strong");
@@ -496,29 +497,40 @@ function summary(index) {
   return {label, percent: lessonPercent(stageScores(index))};
 }
 
+// The last two cells of the first sheet are the mascot and logo.
+const illustrationSheets = [
+  {start: 12, name: "adventures", columns: 4, rows: 3},
+  {start: 6, name: "situations", columns: 3, rows: 2},
+  {start: 0, name: "original", columns: 4, rows: 2},
+];
+
 function illustrate(element, index) {
-  // The original sheet has four columns, including the mascot and logo.
-  const secondSheet = index >= 6;
-  const columns = secondSheet ? 3 : 4;
-  const cell = secondSheet ? index - 6 : index;
-  element.classList.toggle("situations", secondSheet);
+  const {start, name, columns, rows} = illustrationSheets.find(sheet => index >= sheet.start);
+  const cell = index - start;
+  element.dataset.sheet = name;
+  element.style.backgroundSize = `${columns * 100}% ${rows * 100}%`;
   element.style.setProperty("--x", (cell % columns) * 100 / (columns - 1) + "%");
-  element.style.setProperty("--y", cell >= columns ? "100%" : "0%");
+  element.style.setProperty("--y", Math.floor(cell / columns) * 100 / (rows - 1) + "%");
 }
 
 function renderResume(quiz) {
   const resume = byId("resume");
+  const art = resume.querySelector(".art");
   const title = resume.querySelector("strong");
   const detail = resume.querySelector(".welcome span");
   const cta = resume.querySelector(".cta");
   resume.removeAttribute("aria-haspopup");
   if (quiz?.ready) {
     if (quiz.finished && catalogPage * lessonsPerPage < lessons.length) {
+      illustrate(art, seriesRange(catalogPage + 1).start);
       title.textContent = seriesRange(catalogPage + 1).label;
       detail.textContent = "Следующая серия";
       cta.textContent = "Перейти";
       resume.onclick = () => changeCatalogPage(catalogPage + 1);
     } else {
+      // Keep the mascot for the series checkpoint.
+      art.removeAttribute("data-sheet");
+      art.removeAttribute("style");
       title.textContent = quiz.title;
       detail.textContent = "Контрольная · " + quiz.label;
       cta.textContent = byId("startCheckpoint").textContent;
@@ -534,6 +546,7 @@ function renderResume(quiz) {
     index = next === -1 ? start : next;
   }
   const returning = !!state.lessons[index];
+  illustrate(art, index);
   title.textContent = lessons[index].title;
   detail.textContent = `Урок ${index + 1} · ${returning ? summary(index).label : lessonComposition(index)}`;
   cta.textContent = isLearned(index) ? "Открыть" : returning ? "Продолжить" : "Начать";
@@ -634,10 +647,10 @@ function renderCatalogPager(pageCount, browsing) {
   select.value = catalogPage;
   const prev = byId("catalogPrev");
   const next = byId("catalogNext");
-  prev.hidden = prev.disabled = catalogPage === 1;
-  next.hidden = next.disabled = catalogPage === pageCount;
-  prev.textContent = browsing && !prev.hidden ? "← " + seriesRange(catalogPage - 1).label : "← Назад";
-  next.textContent = browsing && !next.hidden ? "Дальше · " + seriesRange(catalogPage + 1).label + " →" : "Дальше →";
+  prev.disabled = catalogPage === 1;
+  next.disabled = catalogPage === pageCount;
+  prev.title = browsing && !prev.disabled ? seriesRange(catalogPage - 1).label : "";
+  next.title = browsing && !next.disabled ? seriesRange(catalogPage + 1).label : "";
 }
 
 function changeCatalogPage(page) {

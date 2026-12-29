@@ -175,6 +175,108 @@ const checkpoints = [
       },
     ],
   },
+  {
+    id: "camp",
+    title: "Велопоход с классом",
+    ending: "Группа добралась до лагеря. На общей фотографии рядом с велосипедами сидит новый знакомый из кемпинга.",
+    scenes: [
+      {title: "У школы", text: "Coach: Sam, leave your bike here for a moment. Your helmet is still on the bus."},
+      {title: "Обед в пути", text: "Sam: I’m allergic to peanuts. Can you check the label on that snack?"},
+      {title: "Остановка в музее", text: "Receptionist: Your guide is waiting by the sculpture in the main hall."},
+      {title: "В кемпинге", lang: "ru", text: "Вы приехали в лагерь до темноты. Сэм держит две стойки."},
+      {title: "Снимок на память", lang: "ru", text: "Все согласились поделиться общим снимком в закрытом альбоме класса."},
+      {title: "Гость на фото", lang: "ru", text: "На снимке виден рыжий котёнок хозяина кемпинга. Сэм его не заметил."},
+    ],
+    tasks: [
+      {
+        scene: 0, word: "helmet",
+        prompt: "Зачем Сэму нужно вернуться в автобус?",
+        choices: ["To get something to protect his head.", "To collect his bike.", "To tighten a wheel."],
+        feedback: "Helmet — шлем. Сэм оставил его в автобусе.",
+      },
+      {
+        scene: 1, word: "allergic",
+        prompt: "Почему Сэм просит проверить состав?",
+        choices: ["Peanuts could make him ill.", "He wants a spicy snack.", "He doesn’t eat meat."],
+        feedback: "Be allergic to peanuts — иметь аллергию на арахис.",
+      },
+      {
+        scene: 2, word: "guide",
+        prompt: "Спроси, кто проведёт экскурсию.",
+        choices: ["Who will be our guide today?", "Who made the sculpture?", "How much is admission?"],
+        feedback: "Guide — человек, который проводит экскурсию.",
+      },
+      {
+        scene: 3, word: "tent",
+        prompt: "Попроси помочь поставить палатку.",
+        sentence: "Could you help me put up the ___?",
+        feedback: "Put up a tent — поставить палатку.",
+      },
+      {
+        scene: 4, word: "upload", alternatives: ["add", "post"],
+        prompt: "Предложи загрузить фото в онлайн-альбом.",
+        sentence: "I can ___ the photo to our online album.",
+        feedback: "Upload — загрузить файл со своего устройства в интернет.",
+      },
+      {
+        scene: 5, word: "kitten", alternatives: ["little cat"],
+        prompt: "Укажи на рыжего котёнка рядом с велосипедом.",
+        sentence: "Look at the orange ___ next to your bike!",
+        feedback: "Kitten — котёнок. Для взрослой кошки подошло бы слово cat.",
+      },
+    ],
+  },
+  {
+    id: "island",
+    title: "Фестиваль на острове",
+    ending: "Твой репортаж о фестивале прозвучал по радио. Вечером вы с командой успели увидеть комету с берега.",
+    scenes: [
+      {title: "Путь на фестиваль", text: "Tickets for the morning ferry are sold out. You can still board the one at noon."},
+      {title: "На ярмарке", text: "Organiser: Our book stall is next to the stage. Every penny goes to the library."},
+      {title: "Прямой эфир", text: "Producer: We’re live in a minute. Who would you like to speak to first?"},
+      {title: "На старте", lang: "ru", text: "Организатор рассказал тебе о благотворительном забеге. Уточни время старта."},
+      {title: "После финиша", lang: "ru", text: "Для следующей части репортажа ты хочешь научиться делать кружку."},
+      {title: "У причала", lang: "ru", text: "Перед вечерним рейсом ты встречаешь астронома. У тебя с собой нет телескопа."},
+    ],
+    tasks: [
+      {
+        scene: 0, word: "ferry",
+        prompt: "На какой рейс ещё можно попасть?",
+        choices: ["The midday ferry.", "The morning ferry.", "Only the last ferry at night."],
+        feedback: "The one at noon — паром, который отправляется в полдень.",
+      },
+      {
+        scene: 1, word: "stall",
+        prompt: "Где можно купить книги в пользу библиотеки?",
+        choices: ["At the stand beside the stage.", "Inside the library.", "At the ticket office."],
+        feedback: "Book stall — книжный прилавок. Он находится рядом со сценой.",
+      },
+      {
+        scene: 2, word: "interview",
+        prompt: "Предложи сначала взять интервью у организатора.",
+        choices: ["I’d like to interview the organiser first.", "Let’s start with a song.", "I’ve already spoken to the organiser."],
+        feedback: "Interview the organiser — взять интервью у организатора.",
+      },
+      {
+        scene: 3, word: "race", alternatives: ["run"],
+        prompt: "Спроси, во сколько начинается забег.",
+        sentence: "What time does the charity ___ start?",
+        feedback: "A charity race — благотворительный забег.",
+      },
+      {
+        scene: 4, word: "workshop", alternatives: ["class"],
+        prompt: "Попроси записать тебя на мастер-класс по гончарному делу.",
+        sentence: "Could you sign me up for the pottery ___?",
+        feedback: "A pottery workshop — практическое занятие по гончарному делу.",
+      },
+      {
+        scene: 5, word: "visible",
+        prompt: "Спроси, видна ли комета без телескопа.",
+        sentence: "Is the comet ___ without a telescope?",
+        feedback: "Visible — видимый. Is it visible? — Его видно?",
+      },
+    ],
+  },
 ];
 
 function seriesRange(page) {
@@ -330,7 +432,7 @@ function openCheckpoint() {
       byId("checkpointRecall").onsubmit = event => {
         event.preventDefault();
         const answer = normalized(input.value).replace(/[.!?,]$/, "").trim();
-        if (answer) grade([task.word, ...task.alternatives].includes(answer));
+        if (answer) grade(answer === task.word || (task.alternatives ?? []).includes(answer));
       };
       byId("checkpointSkip").onclick = () => grade(false);
     }

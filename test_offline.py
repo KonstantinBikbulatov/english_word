@@ -17,15 +17,24 @@ B1 = {
         reservation vacancy reception luggage departure
         clinic wrist injury bandage application assistant deadline confidence impression
         landlord pipe carpet damage parcel delivery signature postman confusion apology
-        neighbourhood gardening rubbish equipment crop farewell invitation choir curtain courage applause""",
+        neighbourhood gardening rubbish equipment crop farewell invitation choir curtain courage applause
+        helmet safety mechanic ingredient peanut ginger admission sculpture guide marble object artist
+        campsite tent pole mud stream device password network privacy kitten collar vet fur noticeboard
+        ferry port wildlife dolphin surface distance charity stall amount fund penny studio broadcast
+        producer journalist signal volume pause race pace signpost competitor slope participant
+        workshop pottery instructor pot technique astronomer orbit comet horizon observation darkness""",
     "verb": """hesitate interrupt protect reclaim recognise attach grab confirm
         recommend charge promise slip fit exchange cancel request arrange
-        examine recover hire notice fix knock locate volunteer dig plant surprise""",
+        examine recover hire notice fix knock locate volunteer dig plant surprise
+        cycle tighten stir taste contain display flood delete upload restore adopt feed rescue board
+        observe afford contribute interview register support shape handle""",
     "preposition": "underneath",
     "adjective": """embarrassed alike concerned bitter mild damp narrow thankful
         available plain swollen painful minor part-time previous reliable temporary urgent
-        nearby organic talented loud""",
-    "adverb": "accidentally overnight",
+        nearby organic talented loud
+        bent mechanical cautious spicy allergic vegetarian historic curious stormy steep digital
+        precious tiny coastal second-hand generous live exhausted delicate unique distant visible""",
+    "adverb": "accidentally overnight properly outdoors steadily",
 }
 
 
@@ -34,9 +43,13 @@ EXPRESSIONS = {
     "next door": "adverb", "despite": "preposition", "otherwise": "adverb",
     "because of": "preposition", "whether": "conjunction", "unless": "conjunction",
     "via": "preposition", "including": "preposition", "throughout": "preposition",
+    "whenever": "conjunction", "besides": "preposition", "beneath": "preposition",
+    "provided": "conjunction", "regarding": "preposition", "wherever": "conjunction",
+    "shortly": "adverb", "per": "preposition", "initially": "adverb",
+    "eventually": "adverb", "afterwards": "adverb", "nevertheless": "adverb",
 }
 COMPOSITION = ["9 слов и 1 выражение", "9 слов и 1 выражение", "8 слов и 2 выражения",
-               "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 6
+               "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 18
 LESSON_COUNT = len(COMPOSITION)
 LESSONS_PER_PAGE = 6
 
@@ -209,12 +222,12 @@ def verify_lesson(page, index):
                 expect(page.locator(".story-meaning")).to_contain_text(row[5]["sound"])
             if index >= 3:
                 # Follow the actual source lesson when several earlier expressions occur.
-                source = [0, 1, 2, 3, 2, 5, 6, 7, 8][index - 3]
-                earlier = page.evaluate("lessonWords[" + str(source) + "]")
+                earlier = page.evaluate("lessonWords.slice(0, state.block)")
                 review = page.locator(".story-review").first
                 text = review.inner_text().lower()
                 assert text not in {row[0] for row in words}
-                previous = next(row for row in earlier if row[0] == text)
+                source, previous = next((i, row) for i, lesson in enumerate(earlier)
+                                        for row in lesson if row[0] == text and row[5].get("expressionType"))
                 before = page.locator("#stepLabel").inner_text()
                 review.click()
                 expect(page.locator(".story-meaning")).to_contain_text(previous[2])
@@ -581,7 +594,7 @@ def verify_daily_review(context, url, errors):
     expect(page.locator("#details")).to_contain_text("завтра")
     page.locator("#dismiss").click()
 
-    # The learned filter scans both pages before rendering its only page.
+    # The learned filter scans all pages before rendering its only page.
     page.locator('[data-filter="learned"]').click()
     expect(page.locator(".tile")).to_have_count(2)
     expect(page.locator('[data-block="6"]')).to_be_visible()
@@ -591,12 +604,69 @@ def verify_daily_review(context, url, errors):
     page.close()
 
 
+def verify_resume_and_cards(context, url, errors):
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_viewport_size({"width": 320, "height": 568})
+    page.goto(url + "#block-20")
+    page.locator("#backToGame").click()
+    page.evaluate("document.fonts.ready")
+    for size in (5, 10):
+        page.locator(f'#roundSize [data-size="{size}"]').click()
+        expect(page.locator(".card")).to_have_count(2 * size)
+        assert page.evaluate("""() => [...board.querySelectorAll('.card')].every(card =>
+          card.scrollHeight <= card.clientHeight + 1)""")
+        if size == 5:
+            card = page.locator('.card[data-column="0"]').first
+            target = card.get_attribute("data-id")
+            card.click()
+            page.locator(f'.card[data-column="1"][data-id="{target}"]').click()
+        expect(page.locator("#lines .matched")).to_have_count(1)
+    page.locator("#allBlocks").click()
+    page.reload()
+    expect(page.locator("#catalogPage")).to_have_value("4")
+    expect(page.locator("#resume")).to_contain_text("Ярмарка книг")
+    expect(page.locator("#resume")).to_contain_text("Перевод · 1 из 10")
+    assert page.evaluate("""() => {
+      const key = selector => {
+        const el = document.querySelector(selector);
+        return [el.dataset.sheet, getComputedStyle(el).backgroundPosition].join();
+      };
+      return key('#resume .art') === key('[data-block="19"] .art')
+        && key('#resume .art') !== key('[data-block="18"] .art');
+    }""")
+    page.locator("#resume").click()
+    expect(page.locator("#lines .matched")).to_have_count(1)
+    expect(page.locator("#heading")).to_have_text("Ярмарка книг")
+    assert not errors, errors
+    page.close()
+
+
 def verify_catalog_pages(page):
     expect(page.locator(".tile")).to_have_count(LESSONS_PER_PAGE)
     expect(page.locator("#meetingCheckpoint")).to_be_visible()
     expect(page.locator("#seriesCount")).to_have_text("0 из 6 пройдено")
     expect(page.locator("#checkpointLabel")).to_have_text("Контрольная · Уроки 1–6")
     expect(page.locator("#startCheckpoint")).to_be_hidden()
+    controls = page.locator("#catalogPager > *")
+    def positions():
+        return controls.evaluate_all("els => els.map(el => el.getBoundingClientRect().x)")
+    initial = positions()
+    assert len(initial) == 3 and 0 <= initial[0] < initial[1] < initial[2]
+    for number in range(1, LESSON_COUNT // LESSONS_PER_PAGE + 1):
+        page.locator("#catalogPage").select_option(str(number))
+        assert positions() == initial
+        assert page.locator("#catalogPrev").is_disabled() == (number == 1)
+        assert page.locator("#catalogNext").is_disabled() == (number == LESSON_COUNT // LESSONS_PER_PAGE)
+        assert page.evaluate("""() => {
+          const key = el => [el.backgroundImage, el.backgroundPosition, el.backgroundSize].join();
+          const resume = key(getComputedStyle(document.querySelector('#resume .art')));
+          const first = key(getComputedStyle(document.querySelector('.openBlock .art')));
+          return resume === first && document.documentElement.scrollWidth <= innerWidth;
+        }""")
+    page.locator("#catalogPrev").click()
+    expect(page.locator("#seriesRange")).to_have_text("Уроки 13–18")
+    page.locator("#catalogPage").select_option("1")
     expect(page.locator("#catalogPrev")).to_be_disabled()
     page.locator("#catalogNext").click()
     expect(page.locator("#catalogPage")).to_have_value("2")
@@ -606,7 +676,7 @@ def verify_catalog_pages(page):
     expect(page.locator("#checkpointTitle")).to_have_text("Концерт во дворе")
     expect(page.locator("#startCheckpoint")).to_be_hidden()
     expect(page.locator('[data-block="0"]')).to_have_count(0)
-    expect(page.locator("#catalogNext")).to_be_disabled()
+    expect(page.locator("#catalogNext")).to_be_enabled()
     page.locator('[data-block="6"]').click()
     expect(page.locator("#heading")).to_contain_text("Перед финалом")
     page.reload()
@@ -630,7 +700,13 @@ def verify_catalog_pages(page):
 
 def verify_checkpoint(page, number):
     first = number == 1
-    title = "Успеть на встречу" if first else "Концерт во дворе"
+    title, context, wrong, recall, missed = [
+        ("Успеть на встречу", "8:10 train to York", "It arrives at platform 3 at 10:40.",
+         (" IN   SPITE OF ", "refund,"), "platform · otherwise"),
+        ("Концерт во дворе", "hurt my wrist", "He has lost his voice.", ("find", " VOLUNTEER "), "wrist · choir"),
+        ("Велопоход с классом", "on the bus", "To collect his bike.", ("tent", "UPLOAD"), "helmet · kitten"),
+        ("Фестиваль на острове", "at noon", "The morning ferry.", ("race", "workshop"), "ferry · visible"),
+    ][number - 1]
     expect(page.locator("#checkpointTitle")).to_have_text(title)
     expect(page.locator("#checkpointStatus")).to_contain_text("6 заданий")
     expect(page.locator("#checkpointLock")).to_be_hidden()
@@ -647,8 +723,7 @@ def verify_checkpoint(page, number):
     }""")
     page.locator("#resume").click()
     expect(page.locator("#dialogTitle")).to_have_text(title)
-    expect(page.locator(".checkpoint-context")).to_contain_text("8:10 train to York" if first else "hurt my wrist")
-    wrong = "It arrives at platform 3 at 10:40." if first else "He has lost his voice."
+    expect(page.locator(".checkpoint-context")).to_contain_text(context)
     page.get_by_role("button", name=wrong, exact=True).click()
     expect(page.locator("#dialogTitle")).to_have_text("Подходящий ответ")
 
@@ -661,7 +736,7 @@ def verify_checkpoint(page, number):
         page.get_by_role("button", name=answer, exact=True).click()
         expect(page.locator("#dialogTitle")).to_have_text("Верно!")
         page.locator("#checkpointNext").click()
-    for answer in ((" IN   SPITE OF ", "refund,") if first else ("find", " VOLUNTEER ")):
+    for answer in recall:
         page.locator("#checkpointAnswer").fill(answer)
         page.locator("#checkpointAnswer").press("Enter")
         expect(page.locator("#dialogTitle")).to_have_text("Верно!")
@@ -669,7 +744,7 @@ def verify_checkpoint(page, number):
     page.locator("#checkpointSkip").click()
     page.locator("#checkpointNext").click()
     expect(page.locator("#details")).to_contain_text("4 из 6")
-    expect(page.locator(".review-list")).to_have_text("platform · otherwise" if first else "wrist · choir")
+    expect(page.locator(".review-list")).to_have_text(missed)
     assert page.evaluate("""() => {
       const tasks = seriesCheckpoint(catalogPage).tasks;
       const early = state.reviewSchedule[tasks[0].word];
@@ -702,11 +777,13 @@ def verify_checkpoint(page, number):
     expect(page.locator(".review-list")).to_have_count(0)
     expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
     page.locator("#checkpointDone").click()
-    expect(page.locator("#seriesRange")).to_have_text("Уроки 7–12")
-    expect(page.locator("#instruction")).to_have_text(f"Пройдено {number * 6} из 12")
-    if first:
+    end = number * LESSONS_PER_PAGE
+    next_end = min(end + LESSONS_PER_PAGE, LESSON_COUNT)
+    expect(page.locator("#seriesRange")).to_have_text(f"Уроки {next_end - LESSONS_PER_PAGE + 1}–{next_end}")
+    expect(page.locator("#instruction")).to_have_text(f"Пройдено {end} из {LESSON_COUNT}")
+    if end < LESSON_COUNT:
         expect(page.locator("#startCheckpoint")).to_be_hidden()
-        expect(page.locator("#resume")).to_contain_text("Урок 7")
+        expect(page.locator("#resume")).to_contain_text(f"Урок {end + 1} ")
 
 
 def verify_legacy_checkpoint(page):
@@ -876,6 +953,7 @@ def main():
         context = browser.new_context(offline=True)
         context.route("**/*", serve)
         verify_minigames(context, url, errors)
+        verify_resume_and_cards(context, url, errors)
         context.close()
         context = browser.new_context(offline=True)
         context.route("**/*", serve)
@@ -895,11 +973,12 @@ def main():
         verify_vocabulary(page)
         verify_catalog_pages(page)
         for index in range(LESSON_COUNT):
+            print(f"Lesson {index+1}/{LESSON_COUNT}", flush=True)
             verify_lesson(page, index)
-            if index in (4, 10):
+            if (index + 2) % LESSONS_PER_PAGE == 0:
                 expect(page.locator("#seriesCount")).to_have_text("5 из 6 пройдено")
                 expect(page.locator("#startCheckpoint")).to_be_hidden()
-            if index in (5, 11):
+            if (index + 1) % LESSONS_PER_PAGE == 0:
                 verify_checkpoint(page, (index + 1) // LESSONS_PER_PAGE)
             assert not errors, errors
         page.locator("#find").click()

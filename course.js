@@ -291,6 +291,8 @@ function showWords() {
   byId("wordScores").onclick = () => vocabulary(state.block);
   if (byId("introSize")) sizePicker(byId("introSize"));
   panel.querySelectorAll("th button").forEach((button, id) => {
+    // A visual word break must not split a word in the accessibility tree.
+    button.setAttribute("aria-label", rows[id][0]);
     button.onclick = () => {
       const row = button.closest("tr");
       const open = button.getAttribute("aria-expanded") === "true";
