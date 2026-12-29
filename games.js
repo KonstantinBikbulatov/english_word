@@ -1,4 +1,5 @@
-// Coordinates in nouns.webp. Use the same English keys as the course and its saved word lists.
+// The first twenty illustrations use vocabulary from the lessons.
+// Other packs have their own translation, pronunciation and sprite rectangle.
 const nounArt = {
   parcel: [22, 41, 261, 236], bakery: [298, 24, 257, 260], lightning: [562, 25, 266, 259],
   luggage: [843, 20, 239, 265], carpet: [1086, 44, 297, 240], postman: [33, 291, 257, 284],
@@ -9,8 +10,11 @@ const nounArt = {
   reception: [814, 838, 289, 267], crop: [1104, 841, 287, 257],
 };
 
-const gamePacks = {
-  mixed: {name: "Все вперемешку", words: Object.keys(nounArt), icon: "shuffle"},
+function illustratedPack(name, picture, sheet, entries) {
+  return {name, picture, sheet, entries, words: Object.keys(entries)};
+}
+
+const topics = {
   city: {
     name: "В городе",
     words: ["carriage", "parcel", "queue", "bakery", "discount", "postman", "librarian", "luggage", "reception", "clinic"],
@@ -21,6 +25,59 @@ const gamePacks = {
     words: ["lightning", "bandage", "carpet", "signature", "cotton", "pipe", "rubbish", "crop", "choir", "curtain"],
     picture: "crop",
   },
+  animals: illustratedPack("Животные", "giraffe", "wildlife", {
+    beaver: ["бобр", "би́вэ", [20, 43, 268, 242]],
+    giraffe: ["жираф", "джира́ф", [312, 8, 230, 279]],
+    whale: ["кит", "уэйл", [562, 18, 272, 264]],
+    ant: ["муравей", "энт", [844, 73, 255, 207]],
+    parrot: ["попугай", "пэ́рэт", [1127, 24, 253, 263]],
+    camel: ["верблюд", "кэ́мэл", [21, 302, 266, 254]],
+    turtle: ["черепаха", "тё́тл", [294, 345, 263, 205]],
+    gorilla: ["горилла", "гэри́лэ", [562, 298, 266, 261]],
+    spider: ["паук", "спа́йдэ", [839, 347, 268, 202]],
+    bull: ["бык", "бул", [1116, 299, 275, 261]],
+  }),
+  food: illustratedPack("Еда", "pineapple", "wildlife", {
+    broccoli: ["брокколи", "бро́кэли", [18, 574, 265, 253]],
+    shrimp: ["креветка", "шримп", [298, 585, 241, 238]],
+    pineapple: ["ананас", "па́йнэпэл", [594, 566, 200, 269]],
+    raspberry: ["малина", "ра́збэри", [838, 593, 263, 236]],
+    loaf: ["буханка хлеба", "лоуф", [1109, 590, 284, 237]],
+    cucumber: ["огурец", "кью́камбэ", [12, 872, 274, 232]],
+    bacon: ["бекон", "бэ́йкэн", [291, 859, 268, 242]],
+    popcorn: ["попкорн", "по́пкон", [577, 839, 231, 262]],
+    strawberry: ["клубника", "стро́бэри", [849, 842, 238, 260]],
+    pie: ["пирог", "пай", [1100, 854, 290, 248]],
+  }),
+  home: illustratedPack("Дом и быт", "kettle", "outdoors", {
+    kettle: ["чайник", "кэ́тл", [6, 12, 271, 272]],
+    hammer: ["молоток", "хэ́мэ", [298, 12, 233, 265]],
+    sponge: ["губка", "спандж", [547, 6, 277, 266]],
+    ladder: ["лестница", "лэ́дэ", [856, 4, 212, 294]],
+    wardrobe: ["шкаф для одежды", "уо́дроуб", [1110, 10, 284, 274]],
+    iron: ["утюг", "а́йэн", [6, 289, 294, 255]],
+    candle: ["свеча", "кэ́ндл", [319, 277, 197, 271]],
+    jar: ["банка", "джа", [572, 300, 212, 245]],
+    toothpaste: ["зубная паста", "ту́спэйст", [805, 298, 321, 243]],
+    hairdryer: ["фен", "хэ́эдрайэ", [1138, 292, 249, 259]],
+  }),
+  nature: illustratedPack("Природа", "volcano", "outdoors", {
+    volcano: ["вулкан", "волкэ́йноу", [2, 546, 276, 277]],
+    waterfall: ["водопад", "уо́тэфол", [279, 563, 282, 255]],
+    tornado: ["торнадо", "тонэ́йдоу", [558, 551, 265, 273]],
+    cave: ["пещера", "кэйв", [826, 581, 318, 234]],
+    daisy: ["маргаритка", "дэ́йзи", [1165, 556, 196, 275]],
+    pond: ["пруд", "понд", [3, 840, 287, 259]],
+    cliff: ["отвесная скала", "клиф", [291, 822, 266, 284]],
+    sunset: ["закат", "са́нсэт", [553, 840, 280, 265]],
+    maple: ["клён", "мэ́йпл", [832, 822, 278, 282]],
+    reef: ["риф", "риф", [1109, 837, 291, 268]],
+  }),
+};
+
+const gamePacks = {
+  mixed: {name: "Все вперемешку", words: Object.values(topics).flatMap(pack => pack.words), icon: "shuffle"},
+  ...topics,
 };
 
 const miniModes = {
@@ -28,45 +85,81 @@ const miniModes = {
   spelling: {name: "Назови предмет", description: "Посмотри на картинку и напиши слово по-английски."},
 };
 
-// The first nine slots are visible at the start. A target must already be on the
-// board one turn before it is asked, so a newly arrived picture is never a clue.
+// A round has nine initial pictures and one fresh replacement between questions.
+// Reserve the target slots first. A new picture never gives away the next answer.
 function pictureDeck(plan, pool) {
-  const available = shuffle(pool);
-  if (available.length < 10) {
-    const others = gamePacks.mixed.words.filter(word => !available.includes(word));
-    available.push(...shuffle(others).slice(0, 10 - available.length));
-  }
-  const slots = available.map((_, i) => i);
+  const slots = Array.from({length: 9 + plan.length - 1}, (_, i) => i);
   const deck = [];
   plan.forEach((word, i) => {
     const count = slots.filter(slot => slot <= Math.max(8, i + 7)).length;
     const [slot] = slots.splice(Math.floor(Math.random() * count), 1);
     deck[slot] = word;
   });
-  const fillers = available.filter(word => !plan.includes(word));
-  for (const slot of slots) deck[slot] = fillers.pop();
+  const fillers = shuffle(pool.filter(word => !plan.includes(word)));
+  if (fillers.length < slots.length) {
+    fillers.push(...shuffle(gamePacks.mixed.words.filter(word => !pool.includes(word))));
+  }
+  slots.forEach((slot, i) => deck[slot] = fillers[i]);
   return {board: deck.slice(0, 9), reserve: deck.slice(9)};
+}
+
+// Old rounds put solved words back into the reserve. Keep the current question,
+// the order of future targets, and all unaffected tiles when upgrading a save.
+function upgradeGameRounds(data) {
+  if (data.freshPictures) return;
+  for (const [key, record] of Object.entries(data.records)) {
+    if (key.endsWith(":mixed") && record.remaining.length) {
+      const additions = gamePacks.mixed.words.filter(word => !nounArt[word]);
+      record.remaining = shuffle([...record.remaining, ...additions]);
+    }
+    const round = record.round;
+    if (!round?.board || round.done.length === round.plan.length) continue;
+    const solved = new Set(round.done.map(answer => answer.word));
+    const unseen = shuffle(gamePacks.mixed.words.filter(word =>
+      !round.board.includes(word) && !round.reserve.includes(word) && !solved.has(word)));
+    round.board.forEach((word, i) => {
+      if (!solved.has(word)) return;
+      round.board[i] = unseen.pop();
+      if (round.wrong.includes(i)) {
+        round.retiredMistake = true;
+        round.wrong = round.wrong.filter(index => index !== i);
+      }
+    });
+    const needed = round.plan.length - round.done.length - 1;
+    round.reserve = round.reserve.filter(word => !solved.has(word)).concat(unseen).slice(0, needed);
+  }
+  data.freshPictures = true;
 }
 
 function setupMiniGames() {
   const data = state.miniGames ??= {selection: "mixed", custom: [], records: {}};
+  upgradeGameRounds(data);
   const packs = {...gamePacks, custom: {name: "Мой набор", icon: "edit", words: data.custom}};
-  const words = new Map(lessonWords.flat().map(row => [row[0], {ru: row[2], sound: row[5].sound}]));
+  const words = new Map();
+  for (const [word, , ru, , , info] of lessonWords.flat()) {
+    if (nounArt[word]) words.set(word, {ru, sound: info.sound, rect: nounArt[word], sheet: "nounsheet"});
+  }
+  for (const pack of Object.values(topics)) {
+    if (!pack.entries) continue;
+    for (const [word, [ru, sound, rect]] of Object.entries(pack.entries)) {
+      words.set(word, {ru, sound, rect, sheet: pack.sheet});
+    }
+  }
   const icon = id => `<svg class="icon" aria-hidden="true"><use href="#${id}"/></svg>`;
   const selected = () => packs[data.selection];
   const roundSize = () => Math.min(10, selected().words.length);
   let mode, record, round, timer;
   const target = () => round.plan[round.done.length];
   const finished = () => round.done.length === round.plan.length;
-  const clean = () => !round.clue && !round.wrong.length;
+  const clean = () => !round.clue && !round.wrong.length && !round.retiredMistake;
   const score = attempt => attempt.done.filter(answer => answer.clean).length;
   byId("arcade").querySelector(".gameMascot").src = document.querySelector(".buddy").src;
 
   function picture(word) {
-    const rect = nounArt[word];
+    const {rect, sheet} = words.get(word);
     const [, , w, h] = rect;
     return `<svg class="pic" viewBox="0 0 ${w} ${h}" aria-hidden="true">
-      <svg width="${w}" height="${h}" viewBox="${rect.join(" ")}" overflow="hidden"><use href="#nounsheet"/></svg>
+      <svg width="${w}" height="${h}" viewBox="${rect.join(" ")}" overflow="hidden"><use href="#${sheet}"/></svg>
     </svg>`;
   }
 
@@ -89,20 +182,47 @@ function setupMiniGames() {
 
   function viewWords(edit) {
     const list = edit ? gamePacks.mixed.words : selected().words;
-    const items = lessons.map((lesson, i) => {
-      const entries = lesson.words.map(row => row[0]).filter(word => list.includes(word));
+    const groups = [
+      ...lessons.map((lesson, i) => ({
+        name: `Урок ${i + 1} · ${lesson.title}`,
+        words: lesson.words.map(row => row[0]).filter(word => nounArt[word]),
+      })),
+      ...Object.values(topics).filter(pack => pack.entries),
+    ];
+    const items = groups.map(group => {
+      const entries = group.words.filter(word => list.includes(word));
       if (!entries.length) return "";
-      return `<h3>Урок ${i + 1} · ${lesson.title}</h3>
+      return `<section><h3>${group.name}</h3>
         <div class="packWords">${entries.map(word => edit ?
           `<label><input type="checkbox" value="${word}" ${data.custom.includes(word) ? "checked" : ""}>${wordCard(word)}</label>` :
-          `<article>${wordCard(word)}</article>`).join("")}</div>`;
+          `<article>${wordCard(word)}</article>`).join("")}</div></section>`;
     }).join("");
     showDialog(edit ? "Мой набор" : selected().name, `
-      ${edit ? "<p>Выбери от 1 до 10 слов. В игре с картинками пустые места займут другие варианты ответа.</p>" : ""}
+      ${edit ? "<p>Выбери от 1 до 10 слов. Спрашивать будем только их.</p>" : ""}
+      ${list.length > 10 ? `<div class="packSearch"><input type="search" id="packSearch" autocomplete="off"
+        placeholder="Слово или перевод" aria-label="Поиск по слову или переводу"></div>` : ""}
       <div id="packList">${items}</div>
+      <p id="noPackMatches" role="status" hidden>Ничего не найдено</p>
       <div class="packActions">${edit ? '<button class="secondary" id="clearPack">Очистить</button>' : ""}
         <button class="primary" id="acceptPack">Готово</button>
       </div>`);
+    const search = byId("packSearch");
+    if (search) search.oninput = () => {
+      const query = normalized(search.value).replaceAll("ё", "е");
+      let found = false;
+      for (const section of byId("packList").children) {
+        let any = false;
+        for (const card of section.querySelector(".packWords").children) {
+          const word = card.querySelector("strong").textContent;
+          card.hidden = ![word, words.get(word).ru].some(text => text.replaceAll("ё", "е").includes(query));
+          if (!card.hidden) any = true;
+        }
+        section.hidden = !any;
+        if (any) found = true;
+      }
+      byId("noPackMatches").hidden = found;
+      dialog.scrollTop = 0;
+    };
     const accept = byId("acceptPack");
     if (!edit) {
       accept.onclick = () => dialog.close();
@@ -270,6 +390,7 @@ function setupMiniGames() {
     if (!correct) record.weak.push(word);
     round.streak = correct ? round.streak + 1 : 0;
     round.longest = Math.max(round.longest, round.streak);
+    delete round.retiredMistake;
     round.wrong = [];
     round.clue = false;
     if (finished()) {
@@ -284,7 +405,6 @@ function setupMiniGames() {
       if (mode === "pictures") {
         const slot = round.board.indexOf(word);
         round.board[slot] = round.reserve.shift();
-        round.reserve.push(word);
         previous.forEach(index => tile(index));
         tile(slot, true);
       } else spellingTask();
@@ -358,8 +478,8 @@ function setupMiniGames() {
 
   function help() {
     showDialog("Мини-игры", `
-      <p>Выбери готовый набор или собери свой из 1–10 слов. В режиме «Все вперемешку» два раунда охватывают все 20 слов без повторов.</p>
-      <p><b>Найди картинку.</b> Нажми на картинку или клавишу от 1 до 9. После верного ответа поменяется только одна картинка. Если слов меньше десяти, для заполнения поля добавятся картинки из других наборов.</p>
+      <p>Выбери готовый набор или собери свой из 1–10 слов. В режиме «Все вперемешку» за раунд нужно угадать 10 слов. Вопросы не повторяются, пока не пройдены все ${wordCount(gamePacks.mixed.words.length)}.</p>
+      <p><b>Найди картинку.</b> Нажми на картинку или клавишу от 1 до 9. На месте угаданной картинки появится новая. В течение раунда убранные картинки не возвращаются. Картинки из других тем могут появляться как варианты ответа.</p>
       <p><b>Назови предмет.</b> Введи английское слово по картинке и переводу. Лампочка подскажет первую букву и длину слова.</p>
       <p>Серия растёт за ответы с первой попытки без подсказок. Сложные слова можно повторить после раунда. Игры не меняют прогресс уроков.</p>
       <button class="primary" id="gotIt">Понятно</button>`);
@@ -368,7 +488,8 @@ function setupMiniGames() {
 
   function route() {
     advance();
-    const match = location.hash.match(/^#(pictures|spelling)-(mixed|city|daily|custom)$/);
+    const gameLink = location.hash.match(/^#(pictures|spelling)-([a-z]+)$/);
+    const match = gameLink && Object.hasOwn(packs, gameLink[2]) ? gameLink : null;
     const active = match && packs[match[2]].words.length > 0;
     const open = !!match || location.hash === "#games";
     // A custom link opened on another device has no selection yet.

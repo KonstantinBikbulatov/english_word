@@ -188,7 +188,7 @@ a.roundIcon svg {transform:rotate(180deg);stroke-width:2.6;width:19px}
 #roundInfo, #groupName { color: #6a5a85; font-size: 15px; font-weight: 800; }
 #gameSets, #gameModes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 #gameSets button {
-  position: relative; justify-content: flex-start; text-align: left; min-height: 92px; gap: 10px;
+  position: relative; justify-content: flex-start; text-align: left; min-height: 78px; gap: 10px;
   padding: 11px 12px; border-radius: 17px; color: #33254d; border: 1.5px solid #ded5fa;
   font-size: 16px; font-weight: 950; line-height: 1.22;
   background: white; box-shadow: 0 3px 4px #4021870a;
@@ -232,6 +232,12 @@ a.roundIcon svg {transform:rotate(180deg);stroke-width:2.6;width:19px}
 .reviewGame { min-height: 36px; margin-top: 6px; color: #6e2fc7; font-size: 15px; }
 .noteGame { margin-top: 20px; }
 dialog:has(#packList) { width: min(650px, 96%); padding-bottom: 0; }
+.packSearch { position: sticky; top: -1px; z-index: 1; background: white; padding-block: 4px; }
+#packSearch {
+  width: 100%; padding: 10px 12px; font: 750 16px Nunito, sans-serif;
+  color: var(--ink); background: #faf8ff; border: 1px solid #d5c6fc; border-radius: 12px;
+}
+#noPackMatches { margin: 20px 0; text-align: center; }
 #packList h3 { color: #6e42af; font-size: 15px; margin: 16px 0 6px; }
 .packWords { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .packWords label, .packWords article { display: flex; gap: 10px; align-items: center; border: 1px solid #e5def9; padding: 9px; border-radius: 13px; }
@@ -256,7 +262,7 @@ dialog:has(#packList) { width: min(650px, 96%); padding-bottom: 0; }
 #playing:has(#spellingGame:not([hidden])) #noun { font-size: 26px; }
 @media (max-width: 910px) {
   #gameSets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #gameSets button { min-height: 77px; }
+  #gameSets button { min-height: 69px; }
 }
 @media (max-width: 750px) {
   #arcade:has(#guess[hidden]) { padding-block: 16px; }
@@ -282,7 +288,7 @@ dialog:has(#packList) { width: min(650px, 96%); padding-bottom: 0; }
 @media (max-width: 580px) {
   .packWords { grid-template-columns: 1fr; }
   #gameSets { gap: 7px; }
-  #gameSets button { padding: 10px 7px; gap: 6px; font-size: 14px; min-height: 78px; }
+  #gameSets button { padding: 10px 7px; gap: 6px; font-size: 14px; min-height: 70px; }
   #gameSets small { font-size: 12px; }
   .packArt { width: 33px; height: 34px; border-radius: 11px; }
   .packArt .icon { width: 20px; height: 20px; }

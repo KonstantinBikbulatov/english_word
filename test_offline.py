@@ -48,6 +48,12 @@ EXPRESSIONS = {
     "shortly": "adverb", "per": "preposition", "initially": "adverb",
     "eventually": "adverb", "afterwards": "adverb", "nevertheless": "adverb",
 }
+GAME_NOUNS = """
+beaver giraffe whale ant parrot camel turtle gorilla spider bull
+broccoli shrimp pineapple raspberry loaf cucumber bacon popcorn strawberry pie
+kettle hammer sponge ladder wardrobe iron candle jar toothpaste hairdryer
+volcano waterfall tornado cave daisy pond cliff sunset maple reef
+""".split()
 COMPOSITION = ["9 слов и 1 выражение", "9 слов и 1 выражение", "8 слов и 2 выражения",
                "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 18
 LESSON_COUNT = len(COMPOSITION)
@@ -61,7 +67,7 @@ def verify_vocabulary(page):
         with open(sys.argv[1], encoding="utf-8-sig") as source:
             levels = {(word, row["pos"]): row["CEFR"] for row in csv.DictReader(source)
                       for word in row["headword"].split("/")}
-        for pair in targets:
+        for pair in targets + [(word, "noun") for word in GAME_NOUNS]:
             assert levels[pair] == "B1", pair
     lessons = page.evaluate("lessonWords")
     taught = [row[0].casefold() for rows in lessons for row in rows]
@@ -69,6 +75,7 @@ def verify_vocabulary(page):
     assert len(lessons) == LESSON_COUNT
     assert set(page.evaluate("Object.keys(phraseTasks)")) == set(taught)
     assert set(taught) == {word for word, _ in targets}
+    assert set(taught).isdisjoint(GAME_NOUNS)
     counts = set()
     for rows in lessons:
         expressions = [row[0] for row in rows if row[5].get("expressionType")]
@@ -813,30 +820,48 @@ def verify_minigames(context, url, errors):
     course = "[state.lessons, state.games, state.reviewSchedule, state.lastLesson]"
     progress = page.evaluate(course)
     page.click('#playTabs a[href="#games"]')
-    expect(page.locator("#gameSets button")).to_have_count(4)
-    city, daily, mixed = page.evaluate("[gamePacks.city.words, gamePacks.daily.words, gamePacks.mixed.words]")
-    assert len(city) == len(daily) == 10 and len(set(mixed)) == 20
-    assert set(city + daily) == set(mixed) <= set(B1["noun"].split())
+    expect(page.locator("#gameSets button")).to_have_count(8)
+    packs = page.evaluate("Object.fromEntries(Object.entries(gamePacks).map(([k,p]) => [k,p.words]))")
+    mixed = packs.pop("mixed")
+    assert len(mixed) == len(set(mixed)) == 60
+    assert all(len(group) == 10 for group in packs.values())
+    assert set(mixed) == set().union(*packs.values())
+    city = packs["city"]
+    original = set(city + packs["daily"])
+    assert original <= set(B1["noun"].split())
+    assert set(mixed) - original == set(GAME_NOUNS)
 
-    # Custom lists can be shorter than the board, and retries shorter than the list.
+    # A shorter retry must work even when its pool has fewer than nine words.
     page.evaluate("""() => {
-      for (let n = 1; n <= 20; n++) {
+      for (let n = 1; n <= gamePacks.mixed.words.length; n++) {
         const pool = shuffle(gamePacks.mixed.words).slice(0, n);
         for (let k = 1; k <= Math.min(10, n); k++) {
           const plan = shuffle(pool).slice(0, k);
           const {board, reserve} = pictureDeck(plan, pool);
+          const deck = [...board, ...reserve];
+          if (board.length !== 9 || reserve.length !== k - 1 || new Set(deck).size !== deck.length ||
+              deck.some(word => !gamePacks.mixed.words.includes(word))) throw Error('Invalid deck');
           let last = -1;
           for (const word of plan) {
             const index = board.indexOf(word);
-            if (index < 0 || index === last || new Set(board).size !== 9 ||
-                (n >= 10 && board.some(w => !pool.includes(w)))) throw Error('Invalid board');
-            board[index] = reserve.shift();
-            reserve.push(word);
+            if (index < 0 || index === last) throw Error('Missing or just revealed answer');
+            if (reserve.length) board[index] = reserve.shift();
             last = index;
           }
         }
       }
     }""")
+    for key in ("animals", "food", "home", "nature"):
+        page.click(f"[data-pack={key}]")
+        page.click("#viewWords")
+        assert set(page.locator("#packList strong").all_text_contents()) == set(packs[key])
+        page.click("#acceptPack")
+        for mode in ("pictures", "spelling"):
+            page.click(f"[data-play={mode}]")
+            page.wait_for_url(f"**#{mode}-{key}")
+            expect(page.locator("#playing")).to_be_visible()
+            assert set(page.evaluate(f'state.miniGames.records["{mode}:{key}"].round.plan')) == set(packs[key])
+            page.click("a.roundIcon")
     page.click("[data-pack=city]")
     page.click("#viewWords")
     assert set(page.locator("#packList strong").all_text_contents()) == set(city)
@@ -869,10 +894,20 @@ def verify_minigames(context, url, errors):
     # Pagehide flushes the pending answer, just as when leaving during feedback.
     def finish_pictures():
         page.evaluate("""() => {
+          const data = state.miniGames;
+          const pack = data.selection === 'custom' ? data.custom.join(',') : data.selection;
+          const r = data.records['pictures:' + pack].round;
+          const seen = new Set([...r.board, ...r.done.map(a => a.word)]);
+          if (seen.size !== 9 + r.done.length) throw Error('Reused picture on resume');
           for (let i = 0; i < 10 && !byId('playing').hidden; i++) {
-            const round = state.miniGames.records['pictures:' + state.miniGames.selection].round;
-            byId('pictures').children[round.board.indexOf(byId('noun').textContent)].click();
+            const before = r.board.slice();
+            const index = before.indexOf(byId('noun').textContent);
+            byId('pictures').children[index].click();
             window.dispatchEvent(new Event('pagehide'));
+            if (byId('playing').hidden) break;
+            if (seen.has(r.board[index]) || before.some((w,j) => j !== index && w !== r.board[j]))
+              throw Error('Replacement is not fresh or another tile changed');
+            seen.add(r.board[index]);
           }
         }""")
         expect(page.locator("#summaryGame")).to_be_visible()
@@ -889,30 +924,37 @@ def verify_minigames(context, url, errors):
     page.click("[data-play=pictures]")
     expect(page.locator("#pictureGame")).to_be_visible()
     plan = 'state.miniGames.records["pictures:mixed"].round.plan'
-    group = page.evaluate(plan)
-    finish_pictures()
-    page.click("#again")
-    assert set(group + page.evaluate(plan)) == set(mixed)
+    cycle = []
+    for i in range(6):
+        if i:
+            page.click("#again")
+        cycle.extend(page.evaluate(plan))
+        finish_pictures()
+    assert sorted(cycle) == sorted(mixed)
 
     page.click("a.roundIcon")
     page.click("[data-pack=custom]")
     boxes = page.locator("#packList input")
-    expect(boxes).to_have_count(20)
+    expect(boxes).to_have_count(60)
     for i in range(10):
         boxes.nth(i).evaluate("box => box.click()")
     expect(boxes.nth(10)).to_be_disabled()
     page.click("#clearPack")
     expect(page.locator("#acceptPack")).to_be_disabled()
-    for word in ("carriage", "parcel", "bandage"):
-        page.locator(f'#packList input[value="{word}"]').evaluate("box => box.click()")
+    page.fill("#packSearch", "unknown")
+    expect(page.locator("#noPackMatches")).to_be_visible()
+    for query, word in (("carriage", "carriage"), ("КЛЕН", "maple"), ("бинт", "bandage")):
+        page.fill("#packSearch", query)
+        expect(page.locator("#packList input:visible")).to_have_count(1)
+        page.locator(f'#packList input[value="{word}"]').check()
     page.click("#acceptPack")
     expect(page.locator("#roundInfo")).to_have_text("3 слова за раунд")
     page.click("[data-play=spelling]")
     field = page.locator("#spellInput")
     expect(field).to_be_visible()
-    custom = 'state.miniGames.records["spelling:bandage,carriage,parcel"]'
+    custom = 'state.miniGames.records["spelling:bandage,carriage,maple"]'
     words = page.evaluate(custom + ".round.plan")
-    assert sorted(words) == ["bandage", "carriage", "parcel"]
+    assert sorted(words) == ["bandage", "carriage", "maple"]
     field.fill("wrong")
     field.press("Enter")
     expect(field).to_have_attribute("aria-invalid", "true")
@@ -930,6 +972,29 @@ def verify_minigames(context, url, errors):
     expect(page.locator("#summaryGame")).to_contain_text("1 из 3 с первой попытки")
     page.click("#weaks")
     assert set(page.evaluate(custom + ".round.plan")) == set(words[:2])
+    page.click("a.roundIcon")
+    page.click("[data-play=pictures]")
+    finish_pictures()
+
+    # Simulate the old ten-picture deck after two answers, with a mistake on a recycled tile.
+    page.evaluate("""() => {
+      const data = state.miniGames;
+      delete data.freshPictures;
+      const [a,b,...rest] = gamePacks.city.words;
+      data.records['pictures:city'].round = {
+        plan: gamePacks.city.words, board: [a,...rest], reserve: [b], wrong: [0],
+        done: [{word:a,clean:true},{word:b,clean:true}], streak:0, longest:2, clue:false, retry:false
+      };
+      data.records['pictures:mixed'].remaining = gamePacks.daily.words;
+      save();
+    }""")
+    page.reload()
+    page.goto(url + "#pictures-city")
+    expect(page.locator("#noun")).to_have_text(city[2])
+    assert len(page.evaluate(record + ".round.reserve")) == 7
+    assert set(page.evaluate('state.miniGames.records["pictures:mixed"].remaining')) == set(packs["daily"] + GAME_NOUNS)
+    finish_pictures()
+    expect(page.locator("#summaryGame")).to_contain_text("9 из 10 с первой попытки")
     page.click('#playTabs a[href="#"]')
     expect(page.locator("#catalog")).to_be_visible()
     assert page.evaluate(course) == progress
