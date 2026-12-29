@@ -578,6 +578,7 @@ nav { width: min(1040px, 94%); }
 .art[data-sheet="a2"] { background-image: url("a2.webp"); }
 .art[data-sheet="a2"][data-cell="3"] { clip-path: inset(0 6% 0 0); }
 .art[data-sheet="a2"][data-cell="4"] { background-position-x: 47.5%; }
+.art[data-sheet="a2-trips"] { background-image: url("a2-trips.webp"); }
 .art[data-sheet="situations"] { background-image: url("situations.webp"); }
 .art[data-sheet="adventures"] { background-image: url("adventures.webp"); }
 #resume .art { --x: 66.6667%; --y: 100%; }

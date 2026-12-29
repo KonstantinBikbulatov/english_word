@@ -11,15 +11,15 @@ from playwright.sync_api import expect, sync_playwright
 # Studies (© Tono Laboratory). Pass the CSV path to recheck this offline snapshot.
 # https://github.com/openlanguageprofiles/olp-en-cefrj
 A2 = {
-    "noun": """bus stop|timetable|traffic|square|passenger|mistake|flour|oven|lemon|honey|spoon|secret|scarf|glove|bench|entrance|badminton|racket|beginner|screen|battery|photograph|basket|blanket|lake|snack""",
-    "adjective": "early|lost|soft|purple|nervous|indoor|empty|windy",
-    "verb": """cross|hurry|mix|bake|pour|check|belong|lend|hit|improve|repair|replace|cost|print|prepare|invite|pack|decide""",
-    "adverb": "slowly|twice|luckily",
-    "preposition": "next to|without",
+    "noun": """bus stop|timetable|traffic|square|passenger|mistake|flour|oven|lemon|honey|spoon|secret|scarf|glove|bench|entrance|badminton|racket|beginner|screen|battery|photograph|basket|blanket|lake|snack|menu|chef|sauce|onion|customer|bill|pasta|apartment|balcony|cupboard|armchair|museum|dinosaur|exhibition|adult|guidebook|model|visitor|dentist|appointment|toothache|patient|weekday|surname|market|pear|kilo|cash|bargain|seaside|shell|wave|treasure|clue|path|rock""",
+    "adjective": "early|lost|soft|purple|nervous|indoor|empty|windy|extra|noisy|fresh|cheap|wooden",
+    "verb": """cross|hurry|mix|bake|pour|check|belong|lend|hit|improve|repair|replace|cost|print|prepare|invite|pack|decide|order|move|disappear|enter|explain|spell|call|weigh|compare|follow""",
+    "adverb": "slowly|twice|luckily|instead|upstairs|downstairs|finally|free",
+    "preposition": "next to|without|during|till|except|along",
     "conjunction": "before|while|although",
 }
 A2_COMPOSITION = ["8 слов и 2 выражения", "9 слов и 1 выражение", "9 слов и 1 выражение",
-                  "10 слов", "8 слов и 2 выражения", "9 слов и 1 выражение"]
+                  "10 слов", "8 слов и 2 выражения", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 6
 
 B1 = {
     "noun": """platform carriage misunderstanding announcement destination
@@ -845,14 +845,27 @@ def verify_a2(context, url, errors):
     expect(page.locator("#resume")).to_contain_text("1 из 10")
     b1 = page.evaluate("[state.games, state.lessons, state.reviewSchedule]")
     page.click("[data-level=A2]")
-    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 6")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 12")
     page.reload()
     expect(page.locator("[data-level=A2]")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#resume")).to_contain_text("Не та остановка")
-    expect(page.locator("#catalogPager")).to_be_hidden()
+    expect(page.locator("#catalogPager")).to_be_visible()
+    expect(page.locator("#catalogPage option")).to_have_count(2)
+    page.click("#catalogNext")
+    expect(page.locator("#resume")).to_contain_text("Обед без лука")
+    expect(page.locator("#checkpointTitle")).to_have_text("Выходной у моря")
+    expect(page.locator("#tiles .tile")).to_have_count(6)
+    assert page.evaluate("""() => {
+      const tiles = [...byId('tiles').querySelectorAll('.art')];
+      return tiles.every(tile => tile.dataset.sheet === "a2-trips") &&
+        new Set(tiles.map(tile => getComputedStyle(tile).backgroundPosition)).size === 6;
+    }""")
+    page.reload()
+    expect(page.locator("#catalogPage")).to_have_value("2")
+    page.click("#catalogPrev")
     expect(page.locator("#startCheckpoint")).to_be_hidden()
     taught = [row[0] for group in page.evaluate("lessonWords") for row in group]
-    assert len(taught) == len(set(taught)) == 60
+    assert len(taught) == len(set(taught)) == 10 * len(A2_COMPOSITION)
     assert set(taught) == {word for items in A2.values() for word in items.split("|")}
     assert set(taught).isdisjoint(page.evaluate("b1Lessons.flatMap(l => l.words.map(r => r[0]))"))
     assert set(taught).isdisjoint(page.evaluate("gamePacks.mixed.words"))
@@ -863,36 +876,46 @@ def verify_a2(context, url, errors):
     page.reload()
     expect(page.locator("#pictures .picture")).to_have_count(9)
     page.click('#playTabs a[href="#"]')
-    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 6")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 12")
     for index in range(len(A2_COMPOSITION)):
         print(f"A2 lesson {index+1}", flush=True)
         verify_lesson(page, index, A2_COMPOSITION)
         assert not errors, errors
-    expect(page.locator("#resume")).to_contain_text("Праздник в парке")
-    page.click("#startCheckpoint")
-    page.evaluate("""() => {
-      for (const [i, task] of seriesCheckpoint(1).tasks.entries()) {
-        if (!lessonWords[i].some(row => row[0] === task.word)) throw Error(task.word);
-        if (task.choices) {
-          [...document.querySelectorAll('.checkpoint-options button')]
-            .find(b => b.textContent === task.choices[0]).click();
-        } else {
-          byId('checkpointAnswer').value = task.word;
-          byId('checkpointRecall').requestSubmit();
-        }
-        if (byId('dialogTitle').textContent !== 'Верно!') throw Error(task.word);
-        byId('checkpointNext').click();
-      }
-    }""")
-    expect(page.locator("#details")).to_contain_text("6 из 6")
-    page.click("#checkpointDone")
+        if (index + 1) % LESSONS_PER_PAGE:
+            continue
+        number = (index + 1) // LESSONS_PER_PAGE
+        title = ["Праздник в парке", "Выходной у моря"][number - 1]
+        expect(page.locator("#resume")).to_contain_text(title)
+        page.click("#startCheckpoint")
+        page.evaluate("""() => {
+          for (const [i, task] of seriesCheckpoint(catalogPage).tasks.entries()) {
+            if (!lessonWords[(catalogPage - 1) * lessonsPerPage + i].some(row => row[0] === task.word)) throw Error(task.word);
+            if (task.choices) {
+              [...document.querySelectorAll('.checkpoint-options button')]
+                .find(b => b.textContent === task.choices[0]).click();
+            } else {
+              byId('checkpointAnswer').value = task.word;
+              byId('checkpointRecall').requestSubmit();
+            }
+            if (byId('dialogTitle').textContent !== 'Верно!') throw Error(task.word);
+            byId('checkpointNext').click();
+          }
+        }""")
+        expect(page.locator("#details")).to_contain_text("6 из 6")
+        page.click("#checkpointDone")
+        if index + 1 < len(A2_COMPOSITION):
+            expect(page.locator("#catalogPage")).to_have_value(str(number + 1))
+            expect(page.locator("#startCheckpoint")).to_be_hidden()
     assert set(page.evaluate("Object.keys(state.reviewSchedule)")) == set(taught)
     page.click("[data-level=B1]")
     expect(page.locator("#resume")).to_contain_text("1 из 10")
     assert page.evaluate("[state.games, state.lessons, state.reviewSchedule]") == b1
     page.click("[data-level=A2]")
-    expect(page.locator("#instruction")).to_have_text("Пройдено 6 из 6")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 12 из 12")
     page.reload()
+    expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
+    expect(page.locator("#checkpointTitle")).to_have_text("Выходной у моря")
+    page.click("#catalogPrev")
     expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
     page.goto(url + "#block-1")
     expect(page.locator("#heading")).to_have_text("Место 24")

@@ -534,16 +534,21 @@ function summary(index) {
   return {label, percent: lessonPercent(stageScores(index))};
 }
 
-// The last two cells of the first sheet are the mascot and logo.
-const a2Sheet = {start: 0, name: "a2", columns: 3, rows: 2};
-const illustrationSheets = [
-  {start: 12, name: "adventures", columns: 4, rows: 3},
-  {start: 6, name: "situations", columns: 3, rows: 2},
-  {start: 0, name: "original", columns: 4, rows: 2},
-];
+// Within each level, choose the most recent sheet up to this lesson.
+const illustrationSheets = {
+  A2: [
+    {start: 6, name: "a2-trips", columns: 3, rows: 2},
+    {start: 0, name: "a2", columns: 3, rows: 2},
+  ],
+  B1: [
+    {start: 12, name: "adventures", columns: 4, rows: 3},
+    {start: 6, name: "situations", columns: 3, rows: 2},
+    {start: 0, name: "original", columns: 4, rows: 2},
+  ],
+};
 
 function illustrate(element, index) {
-  const {start, name, columns, rows} = level === "A2" ? a2Sheet : illustrationSheets.find(sheet => index >= sheet.start);
+  const {start, name, columns, rows} = illustrationSheets[level].find(sheet => index >= sheet.start);
   const cell = index - start;
   element.dataset.sheet = name;
   element.dataset.cell = cell;
