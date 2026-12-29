@@ -20,7 +20,7 @@ function lessonComposition(index) {
 const hints = {
   words: "Нажми на запись в таблице, чтобы увидеть пример.",
   pair: "Соедини русские и английские варианты.",
-  story: "Нажимай на выделенный текст, чтобы узнать перевод. Затем ответь на три вопроса.",
+  story: "Нажимай на выделенные слова для перевода. В конце — три вопроса.",
   combination: "Соедини слово с подходящим пропуском.",
   sentence: "Найди предложение для каждого слова.",
   description: "Подбери слово к каждому описанию.",
@@ -225,7 +225,18 @@ function setupCourse() {
   };
   byId("sheet").oncancel = closeSheet;
   byId("closeSheet").onclick = byId("resumeStage").onclick = closeSheet;
-  matchMedia("(max-width: 900px)").onchange = closeSheet;
+
+  const compact = matchMedia("(max-width: 900px)");
+  function positionLessonNav() {
+    const nav = byId("lessonNav");
+    if (compact.matches) document.querySelector(".intro").append(nav);
+    else document.querySelector("header .separator").before(nav);
+  }
+  positionLessonNav();
+  compact.onchange = () => {
+    closeSheet();
+    positionLessonNav();
+  };
 }
 
 function goToStage(stage) {
@@ -235,6 +246,7 @@ function goToStage(stage) {
   record.stage = stage;
   byId("activityTitle").textContent = stages[stage];
   byId("taskHint").hidden = false;
+  byId("translateStory").hidden = stage !== "story";
   const intro = stage === "words" ? lessonComposition(state.block) + ". " : "";
   byId("taskHint").textContent = intro + hints[stage];
   const matching = practiceModes.includes(stage) && stage !== "assemble";
