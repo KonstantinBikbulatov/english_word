@@ -14,11 +14,11 @@ from audit_content import audit, load_vocabulary, registry
 
 VOCABULARY = load_vocabulary()
 B1_NOUNS = {word for word, pos in VOCABULARY["B1"].items() if pos == "noun"}
-A1_COMPOSITION = ["9 слов и 1 выражение"] * 12
+A1_COMPOSITION = ["9 слов и 1 выражение"] * 18
 A2_COMPOSITION = ["8 слов и 2 выражения", "9 слов и 1 выражение", "9 слов и 1 выражение",
-                  "10 слов", "8 слов и 2 выражения", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 6
+                  "10 слов", "8 слов и 2 выражения", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 12
 
-B2_COMPOSITION = ["9 слов и 1 выражение"] * 6
+B2_COMPOSITION = ["9 слов и 1 выражение"] * 12
 
 EXPRESSIONS = {
     "according to": "preposition", "instead of": "preposition", "meanwhile": "adverb",
@@ -27,6 +27,8 @@ EXPRESSIONS = {
     "via": "preposition", "including": "preposition", "throughout": "preposition",
     "whenever": "conjunction", "besides": "preposition", "beneath": "preposition",
     "provided": "conjunction", "regarding": "preposition", "wherever": "conjunction",
+    "consequently": "adverb", "approximately": "adverb", "aloud": "adverb",
+    "frequently": "adverb", "fluently": "adverb",
     "shortly": "adverb", "per": "preposition", "initially": "adverb",
     "eventually": "adverb", "afterwards": "adverb", "nevertheless": "adverb",
 }
@@ -43,7 +45,8 @@ cushion dishwasher heater razor plug saucepan jug freezer bin saucer
 comet stream jungle moss log snowstorm isle mountaintop sand frost
 """.split()
 COMPOSITION = ["9 слов и 1 выражение", "9 слов и 1 выражение", "8 слов и 2 выражения",
-               "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 18
+               "9 слов и 1 выражение", "10 слов", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 24
+COMPOSITION[28] = "10 слов"  # monthly is an adjective in "monthly income".
 LESSON_COUNT = len(COMPOSITION)
 LESSONS_PER_PAGE = 6
 
@@ -213,16 +216,24 @@ def verify_lesson(page, index, composition=COMPOSITION):
             assert {word.lower() for word in highlighted} == {row[0] for row in words}
             for row in expressions or words[:1]:
                 page.locator(".story-word").nth([w.lower() for w in highlighted].index(row[0])).click()
-                expect(page.locator(".story-meaning")).to_contain_text(row[2])
+                meaning = page.evaluate("word => lessons[state.block].context?.[word]", row[0])
+                expect(page.locator(".story-meaning")).to_contain_text(meaning or row[2])
                 expect(page.locator(".story-meaning")).to_contain_text(row[5]["sound"])
+            selected = page.evaluate("lessons[state.block].review")
+            if selected:
+                assert set(selected) == {s.lower() for s in page.locator(".story-review").all_text_contents()}
+                grammar = page.locator("#passage .grammar")
+                grammar.locator("summary").click()
+                expect(grammar).to_contain_text(page.evaluate("lessons[state.block].grammar[1]"))
+                grammar.locator("summary").click()
             if index >= 3:
-                # Follow the actual source lesson when several earlier expressions occur.
+                # The hint identifies the source lesson, independently of exercise progress.
                 earlier = page.evaluate("lessonWords.slice(0, state.block)")
                 review = page.locator(".story-review").first
                 text = review.inner_text().lower()
                 assert text not in {row[0] for row in words}
                 source, previous = next((i, row) for i, lesson in enumerate(earlier)
-                                        for row in lesson if row[0] == text and row[5].get("expressionType"))
+                                        for row in lesson if row[0] == text)
                 before = page.locator("#stepLabel").inner_text()
                 review.click()
                 expect(page.locator(".story-meaning")).to_contain_text(previous[2])
@@ -284,7 +295,8 @@ def verify_lesson(page, index, composition=COMPOSITION):
         word = (gaps if label.get_attribute("lang") == "en" else answers).pop(prompt)
         assert word not in seen
         seen.add(word)
-        typed = {"flavour": "flavor", "recognise": "recognize", "colour": "color"}.get(word, word)
+        typed = {"flavour": "flavor", "recognise": "recognize",
+                 "colour": "color", "organiser": "organizer"}.get(word, word)
         if word in EXPRESSIONS or " " in word:
             typed = word.upper().replace(" ", "  ")
         page.locator("#answer").fill(typed)
@@ -660,7 +672,7 @@ def verify_catalog_pages(page):
           return resume === first && document.documentElement.scrollWidth <= innerWidth;
         }""")
     page.locator("#catalogPrev").click()
-    expect(page.locator("#seriesRange")).to_have_text("Уроки 13–18")
+    expect(page.locator("#seriesRange")).to_have_text("Уроки 19–24")
     page.locator("#catalogPage").select_option("1")
     expect(page.locator("#catalogPrev")).to_be_disabled()
     page.locator("#catalogNext").click()
@@ -701,6 +713,8 @@ def verify_checkpoint(page, number):
         ("Концерт во дворе", "hurt my wrist", "He has lost his voice.", ("find", " VOLUNTEER "), "wrist · choir"),
         ("Велопоход с классом", "on the bus", "To collect his bike.", ("tent", "UPLOAD"), "helmet · kitten"),
         ("Фестиваль на острове", "at noon", "The morning ferry.", ("race", "workshop"), "ferry · visible"),
+        ("Начало новой жизни", "closed to cars", "Let’s stay at home.",
+         ("active", " EXPENSE "), "transport · scholarship"),
     ][number - 1]
     expect(page.locator("#checkpointTitle")).to_have_text(title)
     expect(page.locator("#checkpointStatus")).to_contain_text("6 заданий")
@@ -829,9 +843,9 @@ def verify_a1(context, url, errors):
     page.click("#allBlocks")
     previous = page.evaluate("profile.b2")
     page.click("[data-level=A1]")
-    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 12")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 18")
     expect(page.locator("#tiles [data-sheet=a1]")).to_have_count(6)
-    expect(page.locator("#catalogPage option")).to_have_count(2)
+    expect(page.locator("#catalogPage option")).to_have_count(3)
     page.click("#find")
     page.fill(".search input", "color")
     expect(page.locator('[data-block="7"]')).to_be_visible()
@@ -842,12 +856,12 @@ def verify_a1(context, url, errors):
     for index in range(len(A1_COMPOSITION)):
         print(f"A1 lesson {index+1}", flush=True)
         verify_lesson(page, index, A1_COMPOSITION)
-        if index == 5:
-            finish_series(page, "В гости к Сэму")
-            expect(page.locator("#catalogPage")).to_have_value("2")
+        if index in (5, 11):
+            finish_series(page, "В гости к Сэму" if index == 5 else "Забытое фото")
+            expect(page.locator("#catalogPage")).to_have_value(str(index // 6 + 2))
             expect(page.locator("#startCheckpoint")).to_be_hidden()
         assert not errors, errors
-    finish_series(page, "Забытое фото")
+    finish_series(page, "Семейные выходные")
     assert set(page.evaluate("Object.keys(state.reviewSchedule)")) == set(taught)
     assert page.evaluate("profile.b2") == previous
     page.goto(url + "#b2-block-1")
@@ -857,8 +871,8 @@ def verify_a1(context, url, errors):
     page.click("#allBlocks")
     page.reload()
     expect(page.locator("[data-level=A1]")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#instruction")).to_have_text("Пройдено 12 из 12")
-    for number in ("2", "1"):
+    expect(page.locator("#instruction")).to_have_text("Пройдено 18 из 18")
+    for number in ("3", "2", "1"):
         page.select_option("#catalogPage", number)
         expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
     assert not errors, errors
@@ -873,10 +887,10 @@ def verify_b2(context, url, errors):
     page.click("#allBlocks")
     previous = page.evaluate("[profile.a2, profile.games, profile.lessons]")
     page.click("[data-level=B2]")
-    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 6")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 12")
     page.reload()
     expect(page.locator("[data-level=B2]")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#catalogPager")).to_be_hidden()
+    expect(page.locator("#catalogPage option")).to_have_count(2)
     expect(page.locator("#startCheckpoint")).to_be_hidden()
     expect(page.locator('#tiles [data-sheet="b2"]')).to_have_count(6)
     taught = [row[0] for group in page.evaluate("lessonWords") for row in group]
@@ -894,7 +908,9 @@ def verify_b2(context, url, errors):
         print(f"B2 lesson {index+1}", flush=True)
         verify_lesson(page, index, B2_COMPOSITION)
         assert not errors, errors
-    finish_series(page, "Фестиваль на побережье")
+        if index == 5:
+            finish_series(page, "Фестиваль на побережье")
+    finish_series(page, "Городской проект")
     assert set(page.evaluate("Object.keys(state.reviewSchedule)")) == set(taught)
     assert page.evaluate("[profile.a2, profile.games, profile.lessons]") == previous
     page.goto(url + "#block-1")
@@ -907,7 +923,7 @@ def verify_b2(context, url, errors):
     expect(page.locator("#lessonLevel")).to_have_text("B2")
     page.click("#allBlocks")
     page.reload()
-    expect(page.locator("#instruction")).to_have_text("Пройдено 6 из 6")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 12 из 12")
     expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
     assert not errors, errors
     page.close()
@@ -926,12 +942,12 @@ def verify_a2(context, url, errors):
     expect(page.locator("#resume")).to_contain_text("1 из 10")
     b1 = page.evaluate("[state.games, state.lessons, state.reviewSchedule]")
     page.click("[data-level=A2]")
-    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 12")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 18")
     page.reload()
     expect(page.locator("[data-level=A2]")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#resume")).to_contain_text("Не та остановка")
     expect(page.locator("#catalogPager")).to_be_visible()
-    expect(page.locator("#catalogPage option")).to_have_count(2)
+    expect(page.locator("#catalogPage option")).to_have_count(3)
     page.click("#catalogNext")
     expect(page.locator("#resume")).to_contain_text("Обед без лука")
     expect(page.locator("#checkpointTitle")).to_have_text("Выходной у моря")
@@ -957,7 +973,7 @@ def verify_a2(context, url, errors):
     page.reload()
     expect(page.locator("#pictures .picture")).to_have_count(9)
     page.click('#playTabs a[href="#"]')
-    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 12")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 18")
     for index in range(len(A2_COMPOSITION)):
         print(f"A2 lesson {index+1}", flush=True)
         verify_lesson(page, index, A2_COMPOSITION)
@@ -965,7 +981,7 @@ def verify_a2(context, url, errors):
         if (index + 1) % LESSONS_PER_PAGE:
             continue
         number = (index + 1) // LESSONS_PER_PAGE
-        title = ["Праздник в парке", "Выходной у моря"][number - 1]
+        title = ["Праздник в парке", "Выходной у моря", "Поездка с друзьями"][number - 1]
         finish_series(page, title)
         if index + 1 < len(A2_COMPOSITION):
             expect(page.locator("#catalogPage")).to_have_value(str(number + 1))
@@ -975,10 +991,10 @@ def verify_a2(context, url, errors):
     expect(page.locator("#resume")).to_contain_text("1 из 10")
     assert page.evaluate("[state.games, state.lessons, state.reviewSchedule]") == b1
     page.click("[data-level=A2]")
-    expect(page.locator("#instruction")).to_have_text("Пройдено 12 из 12")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 18 из 18")
     page.reload()
     expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
-    expect(page.locator("#checkpointTitle")).to_have_text("Выходной у моря")
+    expect(page.locator("#checkpointTitle")).to_have_text("Поездка с друзьями")
     page.click("#catalogPrev")
     expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
     page.goto(url + "#block-1")

@@ -494,6 +494,9 @@ dialog:has(table) { width: min(760px, 96%); }
 #translateStory[aria-pressed="true"] { color: white; background: var(--purple); }
 #passage { max-width: 76ch; font-size: 18px; line-height: 1.68; font-weight: 600; }
 #passage p { margin: 0 0 14px; white-space: pre-line; }
+.grammar { margin: 18px 0; padding: 0 14px; background: #f5f1ff; color: #524673; border-radius: 12px; font-size: 16px; }
+.grammar summary { cursor: pointer; color: #6731c5; font-weight: 850; padding: 10px 0; }
+.grammar[open] { padding-bottom: 12px; }
 .story-word {
   display: inline;
   color: #6032cc;
@@ -575,6 +578,8 @@ nav { width: min(1040px, 94%); }
   background: url("illustrations.webp") var(--x) var(--y) / 400% 200% no-repeat;
   mix-blend-mode: multiply;
 }
+.art[data-sheet="weekends"] { background-image: url("weekends.webp"); }
+.art[data-sheet="decisions"] { background-image: url("decisions.webp"); }
 .art[data-sheet="a1"] { background-image: url("a1.webp"); }
 .art[data-sheet="b2"] { background-image: url("b2.webp"); }
 .art[data-sheet="a2"] { background-image: url("a2.webp"); }

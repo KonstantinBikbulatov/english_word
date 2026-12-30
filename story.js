@@ -50,11 +50,11 @@ function makePassage(lesson) {
   const words = new Map(lesson.words.map(([word, , translation, , , info]) => [
     word, {translation: context[word] ?? translation, sound: info.sound},
   ]));
-  // Earlier expressions are optional reading aids, never extra exercise items.
+  // Use curated review words when supplied. Older lessons highlight earlier expressions.
   for (const [index, earlier] of lessons.entries()) {
     if (earlier === lesson) break;
     for (const [word, , translation, , , info] of earlier.words) {
-      if (info.expressionType && !words.has(word)) {
+      if ((lesson.review ? lesson.review.includes(word) : info.expressionType) && !words.has(word)) {
         words.set(word, {translation, sound: info.sound, reviewLesson: index + 1});
       }
     }
@@ -111,6 +111,16 @@ function makePassage(lesson) {
     russian.lang = "ru";
     russian.textContent = translation;
     passage.append(paragraph, russian);
+  }
+  if (lesson.grammar) {
+    const [topic, hint] = lesson.grammar;
+    const note = document.createElement("details");
+    note.className = "grammar";
+    note.lang = "ru";
+    const title = document.createElement("summary");
+    title.textContent = topic;
+    note.append(title, hint);
+    passage.append(note);
   }
 }
 

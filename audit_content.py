@@ -12,6 +12,7 @@ ROOT = Path(__file__).parent
 CONTENT = ROOT / "content"
 LIMITS = {"A1": (40, 65, 3, 4), "A2": (70, 100, 4, 5),
           "B1": (100, 140, 5, 7), "B2": (130, 180, 5, 8)}
+REVIEW_LIMITS = {"A1": (2, 3), "A2": (3, 5), "B1": (5, 7), "B2": (6, 10)}
 
 
 def read_rows(path):
@@ -71,6 +72,7 @@ def audit(courses, plan):
         lessons = course["lessons"]
         require(len(course["storyQuestions"]) == len(lessons), level)
         require(set(phrases) == {row[0] for l in lessons for row in l["words"]}, level)
+        previous = set()
         for n, lesson in enumerate(lessons, 1):
             label = f"{level} {n} {lesson['title']}"
             expected = plan[level, n]
@@ -82,6 +84,16 @@ def audit(courses, plan):
             require(len({r[5]["combination"] for r in rows}) == 10, f"{label}: repeated combinations")
             require(all(en and ru for en, ru in lesson["story"]), label)
             story = " ".join(en for en, _ in lesson["story"]).lower()
+            if "review" in lesson or "grammar" in lesson:
+                review = lesson.get("review", [])
+                minimum, maximum = REVIEW_LIMITS[level]
+                require(minimum <= len(set(review)) == len(review) <= maximum, f"{label}: review count")
+                for word in review:
+                    require(word in previous and re.search(r"\b" + re.escape(word) + r"\b", story),
+                            f"{label}: check review word {word}")
+                grammar = lesson.get("grammar", [])
+                require(len(grammar) == 2 and all(s.strip() for s in grammar), f"{label}: grammar note")
+            previous.update(expected["words"])
             count = len(story.split())
             if not low <= count <= high:
                 notes.append(f"{label}: {count} words (guide {low}–{high})")
@@ -150,7 +162,9 @@ def main():
                     data = [""] * 4
                     if ready:
                         _, _, ru, sentence, _, info = courses[level]["lessons"][n-1]["words"][i]
-                        example = sentence.replace("___", word)
+                        # The gap can also begin the second sentence of a prompt.
+                        answer = word.capitalize() if re.search(r"[.!?] ___", sentence) else word
+                        example = sentence.replace("___", answer)
                         data = [ru, info["sound"], example[0].upper() + example[1:], info["sentenceRu"]]
                     out.writerow([level, n, "Готов" if ready else "В плане", row["topic"],
                                   row["title"], word, pos, *data])

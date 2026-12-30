@@ -540,13 +540,21 @@ function summary(index) {
 
 // Within each level, choose the most recent sheet up to this lesson.
 const illustrationSheets = {
-  A1: [{start: 0, name: "a1", columns: 4, rows: 3}],
-  B2: [{start: 0, name: "b2", columns: 3, rows: 2}],
+  A1: [
+    {start: 12, name: "weekends", columns: 4, rows: 3, offset: 0},
+    {start: 0, name: "a1", columns: 4, rows: 3},
+  ],
+  B2: [
+    {start: 6, name: "decisions", columns: 4, rows: 3, offset: 6},
+    {start: 0, name: "b2", columns: 3, rows: 2},
+  ],
   A2: [
+    {start: 12, name: "weekends", columns: 4, rows: 3, offset: 6},
     {start: 6, name: "a2-trips", columns: 3, rows: 2},
     {start: 0, name: "a2", columns: 3, rows: 2},
   ],
   B1: [
+    {start: 24, name: "decisions", columns: 4, rows: 3, offset: 0},
     {start: 12, name: "adventures", columns: 4, rows: 3},
     {start: 6, name: "situations", columns: 3, rows: 2},
     {start: 0, name: "original", columns: 4, rows: 2},
@@ -554,8 +562,8 @@ const illustrationSheets = {
 };
 
 function illustrate(element, index) {
-  const {start, name, columns, rows} = illustrationSheets[level].find(sheet => index >= sheet.start);
-  const cell = index - start;
+  const {start, name, columns, rows, offset = 0} = illustrationSheets[level].find(sheet => index >= sheet.start);
+  const cell = index - start + offset;
   element.dataset.sheet = name;
   element.dataset.cell = cell;
   element.style.backgroundSize = `${columns * 100}% ${rows * 100}%`;
@@ -809,7 +817,7 @@ function finish() {
 
 function normalized(text) {
   return text.trim().toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ")
-    .replace(/^color$/, "colour").replace(/^flavor$/, "flavour").replace(/^recognize$/, "recognise");
+    .replace(/^organizer$/, "organiser").replace(/^color$/, "colour").replace(/^flavor$/, "flavour").replace(/^recognize$/, "recognise");
 }
 
 // Practice is independent of the original attempt and its first-try score.

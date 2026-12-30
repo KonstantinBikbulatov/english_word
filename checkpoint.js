@@ -277,6 +277,32 @@ const b1Checkpoints = [
       },
     ],
   },
+  {
+    id: "freshStart", title: "Начало новой жизни",
+    ending: "Первая неделя в новом городе позади. Макс присылает фотографию с поэтического вечера, а ты вкладываешь её в письмо себе в будущем.",
+    scenes: [
+      {title: "Дорога в колледж", text: "Max: The square is closed to cars this week. How will you get to college?"},
+      {title: "Новое жильё", text: "Landlord: You’ll get this money back when you leave if nothing is broken."},
+      {title: "Первая встреча", text: "Max: There’s a poetry evening on campus. Will you come?"},
+      {title: "Выходной", text: "Max: You’ve been online all morning. Shall we go cycling?"},
+      {title: "Бюджет", text: "Max: Can you manage your first month’s rent?"},
+      {title: "Письмо домой", text: "Mum: Did the college agree to cover your fees?"},
+    ],
+    tasks: [
+      {scene: 0, word: "transport", prompt: "Предложи воспользоваться общественным транспортом.",
+        choices: ["Let’s use public transport.", "I’ll drive through the square.", "Let’s stay at home."], feedback: "Public transport — общественный транспорт."},
+      {scene: 1, word: "deposit", prompt: "Уточни, идёт ли речь о залоге.",
+        choices: ["Do you mean the deposit?", "Is that the rent?", "Is parking free?"], feedback: "Deposit — возвратный залог."},
+      {scene: 2, word: "spectator", prompt: "Согласись прийти в качестве зрителя.",
+        choices: ["Yes, as a spectator.", "Yes, I’ll perform first.", "I’ll stay home."], feedback: "A spectator смотрит выступление."},
+      {scene: 3, word: "active", prompt: "Скажи, что хочешь оставаться активным.",
+        sentence: "I want to stay ___.", feedback: "Stay active — оставаться активным."},
+      {scene: 4, word: "expense", prompt: "Ответь, что аренда — самая большая статья расходов.",
+        sentence: "Rent is my biggest ___.", feedback: "Expense — расход."},
+      {scene: 5, word: "scholarship", prompt: "Сообщи, что получил стипендию.",
+        sentence: "I won a ___!", feedback: "Win a scholarship — получить стипендию."},
+    ],
+  }
 ];
 
 function seriesRange(page) {
