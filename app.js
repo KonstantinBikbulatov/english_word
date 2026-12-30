@@ -28,6 +28,8 @@ const courses = {
   B2: {lessons: b2Lessons, storyQuestions: b2Lessons.map(lesson => lesson.questions),
     phraseTasks: b2PhraseTasks, checkpoints: b2Checkpoints},
   B1: {lessons: b1Lessons, storyQuestions: b1StoryQuestions, phraseTasks: b1PhraseTasks, checkpoints: b1Checkpoints},
+  A1: {lessons: a1Lessons, storyQuestions: a1Lessons.map(lesson => lesson.questions),
+    phraseTasks: a1PhraseTasks, checkpoints: a1Checkpoints},
   A2: {lessons: a2Lessons, storyQuestions: a2Lessons.map(lesson => lesson.questions),
     phraseTasks: a2PhraseTasks, checkpoints: a2Checkpoints},
 };
@@ -538,6 +540,7 @@ function summary(index) {
 
 // Within each level, choose the most recent sheet up to this lesson.
 const illustrationSheets = {
+  A1: [{start: 0, name: "a1", columns: 4, rows: 3}],
   B2: [{start: 0, name: "b2", columns: 3, rows: 2}],
   A2: [
     {start: 6, name: "a2-trips", columns: 3, rows: 2},
@@ -806,7 +809,7 @@ function finish() {
 
 function normalized(text) {
   return text.trim().toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ")
-    .replace(/^flavor$/, "flavour").replace(/^recognize$/, "recognise");
+    .replace(/^color$/, "colour").replace(/^flavor$/, "flavour").replace(/^recognize$/, "recognise");
 }
 
 // Practice is independent of the original attempt and its first-try score.
@@ -875,7 +878,7 @@ byId("helpButton").onclick = () => {
   if (!byId("arcade").hidden) return miniGames.help();
   showDialog("Как играть", `
   <label class="free-setting"><input id="freeMode" type="checkbox" ${profile.freeMode ? "checked" : ""}> Свободный выбор этапов</label>
-  <p>Выбери A2, B1 или B2 на странице «Мои уроки». Прогресс и повторение сохраняются отдельно для каждого уровня. Мини-игры пока доступны со словами B1.</p>
+  <p>Выбери A1, A2, B1 или B2 на странице «Мои уроки». Прогресс и повторение сохраняются отдельно для каждого уровня. Мини-игры пока доступны со словами B1.</p>
   <p>Начни со слов и перевода, затем прочитай историю. После четырёх тренировок разыграй диалог и напиши слова по памяти. Каждый пройденный этап открывает следующий. Для доступа ко всем шагам включи свободный выбор.</p>
   <p>Девять этапов вносят равный вклад в процент урока. Частичные ответы тоже учитываются. Галочки сохраняются при повторении. «Выучено» появится автоматически после всех девяти этапов урока.</p>
   <p><b>Контрольная.</b> В каждой серии шесть уроков. Пройди все шесть, чтобы открыть новую ситуацию с заданием из каждого урока. Следующая серия доступна в любое время.</p>

@@ -575,6 +575,7 @@ nav { width: min(1040px, 94%); }
   background: url("illustrations.webp") var(--x) var(--y) / 400% 200% no-repeat;
   mix-blend-mode: multiply;
 }
+.art[data-sheet="a1"] { background-image: url("a1.webp"); }
 .art[data-sheet="b2"] { background-image: url("b2.webp"); }
 .art[data-sheet="a2"] { background-image: url("a2.webp"); }
 .art[data-sheet="a2"][data-cell="3"] { clip-path: inset(0 6% 0 0); }
@@ -1138,5 +1139,5 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
 }
 @media(max-width: 355px) {
   .home h1 { font-size: 22px; gap: 6px; }
-  #levelPicker button { min-width: 39px; padding: 0 7px; }
+  #levelPicker button { min-width: 36px; padding: 0 5px; }
 }

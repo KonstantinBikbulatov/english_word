@@ -10,54 +10,15 @@ from playwright.sync_api import expect, sync_playwright
 # Verified against CEFR-J Wordlist 1.5, Yukio Tono, Tokyo University of Foreign
 # Studies (© Tono Laboratory). Pass the CSV path to recheck this offline snapshot.
 # https://github.com/openlanguageprofiles/olp-en-cefrj
-A2 = {
-    "noun": """bus stop|timetable|traffic|square|passenger|mistake|flour|oven|lemon|honey|spoon|secret|scarf|glove|bench|entrance|badminton|racket|beginner|screen|battery|photograph|basket|blanket|lake|snack|menu|chef|sauce|onion|customer|bill|pasta|apartment|balcony|cupboard|armchair|museum|dinosaur|exhibition|adult|guidebook|model|visitor|dentist|appointment|toothache|patient|weekday|surname|market|pear|kilo|cash|bargain|seaside|shell|wave|treasure|clue|path|rock""",
-    "adjective": "early|lost|soft|purple|nervous|indoor|empty|windy|extra|noisy|fresh|cheap|wooden",
-    "verb": """cross|hurry|mix|bake|pour|check|belong|lend|hit|improve|repair|replace|cost|print|prepare|invite|pack|decide|order|move|disappear|enter|explain|spell|call|weigh|compare|follow""",
-    "adverb": "slowly|twice|luckily|instead|upstairs|downstairs|finally|free",
-    "preposition": "next to|without|during|till|except|along",
-    "conjunction": "before|while|although",
-}
+from audit_content import audit, load_vocabulary, registry
+
+VOCABULARY = load_vocabulary()
+B1_NOUNS = {word for word, pos in VOCABULARY["B1"].items() if pos == "noun"}
+A1_COMPOSITION = ["9 слов и 1 выражение"] * 12
 A2_COMPOSITION = ["8 слов и 2 выражения", "9 слов и 1 выражение", "9 слов и 1 выражение",
                   "10 слов", "8 слов и 2 выражения", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 6
 
-B2 = {
-    "noun": "version|witness|publication|lease|leak|plumber|ceiling|landlady|seal|observer|species|ranger|rehearsal|microphone|presenter|listener|transcript|intersection|pedestrian|motorist|trial|telescope|estimate|venue|donation",
-    "adjective": "misleading|genuine|anonymous|faulty|harmless|offshore|technical|proposed|affordable|adequate",
-    "verb": "trace|alter|contradict|inspect|compensate|approach|alert|retreat|edit|distract|resume|commute|protest|widen|compromise|sponsor|assemble|submit",
-    "adverb": "admittedly|temporarily|alternatively|originally|ultimately",
-    "preposition": "owing to",
-    "conjunction": "whereas",
-}
 B2_COMPOSITION = ["9 слов и 1 выражение"] * 6
-
-B1 = {
-    "noun": """platform carriage misunderstanding announcement destination
-        terminal queue flavour bakery discount forecast
-        lightning shelter librarian sleeve proof cotton refund pattern decision
-        reservation vacancy reception luggage departure
-        clinic wrist injury bandage application assistant deadline confidence impression
-        landlord pipe carpet damage parcel delivery signature postman confusion apology
-        neighbourhood gardening rubbish equipment crop farewell invitation choir curtain courage applause
-        helmet safety mechanic ingredient peanut ginger admission sculpture guide marble object artist
-        campsite tent pole mud stream device password network privacy kitten collar vet fur noticeboard
-        ferry port wildlife dolphin surface distance charity stall amount fund penny studio broadcast
-        producer journalist signal volume pause race pace signpost competitor slope participant
-        workshop pottery instructor pot technique astronomer orbit comet horizon observation darkness""",
-    "verb": """hesitate interrupt protect reclaim recognise attach grab confirm
-        recommend charge promise slip fit exchange cancel request arrange
-        examine recover hire notice fix knock locate volunteer dig plant surprise
-        cycle tighten stir taste contain display flood delete upload restore adopt feed rescue board
-        observe afford contribute interview register support shape handle""",
-    "preposition": "underneath",
-    "adjective": """embarrassed alike concerned bitter mild damp narrow thankful
-        available plain swollen painful minor part-time previous reliable temporary urgent
-        nearby organic talented loud
-        bent mechanical cautious spicy allergic vegetarian historic curious stormy steep digital
-        precious tiny coastal second-hand generous live exhausted delicate unique distant visible""",
-    "adverb": "accidentally overnight properly outdoors steadily",
-}
-
 
 EXPRESSIONS = {
     "according to": "preposition", "instead of": "preposition", "meanwhile": "adverb",
@@ -88,25 +49,20 @@ LESSONS_PER_PAGE = 6
 
 
 def verify_vocabulary(page):
-    targets = [(word, pos) for pos, words in B1.items() for word in words.split()]
-    targets.extend(EXPRESSIONS.items())
+    audit(page.evaluate("courses"), registry(sys.argv[1] if len(sys.argv) > 1 else None))
     if len(sys.argv) > 1:
         with open(sys.argv[1], encoding="utf-8-sig") as source:
             levels = {(word, row["pos"]): row["CEFR"] for row in csv.DictReader(source)
                       for word in row["headword"].split("/")}
-        for level, vocabulary in (("A2", A2), ("B2", B2)):
-            for pos, items in vocabulary.items():
-                for word in items.split("|"):
-                    assert levels[word, pos] == level, (word, pos)
-        for pair in targets + [(word, "noun") for word in GAME_NOUNS]:
-            assert levels[pair] == "B1", pair
+        for word in GAME_NOUNS:
+            assert levels[word, "noun"] == "B1", word
     lessons = page.evaluate("lessonWords")
     taught = [row[0].casefold() for rows in lessons for row in rows]
     assert len(taught) == len(set(taught)) == 10 * LESSON_COUNT
     assert len(lessons) == LESSON_COUNT
     assert set(page.evaluate("Object.keys(phraseTasks)")) == set(taught)
-    assert set(taught) == {word for word, _ in targets}
-    assert set(taught).intersection(GAME_NOUNS) <= set(B1["noun"].split())
+    assert set(taught) == set(VOCABULARY["B1"])
+    assert set(taught).intersection(GAME_NOUNS) <= B1_NOUNS
     counts = set()
     for rows in lessons:
         expressions = [row[0] for row in rows if row[5].get("expressionType")]
@@ -155,7 +111,8 @@ def verify_assembly(page, index):
           const word = lessonWords[state.block][game.draft.id][0];
           const [prompt, ...answers] = phraseTasks[word];
           const tiles = answers[0].split('|').map(phraseTile);
-          if ((level === "A2" ? tiles.length < 4 || tiles.length > 5 : tiles.length < 5 || tiles.length > 7) || !answers[0].toLowerCase().replaceAll('|',' ').includes(word)
+          const [min, max] = {A1:[3,4], A2:[4,5], B1:[5,7], B2:[5,8]}[level];
+          if (tiles.length < min || tiles.length > max || !answers[0].toLowerCase().replaceAll('|',' ').includes(word)
               || byId('phrasePrompt').textContent !== prompt) throw Error(word);
           const bank = [...byId('phraseBank').children];
           for (const answer of answers) {
@@ -305,10 +262,10 @@ def verify_lesson(page, index, composition=COMPOSITION):
             expect(page.locator(".outgoing")).to_have_count(1)
         expect(page.locator(".incoming").last).to_have_text(turn["question"])
         if i == 0:
-            page.get_by_text(turn["alternatives"][0], exact=True).click()
+            page.locator("#conversation .responses").get_by_text(turn["alternatives"][0], exact=True).click()
             expect(page.locator("#storyNext")).to_be_disabled()
             expect(page.locator(".outgoing")).to_have_count(0)
-        page.get_by_text(turn["answer"], exact=True).click()
+        page.locator("#conversation .responses").get_by_text(turn["answer"], exact=True).click()
         page.locator("#storyNext").click()
     expect(page.locator("#conversation")).to_contain_text("Диалог завершён")
     expect(page.locator(".outgoing")).to_have_count(i + 1)
@@ -327,7 +284,7 @@ def verify_lesson(page, index, composition=COMPOSITION):
         word = (gaps if label.get_attribute("lang") == "en" else answers).pop(prompt)
         assert word not in seen
         seen.add(word)
-        typed = {"flavour": "flavor", "recognise": "recognize"}.get(word, word)
+        typed = {"flavour": "flavor", "recognise": "recognize", "colour": "color"}.get(word, word)
         if word in EXPRESSIONS or " " in word:
             typed = word.upper().replace(" ", "  ")
         page.locator("#answer").fill(typed)
@@ -864,6 +821,50 @@ def finish_series(page, title):
     page.click("#checkpointDone")
 
 
+def verify_a1(context, url, errors):
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "#b2-block-1")
+    page.click("#backToGame")
+    page.click("#allBlocks")
+    previous = page.evaluate("profile.b2")
+    page.click("[data-level=A1]")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 12")
+    expect(page.locator("#tiles [data-sheet=a1]")).to_have_count(6)
+    expect(page.locator("#catalogPage option")).to_have_count(2)
+    page.click("#find")
+    page.fill(".search input", "color")
+    expect(page.locator('[data-block="7"]')).to_be_visible()
+    page.click("#find")
+    taught = page.evaluate("lessonWords.flatMap(rows => rows.map(row => row[0]))")
+    assert set(taught) == set(VOCABULARY["A1"]) == set(page.evaluate("Object.keys(phraseTasks)"))
+    assert set(taught).isdisjoint(page.evaluate("gamePacks.mixed.words"))
+    for index in range(len(A1_COMPOSITION)):
+        print(f"A1 lesson {index+1}", flush=True)
+        verify_lesson(page, index, A1_COMPOSITION)
+        if index == 5:
+            finish_series(page, "В гости к Сэму")
+            expect(page.locator("#catalogPage")).to_have_value("2")
+            expect(page.locator("#startCheckpoint")).to_be_hidden()
+        assert not errors, errors
+    finish_series(page, "Забытое фото")
+    assert set(page.evaluate("Object.keys(state.reviewSchedule)")) == set(taught)
+    assert page.evaluate("profile.b2") == previous
+    page.goto(url + "#b2-block-1")
+    expect(page.locator("#activityTitle")).to_have_text("Перевод")
+    page.goto(url + "#a1-block-9")
+    expect(page.locator("#heading")).to_have_text("Где ключ?")
+    page.click("#allBlocks")
+    page.reload()
+    expect(page.locator("[data-level=A1]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 12 из 12")
+    for number in ("2", "1"):
+        page.select_option("#catalogPage", number)
+        expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
+    assert not errors, errors
+    page.close()
+
+
 def verify_b2(context, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -880,7 +881,7 @@ def verify_b2(context, url, errors):
     expect(page.locator('#tiles [data-sheet="b2"]')).to_have_count(6)
     taught = [row[0] for group in page.evaluate("lessonWords") for row in group]
     assert len(taught) == len(set(taught)) == 10 * len(B2_COMPOSITION)
-    assert set(taught) == {word for items in B2.values() for word in items.split("|")}
+    assert set(taught) == set(VOCABULARY["B2"])
     assert set(taught) == set(page.evaluate("Object.keys(phraseTasks)"))
     assert set(taught).isdisjoint(page.evaluate("[...a2Lessons, ...b1Lessons].flatMap(l => l.words.map(r => r[0]))"))
     assert set(taught).isdisjoint(page.evaluate("gamePacks.mixed.words"))
@@ -946,7 +947,7 @@ def verify_a2(context, url, errors):
     expect(page.locator("#startCheckpoint")).to_be_hidden()
     taught = [row[0] for group in page.evaluate("lessonWords") for row in group]
     assert len(taught) == len(set(taught)) == 10 * len(A2_COMPOSITION)
-    assert set(taught) == {word for items in A2.values() for word in items.split("|")}
+    assert set(taught) == set(VOCABULARY["A2"])
     assert set(taught).isdisjoint(page.evaluate("b1Lessons.flatMap(l => l.words.map(r => r[0]))"))
     assert set(taught).isdisjoint(page.evaluate("gamePacks.mixed.words"))
     assert set(taught) == set(page.evaluate("Object.keys(phraseTasks)"))
@@ -1003,7 +1004,7 @@ def verify_minigames(context, url, errors):
     assert set(mixed) == set().union(*packs.values())
     city = packs["city"]
     original = set(city + packs["daily"])
-    assert original <= set(B1["noun"].split())
+    assert original <= B1_NOUNS
     assert set(mixed) - original == set(GAME_NOUNS)
 
     # A shorter retry must work even when its pool has fewer than nine words.
@@ -1245,6 +1246,10 @@ def main():
         context.close()
         context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
         context.route("**/*", serve)
+        verify_a1(context, url, errors)
+        context.close()
+        context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
+        context.route("**/*", serve)
         verify_b2(context, url, errors)
         context.close()
         context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
@@ -1279,7 +1284,7 @@ def main():
         expect(page.locator("#freeMode")).to_be_visible()
         assert not errors, errors
         browser.close()
-        print(f"All {LESSON_COUNT + len(A2_COMPOSITION) + len(B2_COMPOSITION)} lessons passed offline.")
+        print(f"All {sum(len(v) for v in VOCABULARY.values()) // 10} lessons passed offline.")
 
 
 if __name__ == "__main__":

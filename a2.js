@@ -208,7 +208,7 @@ const a2Lessons = [
       entry("extra", "additional", "дополнительный", "э́кстрэ", "эди́шэнэл", "We have two chairs for three people. We need an ___ chair.", "У нас два стула на троих. Нужен ещё один стул.", "More than the usual number or amount.", "Сверх обычного количества.", "an ___ plate", "ещё одна тарелка"),
     ],
     story: [
-      ["I’m the first customer at a little café. I look at the menu and order pasta with tomato sauce. “No onions, please!”", "Я первый посетитель маленького кафе. Смотрю меню и заказываю макароны с томатным соусом. «Без лука, пожалуйста!»"],
+      ["I’m the first customer at a little café today. I look at the menu and order pasta with tomato sauce. “No onions, please!”", "Сегодня я первый посетитель маленького кафе. Смотрю меню и заказываю макароны с томатным соусом. «Без лука, пожалуйста!»"],
       ["The chef comes out. “There’s already an onion in the sauce. How about butter and cheese instead?” I ask for extra cheese.", "Выходит повар. «В соус я уже положил луковицу. Может, вместо этого масло и сыр?» Я прошу побольше сыра."],
       ["While I eat, another customer orders the same thing. When I pay the bill, the chef asks, “Can I put your pasta on the menu?”", "Пока я ем, другой посетитель заказывает то же самое. Когда я оплачиваю счёт, повар спрашивает: «Можно добавить ваши макароны в меню?»"],
     ],
