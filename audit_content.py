@@ -60,11 +60,57 @@ def load_vocabulary():
     return dict(vocabulary)
 
 
+def audit_a1(plan, course):
+    """Validate the full outline independently of how many lessons have shipped."""
+    rows = read_rows(CONTENT / "a1_plan.csv")
+    checks = read_rows(CONTENT / "a1_checkpoints.csv")
+    meanings = read_rows(CONTENT / "a1_meanings.csv")
+    numbers = sorted(n for level, n in plan if level == "A1")
+    require(numbers == list(range(1, 61)) == [int(row["lesson"]) for row in rows],
+            "A1: expected the complete 60-lesson outline in order")
+    require(len({plan["A1", n]["title"] for n in numbers}) == len(numbers), "A1: repeated title")
+    sources = {}
+    ready = course["lessons"]
+    for n, row in enumerate(rows, 1):
+        label = f"A1 {n}"
+        item = plan["A1", n]
+        require(all(row[k].strip() for k in ("quote", "plot", "goal", "grammar", "example", "phrase", "support")), label)
+        review = row["review"].split(" | ") if row["review"] else []
+        require((not review if n == 1 else 2 <= len(set(review)) == len(review) <= 3)
+                and set(review) <= sources.keys(), f"{label}: check earlier targets {review}")
+        if n > 18:
+            origins = {sources[w] for w in review}
+            require(len(origins) == 3 and min(origins) < n - 6 <= max(origins),
+                    f"{label}: repeat from three lessons, both recent and older")
+        if n <= len(ready):
+            lesson = ready[n - 1]
+            require(lesson["quote"] == row["quote"], f"{label}: check quote")
+            if "review" in lesson:
+                require(lesson["review"] == review, f"{label}: review differs from story")
+        sources.update(dict.fromkeys(item["words"], n))
+    require(len(checks) == 10, "A1: expected ten checkpoints")
+    for i, check in enumerate(checks):
+        words = check["targets"].split(" | ")
+        require(int(check["series"]) == i + 1 and check["task"] and check["title"] and len(words) == 6,
+                f"A1 checkpoint {i+1}")
+        for offset, word in enumerate(words, 1):
+            require(sources.get(word) == 6*i + offset, f"A1 checkpoint {i+1}: check {word}")
+        if i < len(course["checkpoints"]):
+            live = course["checkpoints"][i]
+            require(live["title"] == check["title"] and [t["word"] for t in live["tasks"]] == words,
+                    f"A1 checkpoint {i+1}: differs from course")
+    glosses = {r["word"]: r["meaning"].strip() for r in meanings}
+    planned = {w for w, n in sources.items() if plan["A1", n]["status"] == "planned"}
+    require(len(glosses) == len(meanings) and set(glosses) == planned and all(glosses.values()),
+            "A1: provide one meaning per planned word and remove published entries")
+
+
 def audit(courses, plan):
     ready = {key for key, row in plan.items() if row["status"] == "ready"}
     actual = {(level, n) for level, course in courses.items()
               for n in range(1, len(course["lessons"]) + 1)}
     require(ready == actual, f"Lesson mismatch: {ready ^ actual}")
+    audit_a1(plan, courses["A1"])
     notes = []
     for level, course in courses.items():
         low, high, few, many = LIMITS[level]
@@ -248,6 +294,7 @@ def main():
     for note in notes:
         print("Review:", note)
     if args.export:
+        planned_a1 = {r["word"]: r["meaning"] for r in read_rows(CONTENT / "a1_meanings.csv")}
         with args.export.open("w", encoding="utf-8-sig", newline="") as stream:
             out = csv.writer(stream)
             out.writerow(["Уровень", "Урок", "Статус", "Тема", "Ситуация", "Слово",
@@ -255,7 +302,7 @@ def main():
             for (level, n), row in plan.items():
                 ready = row["status"] == "ready"
                 for i, (word, pos) in enumerate(row["words"].items()):
-                    data = [""] * 4
+                    data = [planned_a1.get(word, ""), "", "", ""]
                     if ready:
                         _, _, ru, sentence, _, info = courses[level]["lessons"][n-1]["words"][i]
                         # The gap can also begin the second sentence of a prompt.
