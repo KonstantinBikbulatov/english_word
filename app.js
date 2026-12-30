@@ -25,6 +25,8 @@ delete state.learned;
 delete state.learnedPhrases;
 delete state.learnedLessons;
 const courses = {
+  B2: {lessons: b2Lessons, storyQuestions: b2Lessons.map(lesson => lesson.questions),
+    phraseTasks: b2PhraseTasks, checkpoints: b2Checkpoints},
   B1: {lessons: b1Lessons, storyQuestions: b1StoryQuestions, phraseTasks: b1PhraseTasks, checkpoints: b1Checkpoints},
   A2: {lessons: a2Lessons, storyQuestions: a2Lessons.map(lesson => lesson.questions),
     phraseTasks: a2PhraseTasks, checkpoints: a2Checkpoints},
@@ -48,7 +50,7 @@ let catalogPage;
 function selectCourse(next) {
   if (level === next) return;
   level = profile.level = next;
-  state = level === "B1" ? profile : (profile.a2 ??= {block: 0, mode: "pair", games: {}, lessons: {}});
+  state = level === "B1" ? profile : (profile[level.toLowerCase()] ??= {block: 0, mode: "pair", games: {}, lessons: {}});
   ({lessons, storyQuestions, phraseTasks, checkpoints} = courses[level]);
   lessonWords = lessons.map(lesson => lesson.words);
   catalogPage = Number.isSafeInteger(state.catalogPage) ? Math.max(1, state.catalogPage) : 1;
@@ -511,7 +513,7 @@ function showDialog(title, content) {
 
 function switchBlock(index) {
   if (!byId("catalog").hidden) catalogScroll = window.scrollY;
-  location.hash = (level === "A2" ? "a2-block-" : "block-") + (index + 1);
+  location.hash = (level === "B1" ? "block-" : level.toLowerCase() + "-block-") + (index + 1);
 }
 
 function isLearned(index) {
@@ -536,6 +538,7 @@ function summary(index) {
 
 // Within each level, choose the most recent sheet up to this lesson.
 const illustrationSheets = {
+  B2: [{start: 0, name: "b2", columns: 3, rows: 2}],
   A2: [
     {start: 6, name: "a2-trips", columns: 3, rows: 2},
     {start: 0, name: "a2", columns: 3, rows: 2},
@@ -733,11 +736,12 @@ byId("find").onclick = () => {
 function showPage() {
   dialog.close();
   closeSheet();
-  // Original #block-N bookmarks always point to B1, even after studying A2.
-  const match = location.hash.match(/^#(a2-)?block-([0-9]+)$/);
-  const requested = match ? (match[1] ? "A2" : "B1")
-    : location.hash === "#a2" ? "A2" : location.hash === "#b1" ? "B1" : profile.level;
-  selectCourse(requested === "A2" ? "A2" : "B1");
+  // Original #block-N bookmarks always point to B1.
+  const match = location.hash.match(/^#(?:([a-z][0-9])-)?block-([0-9]+)$/);
+  const catalog = location.hash.slice(1).toUpperCase();
+  const requested = match ? (match[1] ?? "b1").toUpperCase()
+    : Object.hasOwn(courses, catalog) ? catalog : profile.level;
+  selectCourse(Object.hasOwn(courses, requested) ? requested : "B1");
   if (miniGames.route()) return;
   // Bookmarks from the old standalone section now open the lesson catalog.
   if (/^#phrases(?:-[0-9]+)?$/.test(location.hash)) {
@@ -871,7 +875,7 @@ byId("helpButton").onclick = () => {
   if (!byId("arcade").hidden) return miniGames.help();
   showDialog("Как играть", `
   <label class="free-setting"><input id="freeMode" type="checkbox" ${profile.freeMode ? "checked" : ""}> Свободный выбор этапов</label>
-  <p>Выбери A2 или B1 на странице «Мои уроки». Прогресс и повторение сохраняются отдельно для каждого уровня. Мини-игры пока доступны со словами B1.</p>
+  <p>Выбери A2, B1 или B2 на странице «Мои уроки». Прогресс и повторение сохраняются отдельно для каждого уровня. Мини-игры пока доступны со словами B1.</p>
   <p>Начни со слов и перевода, затем прочитай историю. После четырёх тренировок разыграй диалог и напиши слова по памяти. Каждый пройденный этап открывает следующий. Для доступа ко всем шагам включи свободный выбор.</p>
   <p>Девять этапов вносят равный вклад в процент урока. Частичные ответы тоже учитываются. Галочки сохраняются при повторении. «Выучено» появится автоматически после всех девяти этапов урока.</p>
   <p><b>Контрольная.</b> В каждой серии шесть уроков. Пройди все шесть, чтобы открыть новую ситуацию с заданием из каждого урока. Следующая серия доступна в любое время.</p>

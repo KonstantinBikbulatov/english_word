@@ -21,6 +21,16 @@ A2 = {
 A2_COMPOSITION = ["8 слов и 2 выражения", "9 слов и 1 выражение", "9 слов и 1 выражение",
                   "10 слов", "8 слов и 2 выражения", "9 слов и 1 выражение"] + ["9 слов и 1 выражение"] * 6
 
+B2 = {
+    "noun": "version|witness|publication|lease|leak|plumber|ceiling|landlady|seal|observer|species|ranger|rehearsal|microphone|presenter|listener|transcript|intersection|pedestrian|motorist|trial|telescope|estimate|venue|donation",
+    "adjective": "misleading|genuine|anonymous|faulty|harmless|offshore|technical|proposed|affordable|adequate",
+    "verb": "trace|alter|contradict|inspect|compensate|approach|alert|retreat|edit|distract|resume|commute|protest|widen|compromise|sponsor|assemble|submit",
+    "adverb": "admittedly|temporarily|alternatively|originally|ultimately",
+    "preposition": "owing to",
+    "conjunction": "whereas",
+}
+B2_COMPOSITION = ["9 слов и 1 выражение"] * 6
+
 B1 = {
     "noun": """platform carriage misunderstanding announcement destination
         terminal queue flavour bakery discount forecast
@@ -84,9 +94,10 @@ def verify_vocabulary(page):
         with open(sys.argv[1], encoding="utf-8-sig") as source:
             levels = {(word, row["pos"]): row["CEFR"] for row in csv.DictReader(source)
                       for word in row["headword"].split("/")}
-        for pos, items in A2.items():
-            for word in items.split("|"):
-                assert levels[word, pos] == "A2", (word, pos)
+        for level, vocabulary in (("A2", A2), ("B2", B2)):
+            for pos, items in vocabulary.items():
+                for word in items.split("|"):
+                    assert levels[word, pos] == level, (word, pos)
         for pair in targets + [(word, "noun") for word in GAME_NOUNS]:
             assert levels[pair] == "B1", pair
     lessons = page.evaluate("lessonWords")
@@ -832,6 +843,75 @@ def verify_legacy_checkpoint(page):
     expect(page.locator("#checkpointStatus")).to_contain_text("6 заданий")
 
 
+def finish_series(page, title):
+    expect(page.locator("#resume")).to_contain_text(title)
+    page.click("#startCheckpoint")
+    page.evaluate("""() => {
+      for (const [i, task] of seriesCheckpoint(catalogPage).tasks.entries()) {
+        if (!lessonWords[(catalogPage - 1) * lessonsPerPage + i].some(row => row[0] === task.word)) throw Error(task.word);
+        if (task.choices) {
+          [...document.querySelectorAll('.checkpoint-options button')]
+            .find(b => b.textContent === task.choices[0]).click();
+        } else {
+          byId('checkpointAnswer').value = task.word;
+          byId('checkpointRecall').requestSubmit();
+        }
+        if (byId('dialogTitle').textContent !== 'Верно!') throw Error(task.word);
+        byId('checkpointNext').click();
+      }
+    }""")
+    expect(page.locator("#details")).to_contain_text("6 из 6")
+    page.click("#checkpointDone")
+
+
+def verify_b2(context, url, errors):
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "#a2-block-2")
+    page.click("#backToGame")
+    page.click("#allBlocks")
+    previous = page.evaluate("[profile.a2, profile.games, profile.lessons]")
+    page.click("[data-level=B2]")
+    expect(page.locator("#instruction")).to_have_text("Пройдено 0 из 6")
+    page.reload()
+    expect(page.locator("[data-level=B2]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#catalogPager")).to_be_hidden()
+    expect(page.locator("#startCheckpoint")).to_be_hidden()
+    expect(page.locator('#tiles [data-sheet="b2"]')).to_have_count(6)
+    taught = [row[0] for group in page.evaluate("lessonWords") for row in group]
+    assert len(taught) == len(set(taught)) == 10 * len(B2_COMPOSITION)
+    assert set(taught) == {word for items in B2.values() for word in items.split("|")}
+    assert set(taught) == set(page.evaluate("Object.keys(phraseTasks)"))
+    assert set(taught).isdisjoint(page.evaluate("[...a2Lessons, ...b1Lessons].flatMap(l => l.words.map(r => r[0]))"))
+    assert set(taught).isdisjoint(page.evaluate("gamePacks.mixed.words"))
+    page.click("#find")
+    page.fill(".search input", "owing to")
+    expect(page.locator(".tile")).to_have_count(1)
+    expect(page.locator(".openBlock")).to_have_attribute("data-block", "2")
+    page.click("#find")
+    for index in range(len(B2_COMPOSITION)):
+        print(f"B2 lesson {index+1}", flush=True)
+        verify_lesson(page, index, B2_COMPOSITION)
+        assert not errors, errors
+    finish_series(page, "Фестиваль на побережье")
+    assert set(page.evaluate("Object.keys(state.reviewSchedule)")) == set(taught)
+    assert page.evaluate("[profile.a2, profile.games, profile.lessons]") == previous
+    page.goto(url + "#block-1")
+    expect(page.locator("#lessonLevel")).to_have_text("B1")
+    page.goto(url + "#a2-block-2")
+    expect(page.locator("#lessonLevel")).to_have_text("A2")
+    expect(page.locator("#activityTitle")).to_have_text("Перевод")
+    page.goto(url + "#b2-block-1")
+    expect(page.locator("#heading")).to_have_text("Фото без даты")
+    expect(page.locator("#lessonLevel")).to_have_text("B2")
+    page.click("#allBlocks")
+    page.reload()
+    expect(page.locator("#instruction")).to_have_text("Пройдено 6 из 6")
+    expect(page.locator("#checkpointStatus")).to_contain_text("лучший результат 6 из 6")
+    assert not errors, errors
+    page.close()
+
+
 def verify_a2(context, url, errors):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -885,24 +965,7 @@ def verify_a2(context, url, errors):
             continue
         number = (index + 1) // LESSONS_PER_PAGE
         title = ["Праздник в парке", "Выходной у моря"][number - 1]
-        expect(page.locator("#resume")).to_contain_text(title)
-        page.click("#startCheckpoint")
-        page.evaluate("""() => {
-          for (const [i, task] of seriesCheckpoint(catalogPage).tasks.entries()) {
-            if (!lessonWords[(catalogPage - 1) * lessonsPerPage + i].some(row => row[0] === task.word)) throw Error(task.word);
-            if (task.choices) {
-              [...document.querySelectorAll('.checkpoint-options button')]
-                .find(b => b.textContent === task.choices[0]).click();
-            } else {
-              byId('checkpointAnswer').value = task.word;
-              byId('checkpointRecall').requestSubmit();
-            }
-            if (byId('dialogTitle').textContent !== 'Верно!') throw Error(task.word);
-            byId('checkpointNext').click();
-          }
-        }""")
-        expect(page.locator("#details")).to_contain_text("6 из 6")
-        page.click("#checkpointDone")
+        finish_series(page, title)
         if index + 1 < len(A2_COMPOSITION):
             expect(page.locator("#catalogPage")).to_have_value(str(number + 1))
             expect(page.locator("#startCheckpoint")).to_be_hidden()
@@ -1182,6 +1245,10 @@ def main():
         context.close()
         context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
         context.route("**/*", serve)
+        verify_b2(context, url, errors)
+        context.close()
+        context = browser.new_context(offline=True, viewport={"width": 390, "height": 844})
+        context.route("**/*", serve)
         verify_a2(context, url, errors)
         # Use a fresh storage partition for the mobile default.
         context.close()
@@ -1212,7 +1279,7 @@ def main():
         expect(page.locator("#freeMode")).to_be_visible()
         assert not errors, errors
         browser.close()
-        print(f"All {LESSON_COUNT + len(A2_COMPOSITION)} lessons passed offline.")
+        print(f"All {LESSON_COUNT + len(A2_COMPOSITION) + len(B2_COMPOSITION)} lessons passed offline.")
 
 
 if __name__ == "__main__":
