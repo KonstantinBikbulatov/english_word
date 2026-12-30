@@ -11,6 +11,8 @@
   <script src="words.js" defer></script>
   <script src="story.js" defer></script>
   <script src="lessons.js" defer></script>
+  <script src="glossary.js" defer></script>
+  <script src="helpers.js" defer></script>
   <script src="course.js" defer></script>
   <script src="assemble.js" defer></script>
   <script src="review.js" defer></script>
@@ -184,7 +186,9 @@
       <div class="activity-head lesson-only">
         <img alt="" class="buddy" src="mascot.webp">
         <h2 id="activityTitle" tabindex="-1"></h2>
-        <p id="taskHint"></p>
+        <div class="task-tools"><p id="taskHint"></p>
+          <button id="readingHelp" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span></span></button>
+        </div>
         <button id="translateStory" aria-controls="passage" aria-pressed="false" hidden>Показать перевод</button>
         <div class="score" role="status" hidden><div class="meter"></div><span id="count"></span></div>
       </div>

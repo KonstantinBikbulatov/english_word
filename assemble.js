@@ -8,14 +8,14 @@ const b1PhraseTasks = {
   misunderstanding: ["Думаю, произошло недоразумение.", "I|think|there’s|been|a misunderstanding."],
   interrupt: ["Простите, что перебиваю ваш разговор.", "I’m|sorry|to|interrupt|your conversation."],
   announcement: ["Вы слышали объявление о нашем поезде?", "Did|you|hear|the announcement|about|our train?"],
-  protect: ["Этот чехол защитит мой ноутбук от царапин.", "This case|will|protect|my laptop|from|scratches."],
+  protect: ["Этот чехол защитит мой телефон от дождя.", "This case|will|protect|my phone|from rain."],
   accidentally: ["Я случайно сел не на то место.", "I|accidentally|sat|in|the wrong seat.", "I|sat|in|the wrong seat|accidentally.", "Accidentally,|I|sat|in|the wrong seat."],
   "according to": ["Согласно моему билету, я в вагоне B.", "According to|my ticket,|I’m|in|carriage B.", "I’m|in|carriage B|according to|my ticket."],
 
-  reclaim: ["Где я могу получить свой багаж?", "Where|can|I|reclaim|my luggage?"],
+  reclaim: ["Где я могу забрать чемодан?", "Where|can|I|reclaim|my suitcase?"],
   alike: ["Эти два чемодана выглядят очень похоже.", "These|two|suitcases|look|very|much|alike."],
   recognise: ["Я узнаю свою сумку по красной ленте.", "I|recognise|my bag|by|the red ribbon."],
-  attach: ["Можете прикрепить эту бирку к моей сумке?", "Could|you|attach|this tag|to|my bag?"],
+  attach: ["Вы могли бы прикрепить фото к бланку?", "Could|you|attach|a photo|to|the form?"],
   destination: ["Какой у вас конечный пункт назначения?", "What|is|your|final|destination?"],
   "instead of": ["Я взял вашу сумку вместо своей.", "I|took|your bag|instead of|mine.", "Instead of|mine,|I|took|your bag."],
   concerned: ["Я начинаю беспокоиться о своём чемодане.", "I’m|getting|concerned|about|my suitcase."],
@@ -27,7 +27,7 @@ const b1PhraseTasks = {
   flavour: ["Какой вкус тебе больше всего нравится?", "Which|flavour|do|you|like|best?"],
   bitter: ["Этот кофе для меня слишком горький.", "This coffee|is|too|bitter|for me.", "For me,|this coffee|is|too|bitter."],
   recommend: ["Можете посоветовать что-нибудь без сахара?", "Can|you|recommend|something|without|sugar?"],
-  mild: ["Мне нравится мягкий вкус этого кофе.", "I|like|the mild|taste|of|this coffee."],
+  mild: ["Мне нравится этот нежный сыр с хлебом.", "I|like|this mild|cheese|with bread."],
   meanwhile: ["Тем временем я найду нам столик.", "Meanwhile,|I’ll|find|us|a table.", "I’ll|find|us|a table|meanwhile."],
   charge: ["Вы берёте дополнительную плату за овсяное молоко?", "Do|you|charge|extra|for|oat milk?"],
   "next door": ["Мой друг работает в магазине по соседству.", "My friend|works|in|the shop|next door.", "My friend|works|next door|in|the shop."],
@@ -46,7 +46,7 @@ const b1PhraseTasks = {
   thankful: ["Я так благодарен за вашу помощь.", "I’m|so|thankful|for|your help."],
 
   sleeve: ["Левый рукав немного длиннее.", "The left|sleeve|is|a little|longer."],
-  proof: ["Вам нужно подтверждение покупки?", "Do|you|need|proof|of|purchase?"],
+  proof: ["Вам нужно подтверждение того, что я заплатил?", "Do|you|need|proof|that I paid?"],
   cotton: ["Эта рубашка из чистого хлопка?", "Is|this shirt|made|of|pure|cotton?"],
   fit: ["Эта рубашка мне не по размеру.", "This|shirt|doesn’t|fit|me."],
   exchange: ["Можно обменять её на размер поменьше?", "Can|I|exchange|it|for|a smaller size?"],
@@ -137,7 +137,7 @@ const b1PhraseTasks = {
   cycle: ["Сколько ты проезжаешь на велосипеде каждый день?", "How far|do|you|cycle|each day?"],
   bent: ["Переднее колесо погнулось или просто разболталось?", "Is|the front wheel|bent|or|just loose?"],
   mechanical: ["Может, это механическая неполадка?", "Could|it|be|a mechanical|problem?"],
-  tighten: ["Какой инструмент нужен, чтобы затянуть этот болт?", "Which tool|do|I|need|to tighten|this bolt?"],
+  tighten: ["Можешь затянуть этот винт?", "Can|you|tighten|this|screw?"],
   safety: ["Вы бесплатно проверяете безопасность велосипеда?", "Do|you|offer|a free|safety check?"],
   mechanic: ["Может ли механик сегодня посмотреть мой велосипед?", "Could|a mechanic|look at|my bike|today?"],
   cautious: ["Почему ты так осторожен на поворотах?", "Why|are|you|so cautious|on corners?"],
@@ -170,7 +170,7 @@ const b1PhraseTasks = {
   tent: ["Поможешь мне поставить палатку?", "Can|you|help me|put up|the tent?"],
   pole: ["Где вторая стойка палатки?", "Where|is|the other|tent|pole?"],
   stormy: ["Сегодня ночью будет буря?", "Will|it|be|stormy|tonight?"],
-  mud: ["Пожалуйста, сотри грязь с ботинок.", "Please|wipe|the mud|off|your boots."],
+  mud: ["Пожалуйста, смой грязь с ботинок.", "Please|wash|the mud|off|your boots."],
   stream: ["Отсюда слышно ручей?", "Can|you|hear|the stream|from here?"],
   flood: ["Может ли река затопить эту тропу?", "Could|the river|flood|this|path?"],
   steep: ["Эта тропа слишком крутая для детей?", "Is|the path|too steep|for|children?"],
@@ -218,7 +218,7 @@ const b1PhraseTasks = {
   penny: ["У меня нет ни пенни.", "I|haven’t|got|a single|penny."],
   "second-hand": ["Вы продаёте подержанные комиксы?", "Do|you|sell|second-hand|comics?"],
   generous: ["Это было очень щедро с твоей стороны.", "That|was|very generous|of|you."],
-  contribute: ["Хотите внести вклад в наш проект?", "Would|you|like|to contribute|to our project?"],
+  contribute: ["Хотите сделать взнос в наш фонд?", "Would|you|like|to contribute|to our fund?"],
   per: ["Сколько вы берёте за коробку?", "How much|do|you|charge|per box?"],
 
   studio: ["Можно уже зайти в студию?", "Can|I|come into|the studio|now?"],
@@ -258,8 +258,8 @@ const b1PhraseTasks = {
   orbit: ["Можете показать мне орбиту кометы?", "Can|you|show me|the comet’s|orbit?"],
   distant: ["Это огни далёкого города?", "Are|those lights|from|a distant|town?"],
   comet: ["Когда комета вернётся?", "When|will|the comet|come|back?"],
-  visible: ["Её видно без телескопа?", "Is|it|visible|without|a telescope?"],
-  horizon: ["Посмотри чуть выше западной части горизонта.", "Look|just|above|the western|horizon."],
+  visible: ["Это видно невооружённым глазом?", "Is|it|visible|to|the naked eye?"],
+  horizon: ["Посмотри чуть выше линии морского горизонта.", "Look|just|above|the sea|horizon."],
   observation: ["Где лучшее место для наблюдения?", "Where|is|the best|observation|point?"],
   darkness: ["Ты видишь в темноте?", "Can|you|see|in|the darkness?"],
   steadily: ["Огонёк теперь движется равномерно?", "Is|the light|moving|steadily|now?"],
@@ -308,7 +308,7 @@ const b1PhraseTasks = {
   "expense": ["Это необходимый расход?", "Is|this|a|necessary|expense?"],
   "tax": ["В цену уже входит налог?", "Does|the price|already|include|tax?"],
   "currency": ["Где можно обменять валюту?", "Where|can|we|exchange|currency?"],
-  "calculate": ["Можешь подсчитать наши сбережения?", "Can|you|calculate|our|savings?"],
+  "calculate": ["Можешь вычислить полную стоимость?", "Can|you|calculate|the total|cost?"],
   "repay": ["Нам не придётся возвращать долг сегодня.", "We|won’t have to|repay|it|today."],
   "waste": ["Зачем зря тратить деньги на такси?", "Why|waste|money|on|taxis?"],
   "financial": ["Нам нужен чёткий финансовый план.", "We|need|a|clear|financial plan."],
@@ -348,12 +348,13 @@ function showPhrase() {
   const variants = answers.map(answer => answer.split("|").map(phraseTile));
   const tiles = variants[0];
   // Store indices rather than words so an identical tile can occur twice.
-  if (!game.draft) {
+  // An older save can refer to a different set of tiles. Reset only this draft.
+  if (!game.draft || game.draft.phrase !== answers[0]) {
     const bank = shuffle(tiles.map((_, index) => index));
     while (variants.some(parts => parts.every((part, i) => part === tiles[bank[i]]))) {
       bank.push(bank.shift());
     }
-    game.draft = {id, bank, chosen: []};
+    game.draft = {id, phrase: answers[0], bank, chosen: []};
   }
   const {bank, chosen} = game.draft;
   panel.innerHTML = `

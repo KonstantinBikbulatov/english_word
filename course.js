@@ -248,6 +248,7 @@ function goToStage(stage) {
   byId("translateStory").hidden = stage !== "story";
   const intro = stage === "words" ? lessonComposition(state.block) + ". " : "";
   byId("taskHint").textContent = intro + hints[stage];
+  updateReadingHelp(stage);
   const matching = practiceModes.includes(stage) && stage !== "assemble";
   document.querySelector(".score").hidden = !practiceModes.includes(stage);
   byId("matching").hidden = !matching;

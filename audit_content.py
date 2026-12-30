@@ -107,6 +107,9 @@ def audit(courses, plan):
                 require(re.search(pattern, story), f"{item}: missing from story")
                 prompt, *answers = phrases[word]
                 require(prompt and answers, f"{item}: incomplete assembly")
+                tiles = [Counter(part.lower().rstrip(",.!?") for part in answer.split("|"))
+                         for answer in answers]
+                require(all(t == tiles[0] for t in tiles), f"{item}: inconsistent phrase tiles")
                 for answer in answers:
                     require(few <= len(answer.split("|")) <= many, f"{item}: phrase length")
                     require(re.search(pattern, answer.replace("|", " ").lower()), f"{item}: phrase")
@@ -132,10 +135,93 @@ def audit(courses, plan):
     return notes
 
 
+def tokens(text):
+    return re.findall(r"[a-zé]+(?:’[a-z]+)?", text.lower().replace("'", "’"))
+
+
+def prompts(course, n):
+    lesson = course["lessons"][n - 1]
+    for word, _, _, sentence, description, info in lesson["words"]:
+        yield "Словосочетания", word, info["combination"]
+        yield "Предложения", word, sentence
+        yield "Описание", word, description
+        yield "Сборка", word, course["phraseTasks"][word][1].replace("|", " ")
+    for text, _ in lesson["story"]:
+        yield "История", "", text
+    for question in course["storyQuestions"][n - 1]:
+        for text in question:
+            yield "Вопросы", "", text
+    for turn in lesson["dialogue"]:
+        for text in (turn["question"], turn["answer"], *turn["alternatives"]):
+            yield "Диалог", "", text
+    yield "Диалог", "", lesson["goodbye"][0]
+
+
+def fragments(courses):
+    """Short spans actually used in the course, including completed gaps."""
+    spans = set()
+    for course in courses.values():
+        for n in range(1, len(course["lessons"]) + 1):
+            for _, word, text in prompts(course, n):
+                parts = tokens(text.replace("___", word))
+                for size in range(2, min(len(parts), 8) + 1):
+                    for i in range(len(parts) - size + 1):
+                        spans.add(tuple(parts[i:i + size]))
+    return spans
+
+
+def possible_answers(text, word, targets, spans):
+    # Test the entire set of ten even when the learner uses rounds of five.
+    if "___" not in text:
+        return []
+    matches = []
+    for other in targets:
+        if other == word:
+            continue
+        alt = tuple(tokens(text.replace("___", other)))
+        if alt in spans:
+            matches.append(other)
+    return matches
+
+
+def audit_prompts(courses, plan, glossary, cefr=None):
+    """Check actual reading support, independently of estimated language difficulty."""
+    levels = {}
+    if cefr:
+        for row in read_rows(cefr):
+            for word in row["headword"].split("/"):
+                levels[word] = min(row["CEFR"], levels.get(word, "Z"))
+    targets = {word: key for key, lesson in plan.items() for word in lesson["words"]}
+    spans = fragments(courses)
+    previous = set()
+    support = {key for key, value in glossary.items() if value.strip()}
+    report = []
+    for level in LIMITS:
+        course = courses[level]
+        for n in range(1, len(course["lessons"]) + 1):
+            current = plan[level, n]["words"]
+            known = previous.union(current)
+            for mode, word, text in prompts(course, n):
+                parts = tokens(text)
+                extra = set(parts) - known
+                missing = extra - support
+                if word or level in ("A1", "A2"):
+                    require(not missing, f"{level} {n} {mode} {word}: missing hints {missing} in {text}")
+                future = [t for t in extra if t in targets]
+                higher = [t for t in extra if levels.get(t, "") > level]
+                candidates = possible_answers(text, word, current, spans)
+                report.append([level, n, mode, word, text, ", ".join(candidates),
+                               ", ".join(sorted(future)), ", ".join(sorted(higher)),
+                               ", ".join(sorted(extra & support)), ", ".join(sorted(missing))])
+            previous.update(current)
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cefr", type=Path, help="Local CEFR-J Wordlist 1.5 CSV")
     parser.add_argument("--export", type=Path, help="Write a joined CSV of ready and planned vocabulary")
+    parser.add_argument("--prompts", type=Path, help="Export prompts and possible conflicts for review")
     args = parser.parse_args()
     plan = registry(args.cefr)
     with sync_playwright() as pw:
@@ -145,8 +231,18 @@ def main():
             path=ROOT / "WordLink.html", content_type="text/html"))
         page.goto("https://wordlink.invalid/")
         courses = page.evaluate("courses")
+        glossary = page.evaluate("helperGlossary")
         browser.close()
     notes = audit(courses, plan)
+    report = audit_prompts(courses, plan, glossary, args.cefr)
+    print("Prompts:", len(report), "Possible alternative matches:", sum(bool(row[5]) for row in report))
+    if args.prompts:
+        with args.prompts.open("w", encoding="utf-8-sig", newline="") as stream:
+            out = csv.writer(stream)
+            out.writerow(["Уровень", "Урок", "Режим", "Цель", "Текст", "Другие сочетания в курсе",
+                          "Цели следующих уроков", "Выше уровня по CEFR-J" if args.cefr else "CEFR-J не задан",
+                          "Дополнительные слова со словарём", "Вне словаря"])
+            out.writerows(report)
     print("Lessons:", dict(Counter(item["status"] for item in plan.values())))
     print("Targets:", len(plan) * 10, "CEFR-J:", "checked" if args.cefr else "not supplied")
     for note in notes:

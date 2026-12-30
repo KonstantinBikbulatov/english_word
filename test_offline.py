@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 # Verified against CEFR-J Wordlist 1.5, Yukio Tono, Tokyo University of Foreign
 # Studies (© Tono Laboratory). Pass the CSV path to recheck this offline snapshot.
 # https://github.com/openlanguageprofiles/olp-en-cefrj
-from audit_content import audit, load_vocabulary, registry
+from audit_content import audit, audit_prompts, load_vocabulary, possible_answers, registry
 
 VOCABULARY = load_vocabulary()
 B1_NOUNS = {word for word, pos in VOCABULARY["B1"].items() if pos == "noun"}
@@ -52,7 +52,12 @@ LESSONS_PER_PAGE = 6
 
 
 def verify_vocabulary(page):
-    audit(page.evaluate("courses"), registry(sys.argv[1] if len(sys.argv) > 1 else None))
+    plan = registry(sys.argv[1] if len(sys.argv) > 1 else None)
+    courses = page.evaluate("courses")
+    audit(courses, plan)
+    report = audit_prompts(courses, plan, page.evaluate("helperGlossary"))
+    assert not [r[:6] for r in report if r[5]], "Review alternate matches in the prompts export"
+    assert possible_answers("new ___", "student", ["student", "person"], {("new", "person")}) == ["person"]
     if len(sys.argv) > 1:
         with open(sys.argv[1], encoding="utf-8-sig") as source:
             levels = {(word, row["pos"]): row["CEFR"] for row in csv.DictReader(source)
@@ -195,6 +200,16 @@ def verify_lesson(page, index, composition=COMPOSITION):
             assert len(ids) == size and seen.isdisjoint(ids)
             seen.update(ids)
             if mode != "pair":
+                if index == 0:
+                    page.locator('.card[data-column="0"]').first.click()
+                    before = page.evaluate("JSON.stringify([game, selected.dataset.id])")
+                    page.locator("#readingHelp").click()
+                    expect(page.locator(".helper-lines p")).to_have_count(size)
+                    page.locator(".helper-lines button").first.click()
+                    expect(page.locator(".helper-result")).to_contain_text(" — ")
+                    page.locator("#closeHelp").click()
+                    assert page.evaluate("JSON.stringify([game, selected.dataset.id])") == before
+                    page.locator('.card[data-column="0"]').first.click()
                 page.locator("#translations").click()
                 expect(page.locator(".examples li")).to_have_count(size)
                 page.locator("#dismiss").click()

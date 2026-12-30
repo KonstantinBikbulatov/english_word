@@ -473,7 +473,7 @@ const phraseBlocks = [
       {"sound": "зэ́эфо", "synonymSound": "фо зис ри́зэн", "combination": "and ___ necessary", "meaning": "и поэтому необходимый", "sentenceRu": "Я потерял ключ. Поэтому пришлось ждать снаружи.", "descriptionRu": "Ты делаешь логический вывод."}],
     ["moreover", "what is more", "более того", "It is cheap. ___, delivery is free.", "You add another strong point.",
       {"sound": "моороу́вэ", "synonymSound": "уот из мо", "combination": "and ___ affordable", "meaning": "и более того, доступный", "sentenceRu": "Это дёшево. Более того, доставка бесплатна.", "descriptionRu": "Ты добавляешь ещё один весомый довод."}],
-    ["meanwhile", "in the meantime", "тем временем", "I cooked. ___, Sam set the table.", "You switch to what someone else is doing at that time.",
+    ["meanwhile", "in the meantime", "тем временем", "I cooked. ___, Sam set the table.", "You say what someone else is doing at the same time.",
       {"sound": "ми́нуайл", "synonymSound": "ин зэ ми́нтайм", "combination": "___, at home", "meaning": "тем временем дома", "sentenceRu": "Я готовил. Тем временем Сэм накрывал на стол.", "descriptionRu": "Ты говоришь о параллельном действии другого человека."}],
     ["otherwise", "if not", "иначе", "Hurry up. ___, we will be late.", "You say what will happen if the advice is ignored.",
       {"sound": "а́зэуайз", "synonymSound": "иф нот", "combination": "unless ___ stated", "meaning": "если не указано иное", "sentenceRu": "Спеши. Иначе мы опоздаем.", "descriptionRu": "Ты описываешь последствия игнорирования совета."}],

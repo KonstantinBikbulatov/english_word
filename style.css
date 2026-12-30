@@ -1146,3 +1146,18 @@ body #board.five { --height: clamp(52px, 7vh, 68px); }
   .home h1 { font-size: 22px; gap: 6px; }
   #levelPicker button { min-width: 36px; padding: 0 5px; }
 }
+
+.task-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.task-tools #taskHint { flex: 1 1 340px; }
+#readingHelp { gap: 7px; color: #6126bc; font-weight: 850; font-size: 14px; padding: 7px 11px; background: #f3edff; }
+#readingHelp .icon { width: 18px; height: 18px; }
+dialog:has(.helper-panel) { width: min(585px, 96%); }
+.helper-panel .helper-result { margin: 0 0 10px; background: #f3edff; color: #52259c; padding: 12px; border-radius: 12px; font-size: 16px; font-weight: 800; }
+.helper-lines { max-height: 48vh; overflow-y: auto; overscroll-behavior: contain; color: var(--ink); }
+.helper-lines p { margin: 0; padding: 9px 0; line-height: 2.25; border-bottom: 1px solid var(--border); }
+.helper-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.helper-lines button { display: inline-block; font-size: 16px; font-weight: 750; padding: 5px 4px; background: #f2f7ff; border-radius: 6px; color: #3e4082; }
+.helper-list button { padding: 8px 11px; }
+.helper-lines button:hover, .helper-lines button[aria-pressed=true] { color: white; background: #6929c3; }
+.helper-list h3 { flex-basis: 100%; margin: 8px 0 3px; font-size: 15px; }
+#closeHelp { margin-top: 12px; }
